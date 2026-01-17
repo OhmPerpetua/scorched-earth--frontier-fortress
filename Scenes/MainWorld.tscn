@@ -1,7 +1,8 @@
-[gd_scene load_steps=6 format=3 uid="uid://l0rausijnc8l"]
+[gd_scene load_steps=7 format=3 uid="uid://l0rausijnc8l"]
 
-[ext_resource type="Script" uid="uid://ch2ml7h8gjd7k" path="res://Scenes/main_world.gd" id="1_7u2t8"]
-[ext_resource type="Script" uid="uid://bgiq7mk5bm6qf" path="res://Scenes/camera_3d.gd" id="1_fqhjb"]
+[ext_resource type="Script" uid="uid://bgwx6bid70p0d" path="res://Scripts/main_world.gd" id="1_7u2t8"]
+[ext_resource type="Script" uid="uid://cu4c7m7pkwy4q" path="res://Scripts/camera_3d.gd" id="1_fqhjb"]
+[ext_resource type="PackedScene" path="res://Scenes/GameUIController.tscn" id="2_j7nbv"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fqhjb"]
 albedo_color = Color(0.07901097, 0.36998197, 0.1359387, 1)
@@ -13,6 +14,9 @@ material = SubResource("StandardMaterial3D_fqhjb")
 
 [node name="root" type="Node3D"]
 script = ExtResource("1_7u2t8")
+
+[node name="GameUIController" parent="." instance=ExtResource("2_j7nbv")]
+position = Vector2(355.23773, 109.99545)
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 0.40818703, 0.91289836, 0, -0.91289836, 0.40818703, 0, 4.305237, 0)

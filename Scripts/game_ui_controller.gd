@@ -84,6 +84,19 @@ func _create_main_ui():
 		"direction": SlideDirection.TOP
 	}
 	_populate_resource_bar(resource_bar)
+	_setup_panel_click(resource_bar, func(): _toggle_panel("inventory"))
+	
+	# --- Inventory Panel (slides down from under resource bar) ---
+	var inventory = _create_panel("Inventory", Vector2(screen_size.x - 100, 300))
+	inventory.position = Vector2(screen_size.x / 2, -200)  # Start hidden above
+	main_ui.add_child(inventory)
+	panels["inventory"] = {
+		"node": inventory,
+		"shown_pos": Vector2(screen_size.x / 2, 200),  # Below resource bar
+		"hidden_pos": Vector2(screen_size.x / 2, -200),
+		"direction": SlideDirection.TOP
+	}
+	_populate_inventory(inventory)
 	
 	# --- Bottom Button Bar ---
 	var button_bar = Node2D.new()
@@ -284,10 +297,11 @@ func _create_panel(panel_name: String, size: Vector2) -> Node2D:
 	# You can set a texture here or use a ColorRect equivalent
 	panel.add_child(bg)
 	
-	# Area2D for interaction
+	# Area2D for interaction - lower priority so camera can still get drags
 	var area = Area2D.new()
 	area.name = "Area2D"
 	area.input_pickable = true
+	area.set_meta("is_ui", true)  # Tag as UI element
 	
 	var collision = CollisionShape2D.new()
 	var shape = RectangleShape2D.new()
@@ -308,10 +322,11 @@ func _create_button(text: String, size: Vector2) -> Node2D:
 	bg.name = "Background"
 	btn.add_child(bg)
 	
-	# Area2D for click detection
+	# Area2D for click detection - lower priority so camera can still get drags
 	var area = Area2D.new()
 	area.name = "Area2D"
 	area.input_pickable = true
+	area.set_meta("is_ui", true)  # Tag as UI element
 	
 	var collision = CollisionShape2D.new()
 	var shape = RectangleShape2D.new()
@@ -332,13 +347,16 @@ func _create_button(text: String, size: Vector2) -> Node2D:
 
 func _setup_button_click(btn: Node2D, callback: Callable):
 	var area = btn.get_node("Area2D")
+	# Set to detect but not consume input - allows drag to pass through
 	area.input_event.connect(func(_viewport, event, _idx):
 		if event is InputEventMouseButton:
 			if event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 				callback.call()
+				get_viewport().set_input_as_handled()  # Only consume clicks, not drags
 		elif event is InputEventScreenTouch:
 			if event.pressed:
 				callback.call()
+				get_viewport().set_input_as_handled()
 	)
 
 func _on_button_hover(btn: Node2D, is_hovering: bool):
@@ -347,6 +365,46 @@ func _on_button_hover(btn: Node2D, is_hovering: bool):
 	
 	var tween = create_tween()
 	tween.tween_property(btn, "scale", target_scale, 0.1)
+
+func _setup_panel_click(panel: Node2D, callback: Callable):
+	var area = panel.get_node("Area2D")
+	# Only consume tap/click, let drag events pass to camera
+	area.input_event.connect(func(_viewport, event, _idx):
+		if event is InputEventMouseButton:
+			if event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+				callback.call()
+				get_viewport().set_input_as_handled()
+		elif event is InputEventScreenTouch:
+			if event.pressed:
+				callback.call()
+				get_viewport().set_input_as_handled()
+	)
+
+func _populate_inventory(inventory_panel: Node2D):
+	# Add close button at top of inventory
+	var close_btn = _create_button("X", Vector2(40, 40))
+	close_btn.position = Vector2((screen_size.x - 100) / 2 - 30, -130)
+	inventory_panel.add_child(close_btn)
+	_setup_button_click(close_btn, func(): _hide_panel("inventory"))
+	
+	# Inventory content - grid of all resources with detailed info
+	var all_resources = resources.keys()
+	var columns = 3
+	var cell_width = 180
+	var cell_height = 80
+	var start_x = -((columns - 1) * cell_width) / 2
+	var start_y = -80
+	
+	for i in range(all_resources.size()):
+		var res_name = all_resources[i]
+		var col = i % columns
+		var row = i / columns
+		
+		var item = Node2D.new()
+		item.name = res_name + "_inventory_item"
+		item.position = Vector2(start_x + col * cell_width, start_y + row * cell_height)
+		item.set_meta("resource_name", res_name)
+		inventory_panel.add_child(item)
 
 # ============================================
 # STATE TRANSITIONS
@@ -377,6 +435,7 @@ func _show_building_ui():
 	# Hide main UI
 	_hide_panel("resource_bar")
 	_hide_panel("button_bar")
+	_hide_panel("inventory")
 	
 	# Hide any open menus
 	_hide_panel("settings_menu")
@@ -536,6 +595,9 @@ func _input(event):
 					_show_building_ui()
 				else:
 					_on_cancel_building()
+			KEY_I:
+				if current_state == UIState.MAIN:
+					_toggle_panel("inventory")
 			KEY_U:
 				if current_state == UIState.MAIN:
 					_toggle_panel("units_menu")
