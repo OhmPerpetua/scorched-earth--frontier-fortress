@@ -1,0 +1,34 @@
+[gd_scene load_steps=6 format=3 uid="uid://badfl1lsxr7x0"]
+
+[ext_resource type="PackedScene" uid="uid://budulyfnuj4m6" path="res://player.tscn" id="1_1ecwg"]
+[ext_resource type="Script" uid="uid://dfaflnmtcnc4b" path="res://World.gd" id="1_7j86q"]
+[ext_resource type="PackedScene" uid="uid://du486oc0etcu6" path="res://BuildingMenu.tscn" id="2_7j86q"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_s0lcx"]
+albedo_color = Color(0.21677795, 0.38216397, 9.62615e-08, 1)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_7j86q"]
+material = SubResource("StandardMaterial3D_s0lcx")
+
+[node name="World" type="Node3D"]
+script = ExtResource("1_7j86q")
+
+[node name="Building menu" parent="." instance=ExtResource("2_7j86q")]
+
+[node name="Control" parent="Building menu" index="0"]
+world = NodePath("../..")
+
+[node name="Button2" type="Button" parent="Building menu/Control/VBoxContainer" index="1"]
+layout_mode = 2
+text = "cancel"
+
+[node name="Player" parent="." instance=ExtResource("1_1ecwg")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.3076742, 2.0099664, 1.8014798)
+
+[node name="Ground" type="Node3D" parent="."]
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Ground"]
+transform = Transform3D(4.127282, 0, 0, 0, 1.0000004, 0, 0, 0, 4.406135, 0, 0, 0)
+mesh = SubResource("PlaneMesh_7j86q")
+
+[editable path="Building menu"]

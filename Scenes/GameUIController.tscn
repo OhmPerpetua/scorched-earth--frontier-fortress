@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3 uid="uid://game_ui_controller"]
+
+[ext_resource type="Script" path="res://Scripts/game_ui_controller.gd" id="1_controller"]
+
+[node name="GameUIController" type="Node2D"]
+script = ExtResource("1_controller")
+
+[node name="Camera2D" type="Camera2D" parent="."]
+anchor_mode = 0

@@ -1,0 +1,30 @@
+[gd_scene load_steps=4 format=3 uid="uid://dbsnh77cke8su"]
+
+[ext_resource type="Texture2D" uid="uid://dj4wvghgrui2f" path="res://Textures/starting screen ai draft.jpg" id="1_0on6r"]
+[ext_resource type="Script" uid="uid://sp10c2018jn7" path="res://Scenes/Screen_swap.gd" id="2_usjih"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_s4vtk"]
+size = Vector2(1175, 669)
+
+[node name="Node2D" type="Node2D"]
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+position = Vector2(577, 321)
+scale = Vector2(0.76609325, 0.639292)
+texture = ExtResource("1_0on6r")
+
+[node name="Label" type="Label" parent="."]
+offset_left = 459.0
+offset_top = 602.0
+offset_right = 609.0
+offset_bottom = 625.0
+text = "Press screen to begin"
+
+[node name="Area2D" type="Area2D" parent="."]
+input_pickable = false
+script = ExtResource("2_usjih")
+target_scene = "res://MainWorld.tscn"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Area2D"]
+position = Vector2(577.5, 324.5)
+shape = SubResource("RectangleShape2D_s4vtk")
