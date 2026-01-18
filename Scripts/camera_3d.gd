@@ -2,7 +2,7 @@ extends Camera3D
 
 var drag_active := false
 var last_pos := Vector2.ZERO
-var drag_speed := 0.01
+var drag_speed := 0.05
 var zoom_speed := 1.0  # Adjust this to control zoom sensitivity
 
 func _input(event: InputEvent) -> void:

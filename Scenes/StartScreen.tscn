@@ -1,12 +1,13 @@
 [gd_scene load_steps=4 format=3 uid="uid://dbsnh77cke8su"]
 
 [ext_resource type="Texture2D" uid="uid://dj4wvghgrui2f" path="res://Textures/starting screen ai draft.jpg" id="1_0on6r"]
-[ext_resource type="Script" uid="uid://dhernwxrqpsya" path="res://Scripts/Screen_swap.gd" id="2_usjih"]
+[ext_resource type="Script" uid="uid://cyrfgweyrdtju" path="res://Scripts/Screen_swap.gd" id="2_usjih"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_s4vtk"]
 size = Vector2(1175, 669)
 
 [node name="Node2D" type="Node2D"]
+scale = Vector2(1.2351722, 1.1285764)
 
 [node name="Sprite2D" type="Sprite2D" parent="."]
 position = Vector2(577, 321)

@@ -1,0 +1,125 @@
+{
+	"categories": {
+		"currency": {
+			"name": "Currency",
+			"order": 1
+		},
+		"basic": {
+			"name": "Basic Materials",
+			"order": 2
+		},
+		"refined": {
+			"name": "Refined Materials",
+			"order": 3
+		},
+		"special": {
+			"name": "Special Resources",
+			"order": 4
+		},
+		"minigame": {
+			"name": "Minigame Rewards",
+			"order": 5
+		}
+	},
+	"resources": {
+		"gold": {
+			"name": "Gold",
+			"description": "Main currency for trading and hiring",
+			"icon_path": "res://Textures/icons/gold.png",
+			"category": "currency",
+			"default_amount": 500,
+			"max_amount": -1,
+			"show_in_bar": true,
+			"bar_priority": 1,
+			"color": "#FFD700"
+		},
+		"wood": {
+			"name": "Wood",
+			"description": "Basic building material from forests",
+			"icon_path": "res://Textures/icons/wood.png",
+			"category": "basic",
+			"default_amount": 200,
+			"max_amount": -1,
+			"show_in_bar": true,
+			"bar_priority": 2,
+			"color": "#8B4513"
+		},
+		"stone": {
+			"name": "Stone",
+			"description": "Sturdy building material from quarries",
+			"icon_path": "res://Textures/icons/stone.png",
+			"category": "basic",
+			"default_amount": 100,
+			"max_amount": -1,
+			"show_in_bar": true,
+			"bar_priority": 3,
+			"color": "#808080"
+		},
+		"iron": {
+			"name": "Iron",
+			"description": "Metal ore for weapons and advanced buildings",
+			"icon_path": "res://Textures/icons/iron.png",
+			"category": "basic",
+			"default_amount": 50,
+			"max_amount": -1,
+			"show_in_bar": true,
+			"bar_priority": 4,
+			"color": "#708090"
+		},
+		"food": {
+			"name": "Food",
+			"description": "Sustenance for your population",
+			"icon_path": "res://Textures/icons/food.png",
+			"category": "basic",
+			"default_amount": 300,
+			"max_amount": -1,
+			"show_in_bar": false,
+			"bar_priority": 5,
+			"color": "#FFA500"
+		},
+		"population": {
+			"name": "Population",
+			"description": "Workers and citizens in your settlement",
+			"icon_path": "res://Textures/icons/population.png",
+			"category": "special",
+			"default_amount": 10,
+			"max_amount": 1000,
+			"show_in_bar": true,
+			"bar_priority": 6,
+			"color": "#87CEEB"
+		},
+		"steel": {
+			"name": "Steel",
+			"description": "Refined iron for advanced construction",
+			"icon_path": "res://Textures/icons/steel.png",
+			"category": "refined",
+			"default_amount": 0,
+			"max_amount": -1,
+			"show_in_bar": false,
+			"bar_priority": 10,
+			"color": "#C0C0C0"
+		},
+		"gems": {
+			"name": "Gems",
+			"description": "Precious stones found in minigames",
+			"icon_path": "res://Textures/icons/gems.png",
+			"category": "minigame",
+			"default_amount": 0,
+			"max_amount": -1,
+			"show_in_bar": false,
+			"bar_priority": 20,
+			"color": "#FF69B4"
+		},
+		"ancient_artifact": {
+			"name": "Ancient Artifact",
+			"description": "Mysterious relics from exploration minigames",
+			"icon_path": "res://Textures/icons/artifact.png",
+			"category": "minigame",
+			"default_amount": 0,
+			"max_amount": -1,
+			"show_in_bar": false,
+			"bar_priority": 21,
+			"color": "#9400D3"
+		}
+	}
+}

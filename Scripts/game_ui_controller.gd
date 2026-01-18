@@ -26,15 +26,8 @@ var panels: Dictionary = {}
 var buttons: Dictionary = {}
 var active_tweens: Dictionary = {}
 
-# Resources
-var resources := {
-	"gold": 500,
-	"wood": 200,
-	"stone": 100,
-	"iron": 50,
-	"food": 300,
-	"population": 10
-}
+# Resources are now managed by ResourceManager autoload
+# Access via: ResourceManager.get_amount("gold"), ResourceManager.add_amount("wood", 50), etc.
 
 # Building data
 var available_buildings := {
@@ -48,9 +41,18 @@ var available_buildings := {
 
 var selected_building: String = ""
 
+# Scroll tracking for panels
+var scroll_data: Dictionary = {}  # panel_name -> {offset, content_height, view_height, is_dragging, drag_start}
+var scroll_sensitivity: float = 30.0
+var touch_scroll_sensitivity: float = 1.0
+
 func _ready():
 	screen_size = get_viewport().get_visible_rect().size
 	get_tree().root.size_changed.connect(_on_screen_resized)
+	
+	# Connect to ResourceManager signals for automatic UI updates
+	ResourceManager.resource_changed.connect(_on_resource_changed)
+	ResourceManager.resources_loaded.connect(_on_resources_loaded)
 	
 	_create_main_ui()
 	_create_building_ui()
@@ -88,12 +90,12 @@ func _create_main_ui():
 	
 	# --- Inventory Panel (slides down from under resource bar) ---
 	var inventory = _create_panel("Inventory", Vector2(screen_size.x - 100, 300))
-	inventory.position = Vector2(screen_size.x / 2, -200)  # Start hidden above
+	inventory.position = Vector2(screen_size.x / 2, -1000)  # Start hidden above
 	main_ui.add_child(inventory)
 	panels["inventory"] = {
 		"node": inventory,
 		"shown_pos": Vector2(screen_size.x / 2, 200),  # Below resource bar
-		"hidden_pos": Vector2(screen_size.x / 2, -200),
+		"hidden_pos": Vector2(screen_size.x / 2, -1000),
 		"direction": SlideDirection.TOP
 	}
 	_populate_inventory(inventory)
@@ -128,7 +130,8 @@ func _create_main_ui():
 
 
 func _populate_resource_bar(bar: Node2D):
-	var display_resources = ["gold", "wood", "stone", "iron", "food", "population"]
+	# Get resources marked for bar display from ResourceManager (sorted by priority)
+	var display_resources = ResourceManager.get_resources_for_bar()
 	var spacing = 120
 	var start_x = -((display_resources.size() - 1) * spacing) / 2
 	
@@ -142,21 +145,32 @@ func _create_resource_display(resource_name: String) -> Node2D:
 	var container = Node2D.new()
 	container.name = resource_name + "_display"
 	
-	# Icon placeholder
+	# Get resource definition from ResourceManager
+	var res_def = ResourceManager.get_definition(resource_name)
+	var res_color = ResourceManager.get_color(resource_name)
+	
+	# Icon
 	var icon = Sprite2D.new()
 	icon.name = "Icon"
-	# icon.texture = load("res://Textures/icons/" + resource_name + ".png")
-	icon.position = Vector2(-25, 0)
+	var icon_path = ResourceManager.get_icon_path(resource_name)
+	if icon_path != "" and FileAccess.file_exists(icon_path):
+		icon.texture = load(icon_path)
+	icon.position = Vector2(-35, 0)
+	icon.modulate = res_color
 	container.add_child(icon)
 	
-	# Amount label (using Label in a SubViewport or just store reference)
-	var label_container = Node2D.new()
-	label_container.name = "LabelContainer"
-	container.add_child(label_container)
+	# Amount label
+	var label = Label.new()
+	label.name = "AmountLabel"
+	label.text = str(ResourceManager.get_amount(resource_name))
+	label.position = Vector2(-15, -12)
+	label.add_theme_font_size_override("font_size", 18)
+	label.add_theme_color_override("font_color", res_color)
+	container.add_child(label)
 	
 	# Store reference for updates
 	container.set_meta("resource_name", resource_name)
-	container.set_meta("amount", resources[resource_name])
+	container.set_meta("label", label)
 	
 	return container
 
@@ -207,6 +221,11 @@ func _create_building_ui():
 	}
 
 func _populate_building_bar(bar: Node2D):
+	# Create scroll container for horizontal scrolling
+	var scroll_content = Node2D.new()
+	scroll_content.name = "ScrollContent"
+	bar.add_child(scroll_content)
+	
 	var building_names = available_buildings.keys()
 	var spacing = 110
 	var start_x = -((building_names.size() - 1) * spacing) / 2
@@ -215,10 +234,17 @@ func _populate_building_bar(bar: Node2D):
 		var building_name = building_names[i]
 		var building_btn = _create_building_button(building_name)
 		building_btn.position = Vector2(start_x + i * spacing, 0)
-		bar.add_child(building_btn)
+		scroll_content.add_child(building_btn)
 		buttons["building_" + building_name] = building_btn
 		
 		_setup_button_click(building_btn, func(): _on_building_button_pressed(building_name))
+	
+	# Calculate content width for horizontal scroll
+	var content_width = building_names.size() * spacing
+	var view_width = screen_size.x - 150  # Visible scroll area width
+	
+	# Register horizontal scrollable
+	_setup_scrollable_horizontal("build_bar", bar, scroll_content, content_width, view_width)
 
 func _create_building_button(building_name: String) -> Node2D:
 	var btn = _create_button(building_name.capitalize(), Vector2(100, 90))
@@ -381,30 +407,243 @@ func _setup_panel_click(panel: Node2D, callback: Callable):
 	)
 
 func _populate_inventory(inventory_panel: Node2D):
-	# Add close button at top of inventory
+	# Enable clipping for scroll area
+	inventory_panel.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
+	
+	# Add close button at top of inventory (outside scroll area)
 	var close_btn = _create_button("X", Vector2(40, 40))
 	close_btn.position = Vector2((screen_size.x - 100) / 2 - 30, -130)
 	inventory_panel.add_child(close_btn)
 	_setup_button_click(close_btn, func(): _hide_panel("inventory"))
 	
-	# Inventory content - grid of all resources with detailed info
-	var all_resources = resources.keys()
+	# Create scroll container
+	var scroll_content = Node2D.new()
+	scroll_content.name = "ScrollContent"
+	inventory_panel.add_child(scroll_content)
+	
+	# Inventory content - organized by category from ResourceManager
+	var categories = ResourceManager.get_all_categories()
 	var columns = 3
 	var cell_width = 180
 	var cell_height = 80
-	var start_x = -((columns - 1) * cell_width) / 2
-	var start_y = -80
+	var category_header_height = 50
+	var start_x = -((columns - 1) * cell_width) / 2 - 22  # Shifted left
+	var current_y = -60  # Start slightly lower
 	
-	for i in range(all_resources.size()):
-		var res_name = all_resources[i]
-		var col = i % columns
-		var row = i / columns
+	for category_id in categories:
+		var category_resources = ResourceManager.get_resources_by_category(category_id)
+		if category_resources.is_empty():
+			continue
 		
-		var item = Node2D.new()
-		item.name = res_name + "_inventory_item"
-		item.position = Vector2(start_x + col * cell_width, start_y + row * cell_height)
-		item.set_meta("resource_name", res_name)
-		inventory_panel.add_child(item)
+		# Category header
+		var header = _create_category_header(category_id)
+		header.position = Vector2(0, current_y)
+		scroll_content.add_child(header)
+		current_y += category_header_height
+		
+		# Resources in this category
+		for i in range(category_resources.size()):
+			var res_name = category_resources[i]
+			var col = i % columns
+			var row = i / columns
+			
+			var item = _create_inventory_item(res_name)
+			item.position = Vector2(start_x + col * cell_width, current_y + row * cell_height)
+			scroll_content.add_child(item)
+		
+		var rows_in_category = ceil(float(category_resources.size()) / columns)
+		current_y += rows_in_category * cell_height + 20  # Add spacing between categories
+	
+	# Calculate total content height
+	var content_height = current_y + 100
+	var view_height = 250  # Visible scroll area height
+	
+	# Register scrollable panel
+	_setup_scrollable("inventory", inventory_panel, scroll_content, content_height, view_height)
+
+func _create_category_header(category_id: String) -> Node2D:
+	"""Create a header label for inventory category"""
+	var header = Node2D.new()
+	header.name = category_id + "_header"
+	
+	var label = Label.new()
+	label.name = "HeaderLabel"
+	label.text = "── " + ResourceManager.get_category_name(category_id) + " ──"
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", 16)
+	label.add_theme_color_override("font_color", Color(0.8, 0.8, 0.6))
+	label.position = Vector2(-100, 0)
+	header.add_child(label)
+	
+	return header
+
+func _create_inventory_item(resource_name: String) -> Node2D:
+	"""Create an inventory item display with icon, name, and amount"""
+	var item = Node2D.new()
+	item.name = resource_name + "_inventory_item"
+	item.set_meta("resource_name", resource_name)
+	
+	var res_def = ResourceManager.get_definition(resource_name)
+	var res_color = ResourceManager.get_color(resource_name)
+	
+	# Background panel
+	var bg = ColorRect.new()
+	bg.color = Color(0.2, 0.2, 0.2, 0.8)
+	bg.size = Vector2(160, 70)
+	bg.position = Vector2(-80, -35)
+	item.add_child(bg)
+	
+	# Icon
+	var icon = Sprite2D.new()
+	icon.name = "Icon"
+	var icon_path = ResourceManager.get_icon_path(resource_name)
+	if icon_path != "" and FileAccess.file_exists(icon_path):
+		icon.texture = load(icon_path)
+	icon.position = Vector2(-50, 0)
+	icon.modulate = res_color
+	item.add_child(icon)
+	
+	# Resource name
+	var name_label = Label.new()
+	name_label.name = "NameLabel"
+	name_label.text = res_def.get("name", resource_name.capitalize())
+	name_label.position = Vector2(-25, -20)
+	name_label.add_theme_font_size_override("font_size", 14)
+	name_label.add_theme_color_override("font_color", res_color)
+	item.add_child(name_label)
+	
+	# Amount label
+	var amount_label = Label.new()
+	amount_label.name = "AmountLabel"
+	amount_label.text = str(ResourceManager.get_amount(resource_name))
+	amount_label.position = Vector2(-25, 0)
+	amount_label.add_theme_font_size_override("font_size", 20)
+	amount_label.add_theme_color_override("font_color", Color.WHITE)
+	item.add_child(amount_label)
+	item.set_meta("amount_label", amount_label)
+	
+	return item
+
+# ============================================
+# SCROLLING SYSTEM
+# ============================================
+
+func _setup_scrollable(panel_name: String, panel: Node2D, content: Node2D, content_height: float, view_height: float):
+	scroll_data[panel_name] = {
+		"content": content,
+		"offset": 0.0,
+		"content_size": content_height,
+		"view_size": view_height,
+		"is_horizontal": false,
+		"is_dragging": false,
+		"drag_start_pos": Vector2.ZERO,
+		"drag_start_offset": 0.0
+	}
+	
+	# Setup scroll input on panel's Area2D
+	var area = panel.get_node("Area2D")
+	area.input_event.connect(func(_viewport, event, _idx):
+		_handle_scroll_input(panel_name, event)
+	)
+
+func _setup_scrollable_horizontal(panel_name: String, panel: Node2D, content: Node2D, content_width: float, view_width: float):
+	scroll_data[panel_name] = {
+		"content": content,
+		"offset": 0.0,
+		"content_size": content_width,
+		"view_size": view_width,
+		"is_horizontal": true,
+		"is_dragging": false,
+		"drag_start_pos": Vector2.ZERO,
+		"drag_start_offset": 0.0
+	}
+	
+	# Setup scroll input on panel's Area2D
+	var area = panel.get_node("Area2D")
+	area.input_event.connect(func(_viewport, event, _idx):
+		_handle_scroll_input(panel_name, event)
+	)
+
+func _handle_scroll_input(panel_name: String, event: InputEvent):
+	if not scroll_data.has(panel_name):
+		return
+	
+	var data = scroll_data[panel_name]
+	var max_scroll = max(0, data["content_size"] - data["view_size"])
+	
+	# Mouse wheel scrolling (vertical panels)
+	if event is InputEventMouseButton:
+		if not data["is_horizontal"]:
+			if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+				data["offset"] = max(0, data["offset"] - scroll_sensitivity)
+				_apply_scroll(panel_name)
+				get_viewport().set_input_as_handled()
+			elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+				data["offset"] = min(max_scroll, data["offset"] + scroll_sensitivity)
+				_apply_scroll(panel_name)
+				get_viewport().set_input_as_handled()
+		else:
+			# Horizontal scroll with shift+wheel or just wheel on horizontal panels
+			if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+				data["offset"] = max(-max_scroll / 2, data["offset"] - scroll_sensitivity)
+				_apply_scroll(panel_name)
+				get_viewport().set_input_as_handled()
+			elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+				data["offset"] = min(max_scroll / 2, data["offset"] + scroll_sensitivity)
+				_apply_scroll(panel_name)
+				get_viewport().set_input_as_handled()
+	
+	# Touch/mouse drag scrolling
+	if event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			if event.pressed:
+				data["is_dragging"] = true
+				data["drag_start_pos"] = event.position
+				data["drag_start_offset"] = data["offset"]
+			else:
+				data["is_dragging"] = false
+	
+	if event is InputEventMouseMotion and data["is_dragging"]:
+		var delta = event.position - data["drag_start_pos"]
+		if data["is_horizontal"]:
+			data["offset"] = clamp(data["drag_start_offset"] - delta.x * touch_scroll_sensitivity, -max_scroll / 2, max_scroll / 2)
+		else:
+			data["offset"] = clamp(data["drag_start_offset"] - delta.y * touch_scroll_sensitivity, 0, max_scroll)
+		_apply_scroll(panel_name)
+	
+	# Touch screen drag
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			data["is_dragging"] = true
+			data["drag_start_pos"] = event.position
+			data["drag_start_offset"] = data["offset"]
+		else:
+			data["is_dragging"] = false
+	
+	if event is InputEventScreenDrag:
+		if data["is_horizontal"]:
+			data["offset"] = clamp(data["offset"] - event.relative.x * touch_scroll_sensitivity, -max_scroll / 2, max_scroll / 2)
+		else:
+			data["offset"] = clamp(data["offset"] - event.relative.y * touch_scroll_sensitivity, 0, max_scroll)
+		_apply_scroll(panel_name)
+		get_viewport().set_input_as_handled()
+
+func _apply_scroll(panel_name: String):
+	if not scroll_data.has(panel_name):
+		return
+	
+	var data = scroll_data[panel_name]
+	var content = data["content"]
+	
+	if data["is_horizontal"]:
+		content.position.x = -data["offset"]
+	else:
+		content.position.y = -data["offset"]
+
+func reset_scroll(panel_name: String):
+	if scroll_data.has(panel_name):
+		scroll_data[panel_name]["offset"] = 0.0
+		_apply_scroll(panel_name)
 
 # ============================================
 # STATE TRANSITIONS
@@ -534,43 +773,59 @@ func _update_building_info(building_name: String):
 	pass
 
 # ============================================
-# RESOURCE MANAGEMENT
+# RESOURCE MANAGEMENT (delegated to ResourceManager)
 # ============================================
 
+# These functions now wrap ResourceManager for convenience
+# You can also call ResourceManager directly from other scripts
+
 func update_resource(resource_name: String, amount: int):
-	if resources.has(resource_name):
-		resources[resource_name] = amount
-		resource_updated.emit(resource_name, amount)
-		_refresh_resource_display(resource_name)
+	ResourceManager.set_amount(resource_name, amount)
+	# Signal and display update handled by _on_resource_changed
 
 func add_resource(resource_name: String, amount: int):
-	if resources.has(resource_name):
-		resources[resource_name] += amount
-		resource_updated.emit(resource_name, resources[resource_name])
-		_refresh_resource_display(resource_name)
+	ResourceManager.add_amount(resource_name, amount)
+	# Signal and display update handled by _on_resource_changed
 
 func can_afford(costs: Dictionary) -> bool:
-	for resource_name in costs.keys():
-		if resources.get(resource_name, 0) < costs[resource_name]:
-			return false
-	return true
+	return ResourceManager.can_afford(costs)
 
 func spend_resources(costs: Dictionary) -> bool:
-	if not can_afford(costs):
-		return false
-	
-	for resource_name in costs.keys():
-		resources[resource_name] -= costs[resource_name]
-		_refresh_resource_display(resource_name)
-	return true
+	return ResourceManager.spend(costs)
+
+func _on_resource_changed(resource_name: String, _old_amount: int, new_amount: int):
+	"""Called when ResourceManager reports a resource change"""
+	resource_updated.emit(resource_name, new_amount)
+	_refresh_resource_display(resource_name)
+
+func _on_resources_loaded():
+	"""Called when ResourceManager finishes loading (e.g., after scene change)"""
+	_refresh_all_resource_displays()
 
 func _refresh_resource_display(resource_name: String):
-	# Find and update the resource display
+	# Update resource bar display
 	var resource_bar = panels["resource_bar"]["node"]
 	var display = resource_bar.get_node_or_null(resource_name + "_display")
-	if display:
-		display.set_meta("amount", resources[resource_name])
-		# Update visual label here
+	if display and display.has_meta("label"):
+		var label = display.get_meta("label") as Label
+		if label:
+			label.text = str(ResourceManager.get_amount(resource_name))
+	
+	# Update inventory display if open
+	if panels.has("inventory"):
+		var inventory = panels["inventory"]["node"]
+		var scroll_content = inventory.get_node_or_null("ScrollContent")
+		if scroll_content:
+			var inv_item = scroll_content.get_node_or_null(resource_name + "_inventory_item")
+			if inv_item and inv_item.has_meta("amount_label"):
+				var amount_label = inv_item.get_meta("amount_label") as Label
+				if amount_label:
+					amount_label.text = str(ResourceManager.get_amount(resource_name))
+
+func _refresh_all_resource_displays():
+	"""Refresh all resource displays (called after loading)"""
+	for resource_id in ResourceManager.get_all_resource_ids():
+		_refresh_resource_display(resource_id)
 
 # ============================================
 # INPUT HANDLING

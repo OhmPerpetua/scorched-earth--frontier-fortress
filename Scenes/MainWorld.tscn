@@ -17,6 +17,8 @@ script = ExtResource("1_7u2t8")
 
 [node name="GameUIController" parent="." instance=ExtResource("2_j7nbv")]
 position = Vector2(355.23773, 109.99545)
+slide_duration = null
+button_hover_scale = null
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 0.40818703, 0.91289836, 0, -0.91289836, 0.40818703, 0, 4.305237, 0)
