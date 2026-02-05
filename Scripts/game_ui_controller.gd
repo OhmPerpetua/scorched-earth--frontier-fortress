@@ -21,6 +21,14 @@ var screen_size: Vector2
 @export var slide_duration: float = 0.3
 @export var button_hover_scale: float = 1.1
 
+# UI Textures - assign in Inspector or set defaults
+@export_group("UI Textures")
+@export var panel_texture: Texture2D
+@export var button_texture: Texture2D
+@export var resource_bar_texture: Texture2D
+@export_group("NinePatch Margins")
+@export var patch_margin: int = 16  # Margin for all sides (adjust based on your texture)
+
 # Panel tracking
 var panels: Dictionary = {}
 var buttons: Dictionary = {}
@@ -317,10 +325,28 @@ func _create_panel(panel_name: String, size: Vector2) -> Node2D:
 	var panel = Node2D.new()
 	panel.name = panel_name
 	
-	# Background sprite
-	var bg = Sprite2D.new()
+	# Background using NinePatchRect for proper scaling
+	var bg = NinePatchRect.new()
 	bg.name = "Background"
-	# You can set a texture here or use a ColorRect equivalent
+	bg.size = size
+	bg.position = -size / 2  # Center the background
+	
+	# Apply texture if available
+	if panel_texture:
+		bg.texture = panel_texture
+		bg.patch_margin_left = patch_margin
+		bg.patch_margin_right = patch_margin
+		bg.patch_margin_top = patch_margin
+		bg.patch_margin_bottom = patch_margin
+	else:
+		# Fallback: try to load default texture
+		var default_path = "res://Textures/Menu/bar.png"
+		if ResourceLoader.exists(default_path):
+			bg.texture = load(default_path)
+			bg.patch_margin_left = patch_margin
+			bg.patch_margin_right = patch_margin
+			bg.patch_margin_top = patch_margin
+			bg.patch_margin_bottom = patch_margin
 	panel.add_child(bg)
 	
 	# Area2D for interaction - lower priority so camera can still get drags
@@ -343,10 +369,40 @@ func _create_button(text: String, size: Vector2) -> Node2D:
 	var btn = Node2D.new()
 	btn.name = text + "Button"
 	
-	# Button background
-	var bg = Sprite2D.new()
+	# Button background using NinePatchRect
+	var bg = NinePatchRect.new()
 	bg.name = "Background"
+	bg.size = size
+	bg.position = -size / 2  # Center the background
+	
+	# Apply texture if available
+	if button_texture:
+		bg.texture = button_texture
+		bg.patch_margin_left = patch_margin
+		bg.patch_margin_right = patch_margin
+		bg.patch_margin_top = patch_margin
+		bg.patch_margin_bottom = patch_margin
+	else:
+		# Fallback: try to load default texture
+		var default_path = "res://Textures/Menu/bar.png"
+		if ResourceLoader.exists(default_path):
+			bg.texture = load(default_path)
+			bg.patch_margin_left = patch_margin
+			bg.patch_margin_right = patch_margin
+			bg.patch_margin_top = patch_margin
+			bg.patch_margin_bottom = patch_margin
 	btn.add_child(bg)
+	
+	# Button label
+	var label = Label.new()
+	label.name = "Label"
+	label.text = text
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.size = size
+	label.position = -size / 2
+	label.add_theme_font_size_override("font_size", 14)
+	btn.add_child(label)
 	
 	# Area2D for click detection - lower priority so camera can still get drags
 	var area = Area2D.new()
@@ -426,7 +482,7 @@ func _populate_inventory(inventory_panel: Node2D):
 	var columns = 3
 	var cell_width = 180
 	var cell_height = 80
-	var category_header_height = 50
+	var category_header_height = 65  # Increased spacing below category headers
 	var start_x = -((columns - 1) * cell_width) / 2 - 22  # Shifted left
 	var current_y = -60  # Start slightly lower
 	
