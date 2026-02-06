@@ -4,8 +4,8 @@
 
 [node name="GameUIController" type="Node2D"]
 script = ExtResource("1_controller")
-slide_duration = null
-button_hover_scale = null
+inventory_size = Vector2(600, 530)
+inventory_shown_y = 330.0
 
 [node name="Camera2D" type="Camera2D" parent="."]
 anchor_mode = 0

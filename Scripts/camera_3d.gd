@@ -5,6 +5,30 @@ var last_pos := Vector2.ZERO
 var drag_speed := 0.05
 var zoom_speed := 1.0  # Adjust this to control zoom sensitivity
 
+# Block zoom when UI scroll is active
+var zoom_blocked := false
+
+func _ready():
+	# Connect to UI controller signal if it exists
+	_connect_to_ui_controller()
+
+func _connect_to_ui_controller():
+	# Try to find the GameUIController and connect to its signal
+	await get_tree().process_frame  # Wait for scene to be ready
+	var ui_controller = get_tree().get_first_node_in_group("ui_controller")
+	if ui_controller and ui_controller.has_signal("ui_scroll_active"):
+		ui_controller.ui_scroll_active.connect(_on_ui_scroll_active)
+	else:
+		# Alternative: try to find by node name in parent
+		var parent = get_parent()
+		if parent:
+			var ui = parent.get_node_or_null("GameUIController")
+			if ui and ui.has_signal("ui_scroll_active"):
+				ui.ui_scroll_active.connect(_on_ui_scroll_active)
+
+func _on_ui_scroll_active(is_active: bool):
+	zoom_blocked = is_active
+
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		_move(event.relative)
@@ -27,6 +51,10 @@ func _move(delta: Vector2) -> void:
 	global_translate(move)
 
 func _zoom(event: InputEvent) -> void:
+	# Don't zoom if UI scroll is active
+	if zoom_blocked:
+		return
+	
 	#Znajdź przud kamery
 	var forward = -global_transform.basis.z
 	

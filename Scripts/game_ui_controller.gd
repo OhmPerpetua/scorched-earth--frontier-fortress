@@ -2,7 +2,7 @@ extends Node2D
 
 # Main Game UI Controller
 # Handles the main HUD, menus, and building mode transitions
-# Designed for PC and mobile city builder
+# Designed for PC and mobile
 
 signal building_selected(building_type: String)
 signal building_cancelled
@@ -21,13 +21,65 @@ var screen_size: Vector2
 @export var slide_duration: float = 0.3
 @export var button_hover_scale: float = 1.1
 
-# UI Textures - assign in Inspector or set defaults
-@export_group("UI Textures")
-@export var panel_texture: Texture2D
-@export var button_texture: Texture2D
-@export var resource_bar_texture: Texture2D
-@export_group("NinePatch Margins")
-@export var patch_margin: int = 16  # Margin for all sides (adjust based on your texture)
+# ============================================
+# TEXTURE PATHS - Edit these to change UI appearance
+# ============================================
+const TEXTURE_PATH := "res://Textures/Menu/"
+
+# Panel texture paths
+const PANEL_TEXTURE_PATHS := {
+	"resource_bar": "res://Textures/Menu/bar.png",
+	"inventory": "res://Textures/Menu/panels.png",
+	"button_bar": "res://Textures/Menu/panels.png",
+	"build_bar": "res://Textures/Menu/panels.png",
+	"build_info": "res://Textures/Menu/panels.png",
+	"settings_menu": "res://Textures/Menu/panels.png",
+	"research_menu": "res://Textures/Menu/panels.png",
+	"deployment_menu": "res://Textures/Menu/panels.png",
+}
+
+# Button texture paths
+const BUTTON_TEXTURE_PATHS := {
+	# Main menu buttons
+	"build": "res://Textures/Menu/panels.png",
+	"research": "res://Textures/Menu/panels.png",
+	"deployment": "res://Textures/Menu/panels.png",
+	"settings": "res://Textures/Menu/panels.png",
+	"cancel": "res://Textures/Menu/panels.png",
+	"close": "res://Textures/Menu/panels.png",
+	# Building buttons
+	"building_house": "res://Textures/Menu/panels.png",
+	"building_farm": "res://Textures/Menu/panels.png",
+	"building_barracks": "res://Textures/Menu/panels.png",
+	"building_mine": "res://Textures/Menu/panels.png",
+	"building_tower": "res://Textures/Menu/panels.png",
+	"building_wall": "res://Textures/Menu/panels.png",
+}
+
+# NinePatch margins (left, right, top, bottom)
+const PANEL_NINEPATCH_MARGINS := Vector4(16, 16, 16, 16)
+const BUTTON_NINEPATCH_MARGINS := Vector4(8, 8, 8, 8)
+const RESOURCE_BAR_NINEPATCH_MARGINS := Vector4(16, 16, 16, 16)
+
+@export_group("Panel Sizes")
+@export var resource_bar_size: Vector2 = Vector2(700, 50)  # Width, Height of top resource bar
+@export var inventory_size: Vector2 = Vector2(600, 400)  # Width, Height of inventory panel
+@export var build_bar_size: Vector2 = Vector2(700, 120)  # Width, Height of building bar
+@export var settings_menu_size: Vector2 = Vector2(400, 500)
+@export var units_menu_size: Vector2 = Vector2(350, 450)
+@export var research_menu_size: Vector2 = Vector2(600, 400)
+@export var diplomacy_menu_size: Vector2 = Vector2(500, 350)
+@export var build_info_size: Vector2 = Vector2(200, 300)
+
+@export_group("Panel Positions")
+@export var resource_bar_y: float = 35.0  # Y position of resource bar
+@export var inventory_shown_y: float = 250.0  # Y position when inventory is shown
+
+# Signal to notify camera to block zoom (emitted when mouse is over scrollable UI)
+signal ui_scroll_active(is_active: bool)
+
+# Track if mouse is over a scrollable panel
+var mouse_over_scrollable: bool = false
 
 # Panel tracking
 var panels: Dictionary = {}
@@ -54,7 +106,17 @@ var scroll_data: Dictionary = {}  # panel_name -> {offset, content_height, view_
 var scroll_sensitivity: float = 30.0
 var touch_scroll_sensitivity: float = 1.0
 
+# Loaded textures (populated by _load_textures())
+var button_textures: Dictionary = {}
+var panel_textures: Dictionary = {}
+
 func _ready():
+	# Add to group so camera can find us
+	add_to_group("ui_controller")
+	
+	# Load all textures from paths
+	_load_textures()
+	
 	screen_size = get_viewport().get_visible_rect().size
 	get_tree().root.size_changed.connect(_on_screen_resized)
 	
@@ -68,6 +130,26 @@ func _ready():
 	
 	# Start with main UI visible
 	_show_main_ui(false)  # No animation on start
+
+func _load_textures():
+	"""Load all UI textures from the defined paths"""
+	# Load panel textures
+	for panel_key in PANEL_TEXTURE_PATHS.keys():
+		var path = PANEL_TEXTURE_PATHS[panel_key]
+		if ResourceLoader.exists(path):
+			panel_textures[panel_key] = load(path)
+		else:
+			panel_textures[panel_key] = null
+			push_warning("UI texture not found: " + path)
+	
+	# Load button textures
+	for button_key in BUTTON_TEXTURE_PATHS.keys():
+		var path = BUTTON_TEXTURE_PATHS[button_key]
+		if ResourceLoader.exists(path):
+			button_textures[button_key] = load(path)
+		else:
+			button_textures[button_key] = null
+			push_warning("UI texture not found: " + path)
 
 func _on_screen_resized():
 	screen_size = get_viewport().get_visible_rect().size
@@ -84,26 +166,26 @@ func _create_main_ui():
 	add_child(main_ui)
 	
 	# --- Resource Bar (top) ---
-	var resource_bar = _create_panel("ResourceBar", Vector2(screen_size.x - 40, 50))
-	resource_bar.position = Vector2(screen_size.x / 2, 35)
+	var resource_bar = _create_panel("ResourceBar", resource_bar_size, "resource_bar")
+	resource_bar.position = Vector2(screen_size.x / 2, resource_bar_y)
 	main_ui.add_child(resource_bar)
 	panels["resource_bar"] = {
 		"node": resource_bar,
-		"shown_pos": Vector2(screen_size.x / 2, 35),
-		"hidden_pos": Vector2(screen_size.x / 2, -60),
+		"shown_pos": Vector2(screen_size.x / 2, resource_bar_y),
+		"hidden_pos": Vector2(screen_size.x / 2, -resource_bar_size.y - 20),
 		"direction": SlideDirection.TOP
 	}
 	_populate_resource_bar(resource_bar)
 	_setup_panel_click(resource_bar, func(): _toggle_panel("inventory"))
 	
 	# --- Inventory Panel (slides down from under resource bar) ---
-	var inventory = _create_panel("Inventory", Vector2(screen_size.x - 100, 300))
-	inventory.position = Vector2(screen_size.x / 2, -1000)  # Start hidden above
+	var inventory = _create_panel("Inventory", inventory_size, "inventory")
+	inventory.position = Vector2(screen_size.x / 2, -inventory_size.y - 100)  # Start hidden above
 	main_ui.add_child(inventory)
 	panels["inventory"] = {
 		"node": inventory,
-		"shown_pos": Vector2(screen_size.x / 2, 200),  # Below resource bar
-		"hidden_pos": Vector2(screen_size.x / 2, -1000),
+		"shown_pos": Vector2(screen_size.x / 2, inventory_shown_y),  # Below resource bar
+		"hidden_pos": Vector2(screen_size.x / 2, -inventory_size.y - 100),
 		"direction": SlideDirection.TOP
 	}
 	_populate_inventory(inventory)
@@ -120,20 +202,34 @@ func _create_main_ui():
 		"direction": SlideDirection.BOTTOM
 	}
 	
-	# Create main buttons
-	var button_names = ["Build", "Units", "Research", "Diplomacy", "Settings"]
-	var button_spacing = 100
+	# Create main buttons (Build, Research, Deployment)
+	var button_names = ["Build", "Research", "Deployment"]
+	var button_spacing = 120
 	var start_x = -((button_names.size() - 1) * button_spacing) / 2
 	
 	for i in range(button_names.size()):
-		var btn = _create_button(button_names[i], Vector2(80, 60))
+		var btn_key = button_names[i].to_lower()
+		var btn = _create_button(button_names[i], Vector2(100, 70), btn_key)
 		btn.position = Vector2(start_x + i * button_spacing, 0)
 		button_bar.add_child(btn)
-		buttons[button_names[i].to_lower()] = btn
+		
+		buttons[btn_key] = btn
 		
 		# Connect button clicks
-		var btn_name = button_names[i].to_lower()
-		_setup_button_click(btn, func(): _on_main_button_pressed(btn_name))
+		_setup_button_click(btn, func(): _on_main_button_pressed(btn_key))
+	
+	# --- Settings Button (top right, next to resource bar) ---
+	var settings_btn = _create_button("Settings", Vector2(50, 50), "settings")
+	settings_btn.position = Vector2(screen_size.x - 40, 35)
+	main_ui.add_child(settings_btn)
+	buttons["settings"] = settings_btn
+	panels["settings_btn"] = {
+		"node": settings_btn,
+		"shown_pos": Vector2(screen_size.x - 40, 35),
+		"hidden_pos": Vector2(screen_size.x + 40, 35),
+		"direction": SlideDirection.RIGHT
+	}
+	_setup_button_click(settings_btn, func(): _toggle_panel("settings_menu"))
 	
 
 
@@ -193,19 +289,19 @@ func _create_building_ui():
 	add_child(building_ui)
 	
 	# --- Building Selection Bar (bottom) ---
-	var build_bar = _create_panel("BuildBar", Vector2(screen_size.x - 100, 120))
-	build_bar.position = Vector2(screen_size.x / 2, screen_size.y + 100)  # Start hidden
+	var build_bar = _create_panel("BuildBar", build_bar_size, "build_bar")
+	build_bar.position = Vector2(screen_size.x / 2, screen_size.y + build_bar_size.y)  # Start hidden
 	building_ui.add_child(build_bar)
 	panels["build_bar"] = {
 		"node": build_bar,
-		"shown_pos": Vector2(screen_size.x / 2, screen_size.y - 80),
-		"hidden_pos": Vector2(screen_size.x / 2, screen_size.y + 100),
+		"shown_pos": Vector2(screen_size.x / 2, screen_size.y - build_bar_size.y / 2 - 20),
+		"hidden_pos": Vector2(screen_size.x / 2, screen_size.y + build_bar_size.y),
 		"direction": SlideDirection.BOTTOM
 	}
 	_populate_building_bar(build_bar)
 	
 	# --- Cancel Button (top right in building mode) ---
-	var cancel_btn = _create_button("Cancel", Vector2(100, 40))
+	var cancel_btn = _create_button("Cancel", Vector2(100, 40), "cancel")
 	cancel_btn.position = Vector2(screen_size.x + 80, 50)  # Start hidden
 	building_ui.add_child(cancel_btn)
 	panels["cancel_btn"] = {
@@ -218,13 +314,13 @@ func _create_building_ui():
 	_setup_button_click(cancel_btn, _on_cancel_building)
 	
 	# --- Building Info Panel (left side) ---
-	var info_panel = _create_panel("BuildInfo", Vector2(200, 300))
-	info_panel.position = Vector2(-150, screen_size.y / 2)  # Start hidden
+	var info_panel = _create_panel("BuildInfo", build_info_size, "build_info")
+	info_panel.position = Vector2(-build_info_size.x, screen_size.y / 2)  # Start hidden
 	building_ui.add_child(info_panel)
 	panels["build_info"] = {
 		"node": info_panel,
-		"shown_pos": Vector2(120, screen_size.y / 2),
-		"hidden_pos": Vector2(-150, screen_size.y / 2),
+		"shown_pos": Vector2(build_info_size.x / 2 + 20, screen_size.y / 2),
+		"hidden_pos": Vector2(-build_info_size.x, screen_size.y / 2),
 		"direction": SlideDirection.LEFT
 	}
 
@@ -255,7 +351,7 @@ func _populate_building_bar(bar: Node2D):
 	_setup_scrollable_horizontal("build_bar", bar, scroll_content, content_width, view_width)
 
 func _create_building_button(building_name: String) -> Node2D:
-	var btn = _create_button(building_name.capitalize(), Vector2(100, 90))
+	var btn = _create_button(building_name.capitalize(), Vector2(100, 90), "building_" + building_name)
 	btn.set_meta("building_type", building_name)
 	btn.set_meta("cost", available_buildings[building_name]["cost"])
 	return btn
@@ -266,53 +362,53 @@ func _create_building_button(building_name: String) -> Node2D:
 
 func _create_menus():
 	# --- Settings Menu (slides from right) ---
-	var settings_menu = _create_panel("SettingsMenu", Vector2(400, 500))
-	settings_menu.position = Vector2(screen_size.x + 250, screen_size.y / 2)
+	var settings_menu = _create_panel("SettingsMenu", settings_menu_size, "settings_menu")
+	settings_menu.position = Vector2(screen_size.x + settings_menu_size.x, screen_size.y / 2)
 	add_child(settings_menu)
 	panels["settings_menu"] = {
 		"node": settings_menu,
-		"shown_pos": Vector2(screen_size.x - 220, screen_size.y / 2),
-		"hidden_pos": Vector2(screen_size.x + 250, screen_size.y / 2),
+		"shown_pos": Vector2(screen_size.x - settings_menu_size.x / 2 - 20, screen_size.y / 2),
+		"hidden_pos": Vector2(screen_size.x + settings_menu_size.x, screen_size.y / 2),
 		"direction": SlideDirection.RIGHT
 	}
 	_populate_settings_menu(settings_menu)
 	
 	# --- Units Menu (slides from left) ---
-	var units_menu = _create_panel("UnitsMenu", Vector2(350, 450))
-	units_menu.position = Vector2(-200, screen_size.y / 2)
+	var units_menu = _create_panel("UnitsMenu", units_menu_size, "inventory")
+	units_menu.position = Vector2(-units_menu_size.x, screen_size.y / 2)
 	add_child(units_menu)
 	panels["units_menu"] = {
 		"node": units_menu,
-		"shown_pos": Vector2(200, screen_size.y / 2),
-		"hidden_pos": Vector2(-200, screen_size.y / 2),
+		"shown_pos": Vector2(units_menu_size.x / 2 + 20, screen_size.y / 2),
+		"hidden_pos": Vector2(-units_menu_size.x, screen_size.y / 2),
 		"direction": SlideDirection.LEFT
 	}
 	
 	# --- Research Menu (slides from top) ---
-	var research_menu = _create_panel("ResearchMenu", Vector2(600, 400))
-	research_menu.position = Vector2(screen_size.x / 2, -250)
+	var research_menu = _create_panel("ResearchMenu", research_menu_size, "research_menu")
+	research_menu.position = Vector2(screen_size.x / 2, -research_menu_size.y)
 	add_child(research_menu)
 	panels["research_menu"] = {
 		"node": research_menu,
-		"shown_pos": Vector2(screen_size.x / 2, 250),
-		"hidden_pos": Vector2(screen_size.x / 2, -250),
+		"shown_pos": Vector2(screen_size.x / 2, research_menu_size.y / 2 + 60),
+		"hidden_pos": Vector2(screen_size.x / 2, -research_menu_size.y),
 		"direction": SlideDirection.TOP
 	}
 	
 	# --- Diplomacy Menu (slides from bottom) ---
-	var diplomacy_menu = _create_panel("DiplomacyMenu", Vector2(500, 350))
-	diplomacy_menu.position = Vector2(screen_size.x / 2, screen_size.y + 200)
+	var diplomacy_menu = _create_panel("DiplomacyMenu", diplomacy_menu_size, "deployment_menu")
+	diplomacy_menu.position = Vector2(screen_size.x / 2, screen_size.y + diplomacy_menu_size.y)
 	add_child(diplomacy_menu)
 	panels["diplomacy_menu"] = {
 		"node": diplomacy_menu,
 		"shown_pos": Vector2(screen_size.x / 2, screen_size.y / 2),
-		"hidden_pos": Vector2(screen_size.x / 2, screen_size.y + 200),
+		"hidden_pos": Vector2(screen_size.x / 2, screen_size.y + diplomacy_menu_size.y),
 		"direction": SlideDirection.BOTTOM
 	}
 
 func _populate_settings_menu(menu: Node2D):
 	# Add close button to settings
-	var close_btn = _create_button("X", Vector2(40, 40))
+	var close_btn = _create_button("X", Vector2(40, 40), "close")
 	close_btn.position = Vector2(180, -230)
 	menu.add_child(close_btn)
 	_setup_button_click(close_btn, func(): _hide_panel("settings_menu"))
@@ -321,7 +417,7 @@ func _populate_settings_menu(menu: Node2D):
 # UI ELEMENT FACTORIES
 # ============================================
 
-func _create_panel(panel_name: String, size: Vector2) -> Node2D:
+func _create_panel(panel_name: String, size: Vector2, texture_key: String = "", custom_margins: Dictionary = {}) -> Node2D:
 	var panel = Node2D.new()
 	panel.name = panel_name
 	
@@ -331,22 +427,29 @@ func _create_panel(panel_name: String, size: Vector2) -> Node2D:
 	bg.size = size
 	bg.position = -size / 2  # Center the background
 	
-	# Apply texture if available
-	if panel_texture:
-		bg.texture = panel_texture
-		bg.patch_margin_left = patch_margin
-		bg.patch_margin_right = patch_margin
-		bg.patch_margin_top = patch_margin
-		bg.patch_margin_bottom = patch_margin
+	# Determine which texture to use based on texture_key
+	var tex: Texture2D = null
+	if texture_key != "" and panel_textures.has(texture_key):
+		tex = panel_textures[texture_key]
+	elif panel_textures.has(panel_name.to_lower()):
+		tex = panel_textures[panel_name.to_lower()]
 	else:
-		# Fallback: try to load default texture
-		var default_path = "res://Textures/Menu/bar.png"
+		# Fallback to generic panel texture
+		tex = panel_textures.get("inventory")  # Default panel texture
+	
+	if not tex:
+		# Last resort fallback
+		var default_path = "res://Textures/Menu/panel.png"
 		if ResourceLoader.exists(default_path):
-			bg.texture = load(default_path)
-			bg.patch_margin_left = patch_margin
-			bg.patch_margin_right = patch_margin
-			bg.patch_margin_top = patch_margin
-			bg.patch_margin_bottom = patch_margin
+			tex = load(default_path)
+	
+	# Apply texture and margins
+	if tex:
+		bg.texture = tex
+		bg.patch_margin_left = int(custom_margins.get("left", PANEL_NINEPATCH_MARGINS.x))
+		bg.patch_margin_right = int(custom_margins.get("right", PANEL_NINEPATCH_MARGINS.y))
+		bg.patch_margin_top = int(custom_margins.get("top", PANEL_NINEPATCH_MARGINS.z))
+		bg.patch_margin_bottom = int(custom_margins.get("bottom", PANEL_NINEPATCH_MARGINS.w))
 	panel.add_child(bg)
 	
 	# Area2D for interaction - lower priority so camera can still get drags
@@ -365,7 +468,7 @@ func _create_panel(panel_name: String, size: Vector2) -> Node2D:
 	panel.set_meta("size", size)
 	return panel
 
-func _create_button(text: String, size: Vector2) -> Node2D:
+func _create_button(text: String, size: Vector2, texture_key: String = "", custom_margins: Dictionary = {}) -> Node2D:
 	var btn = Node2D.new()
 	btn.name = text + "Button"
 	
@@ -375,22 +478,30 @@ func _create_button(text: String, size: Vector2) -> Node2D:
 	bg.size = size
 	bg.position = -size / 2  # Center the background
 	
-	# Apply texture if available
-	if button_texture:
-		bg.texture = button_texture
-		bg.patch_margin_left = patch_margin
-		bg.patch_margin_right = patch_margin
-		bg.patch_margin_top = patch_margin
-		bg.patch_margin_bottom = patch_margin
+	# Determine which texture to use based on texture_key
+	var tex: Texture2D = null
+	if texture_key != "" and button_textures.has(texture_key):
+		tex = button_textures[texture_key]
 	else:
-		# Fallback: try to load default texture
-		var default_path = "res://Textures/Menu/bar.png"
+		# Try to find any button texture as fallback
+		for key in button_textures.keys():
+			if button_textures[key] != null:
+				tex = button_textures[key]
+				break
+	
+	if not tex:
+		# Last resort fallback
+		var default_path = "res://Textures/Menu/panel.png"
 		if ResourceLoader.exists(default_path):
-			bg.texture = load(default_path)
-			bg.patch_margin_left = patch_margin
-			bg.patch_margin_right = patch_margin
-			bg.patch_margin_top = patch_margin
-			bg.patch_margin_bottom = patch_margin
+			tex = load(default_path)
+	
+	# Apply texture and margins
+	if tex:
+		bg.texture = tex
+		bg.patch_margin_left = int(custom_margins.get("left", BUTTON_NINEPATCH_MARGINS.x))
+		bg.patch_margin_right = int(custom_margins.get("right", BUTTON_NINEPATCH_MARGINS.y))
+		bg.patch_margin_top = int(custom_margins.get("top", BUTTON_NINEPATCH_MARGINS.z))
+		bg.patch_margin_bottom = int(custom_margins.get("bottom", BUTTON_NINEPATCH_MARGINS.w))
 	btn.add_child(bg)
 	
 	# Button label
@@ -448,6 +559,30 @@ func _on_button_hover(btn: Node2D, is_hovering: bool):
 	var tween = create_tween()
 	tween.tween_property(btn, "scale", target_scale, 0.1)
 
+# Apply texture to a button
+func _apply_button_texture(btn: Node2D, texture_key: String):
+	if button_textures.has(texture_key) and button_textures[texture_key] != null:
+		var bg = btn.get_node("Background")
+		bg.texture = button_textures[texture_key]
+
+# Apply texture to a panel
+func _apply_panel_texture(panel: Node2D, texture_key: String):
+	if panel_textures.has(texture_key) and panel_textures[texture_key] != null:
+		var bg = panel.get_node("Background")
+		bg.texture = panel_textures[texture_key]
+
+# Set a button texture at runtime
+func set_button_texture(button_key: String, texture: Texture2D):
+	button_textures[button_key] = texture
+	if buttons.has(button_key):
+		_apply_button_texture(buttons[button_key], button_key)
+
+# Set a panel texture at runtime
+func set_panel_texture(panel_key: String, texture: Texture2D):
+	panel_textures[panel_key] = texture
+	if panels.has(panel_key):
+		_apply_panel_texture(panels[panel_key]["node"], panel_key)
+
 func _setup_panel_click(panel: Node2D, callback: Callable):
 	var area = panel.get_node("Area2D")
 	# Only consume tap/click, let drag events pass to camera
@@ -463,19 +598,27 @@ func _setup_panel_click(panel: Node2D, callback: Callable):
 	)
 
 func _populate_inventory(inventory_panel: Node2D):
-	# Enable clipping for scroll area
-	inventory_panel.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
+	# Get inventory size for clipping
+	var inv_size = inventory_size
 	
-	# Add close button at top of inventory (outside scroll area)
-	var close_btn = _create_button("X", Vector2(40, 40))
-	close_btn.position = Vector2((screen_size.x - 100) / 2 - 30, -130)
+	# Create a clip container using Control node with clip_contents
+	var clip_container = Control.new()
+	clip_container.name = "ClipContainer"
+	clip_container.clip_contents = true
+	clip_container.size = Vector2(inv_size.x - 40, inv_size.y - 80)  # Leave margin for borders
+	clip_container.position = Vector2(-clip_container.size.x / 2, -clip_container.size.y / 2 + 20)  # Center it
+	inventory_panel.add_child(clip_container)
+	
+	# Add close button OUTSIDE the clip container (so it's always visible)
+	var close_btn = _create_button("X", Vector2(40, 40), "close")
+	close_btn.position = Vector2(inv_size.x / 2 - 30, -inv_size.y / 2 + 30)
 	inventory_panel.add_child(close_btn)
 	_setup_button_click(close_btn, func(): _hide_panel("inventory"))
 	
-	# Create scroll container
-	var scroll_content = Node2D.new()
+	# Create scroll content INSIDE the clip container
+	var scroll_content = Control.new()
 	scroll_content.name = "ScrollContent"
-	inventory_panel.add_child(scroll_content)
+	clip_container.add_child(scroll_content)
 	
 	# Inventory content - organized by category from ResourceManager
 	var categories = ResourceManager.get_all_categories()
@@ -483,8 +626,8 @@ func _populate_inventory(inventory_panel: Node2D):
 	var cell_width = 180
 	var cell_height = 80
 	var category_header_height = 65  # Increased spacing below category headers
-	var start_x = -((columns - 1) * cell_width) / 2 - 22  # Shifted left
-	var current_y = -60  # Start slightly lower
+	var start_x = 100  # Left margin inside clip area
+	var current_y = 20  # Top margin inside clip area
 	
 	for category_id in categories:
 		var category_resources = ResourceManager.get_resources_by_category(category_id)
@@ -493,7 +636,7 @@ func _populate_inventory(inventory_panel: Node2D):
 		
 		# Category header
 		var header = _create_category_header(category_id)
-		header.position = Vector2(0, current_y)
+		header.position = Vector2(start_x + 180, current_y)
 		scroll_content.add_child(header)
 		current_y += category_header_height
 		
@@ -511,11 +654,11 @@ func _populate_inventory(inventory_panel: Node2D):
 		current_y += rows_in_category * cell_height + 20  # Add spacing between categories
 	
 	# Calculate total content height
-	var content_height = current_y + 100
-	var view_height = 250  # Visible scroll area height
+	var content_height = current_y + 50
+	var view_height = clip_container.size.y  # Visible scroll area height
 	
-	# Register scrollable panel
-	_setup_scrollable("inventory", inventory_panel, scroll_content, content_height, view_height)
+	# Register scrollable panel with the clip container
+	_setup_scrollable_control("inventory", clip_container, scroll_content, content_height, view_height)
 
 func _create_category_header(category_id: String) -> Node2D:
 	"""Create a header label for inventory category"""
@@ -534,7 +677,6 @@ func _create_category_header(category_id: String) -> Node2D:
 	return header
 
 func _create_inventory_item(resource_name: String) -> Node2D:
-	"""Create an inventory item display with icon, name, and amount"""
 	var item = Node2D.new()
 	item.name = resource_name + "_inventory_item"
 	item.set_meta("resource_name", resource_name)
@@ -601,6 +743,44 @@ func _setup_scrollable(panel_name: String, panel: Node2D, content: Node2D, conte
 	area.input_event.connect(func(_viewport, event, _idx):
 		_handle_scroll_input(panel_name, event)
 	)
+	
+	# Track mouse enter/exit to block camera zoom
+	area.mouse_entered.connect(func():
+		mouse_over_scrollable = true
+		ui_scroll_active.emit(true)
+	)
+	area.mouse_exited.connect(func():
+		mouse_over_scrollable = false
+		ui_scroll_active.emit(false)
+	)
+
+func _setup_scrollable_control(panel_name: String, clip_container: Control, content: Control, content_height: float, view_height: float):
+	"""Setup scrollable for Control-based containers (used for clipped inventory)"""
+	scroll_data[panel_name] = {
+		"content": content,
+		"offset": 0.0,
+		"content_size": content_height,
+		"view_size": view_height,
+		"is_horizontal": false,
+		"is_dragging": false,
+		"drag_start_pos": Vector2.ZERO,
+		"drag_start_offset": 0.0
+	}
+	
+	# Setup scroll input on the clip container itself
+	clip_container.gui_input.connect(func(event):
+		_handle_scroll_input(panel_name, event)
+	)
+	
+	# Track mouse enter/exit to block camera zoom
+	clip_container.mouse_entered.connect(func():
+		mouse_over_scrollable = true
+		ui_scroll_active.emit(true)
+	)
+	clip_container.mouse_exited.connect(func():
+		mouse_over_scrollable = false
+		ui_scroll_active.emit(false)
+	)
 
 func _setup_scrollable_horizontal(panel_name: String, panel: Node2D, content: Node2D, content_width: float, view_width: float):
 	scroll_data[panel_name] = {
@@ -618,6 +798,16 @@ func _setup_scrollable_horizontal(panel_name: String, panel: Node2D, content: No
 	var area = panel.get_node("Area2D")
 	area.input_event.connect(func(_viewport, event, _idx):
 		_handle_scroll_input(panel_name, event)
+	)
+	
+	# Track mouse enter/exit to block camera zoom
+	area.mouse_entered.connect(func():
+		mouse_over_scrollable = true
+		ui_scroll_active.emit(true)
+	)
+	area.mouse_exited.connect(func():
+		mouse_over_scrollable = false
+		ui_scroll_active.emit(false)
 	)
 
 func _handle_scroll_input(panel_name: String, event: InputEvent):
@@ -711,6 +901,7 @@ func _show_main_ui(animated: bool = true):
 	if animated:
 		_show_panel("resource_bar")
 		_show_panel("button_bar")
+		_show_panel("settings_btn")
 		
 		_hide_panel("build_bar")
 		_hide_panel("cancel_btn")
@@ -719,6 +910,7 @@ func _show_main_ui(animated: bool = true):
 		# Instant positioning
 		panels["resource_bar"]["node"].position = panels["resource_bar"]["shown_pos"]
 		panels["button_bar"]["node"].position = panels["button_bar"]["shown_pos"]
+		panels["settings_btn"]["node"].position = panels["settings_btn"]["shown_pos"]
 		
 		panels["build_bar"]["node"].position = panels["build_bar"]["hidden_pos"]
 		panels["cancel_btn"]["node"].position = panels["cancel_btn"]["hidden_pos"]
@@ -731,12 +923,12 @@ func _show_building_ui():
 	_hide_panel("resource_bar")
 	_hide_panel("button_bar")
 	_hide_panel("inventory")
+	_hide_panel("settings_btn")
 	
 	# Hide any open menus
 	_hide_panel("settings_menu")
-	_hide_panel("units_menu")
 	_hide_panel("research_menu")
-	_hide_panel("diplomacy_menu")
+	_hide_panel("deployment_menu")
 	
 	# Show building UI
 	_show_panel("build_bar")
@@ -803,12 +995,10 @@ func _on_main_button_pressed(button_name: String):
 	match button_name:
 		"build":
 			_show_building_ui()
-		"units":
-			_toggle_panel("units_menu")
 		"research":
 			_toggle_panel("research_menu")
-		"diplomacy":
-			_toggle_panel("diplomacy_menu")
+		"deployment":
+			_toggle_panel("deployment_menu")
 		"settings":
 			_toggle_panel("settings_menu")
 
@@ -870,13 +1060,16 @@ func _refresh_resource_display(resource_name: String):
 	# Update inventory display if open
 	if panels.has("inventory"):
 		var inventory = panels["inventory"]["node"]
-		var scroll_content = inventory.get_node_or_null("ScrollContent")
-		if scroll_content:
-			var inv_item = scroll_content.get_node_or_null(resource_name + "_inventory_item")
-			if inv_item and inv_item.has_meta("amount_label"):
-				var amount_label = inv_item.get_meta("amount_label") as Label
-				if amount_label:
-					amount_label.text = str(ResourceManager.get_amount(resource_name))
+		# Path changed: now inside ClipContainer/ScrollContent
+		var clip_container = inventory.get_node_or_null("ClipContainer")
+		if clip_container:
+			var scroll_content = clip_container.get_node_or_null("ScrollContent")
+			if scroll_content:
+				var inv_item = scroll_content.get_node_or_null(resource_name + "_inventory_item")
+				if inv_item and inv_item.has_meta("amount_label"):
+					var amount_label = inv_item.get_meta("amount_label") as Label
+					if amount_label:
+						amount_label.text = str(ResourceManager.get_amount(resource_name))
 
 func _refresh_all_resource_displays():
 	"""Refresh all resource displays (called after loading)"""
@@ -894,9 +1087,9 @@ func _input(event):
 		else:
 			# Close any open menus
 			_hide_panel("settings_menu")
-			_hide_panel("units_menu")
 			_hide_panel("research_menu")
-			_hide_panel("diplomacy_menu")
+			_hide_panel("deployment_menu")
+			_hide_panel("inventory")
 	
 	# Keyboard shortcuts
 	if event is InputEventKey and event.pressed:
@@ -909,9 +1102,9 @@ func _input(event):
 			KEY_I:
 				if current_state == UIState.MAIN:
 					_toggle_panel("inventory")
-			KEY_U:
+			KEY_D:
 				if current_state == UIState.MAIN:
-					_toggle_panel("units_menu")
+					_toggle_panel("deployment_menu")
 			KEY_R:
 				if current_state == UIState.MAIN:
 					_toggle_panel("research_menu")
