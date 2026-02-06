@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://bgwx6bid70p0d" path="res://Scripts/main_world.gd" id="1_7u2t8"]
 [ext_resource type="Script" uid="uid://cu4c7m7pkwy4q" path="res://Scripts/camera_3d.gd" id="1_fqhjb"]
-[ext_resource type="PackedScene" path="res://Scenes/GameUIController.tscn" id="2_j7nbv"]
+[ext_resource type="PackedScene" uid="uid://ppdac1qbq26f" path="res://Scenes/GameUIController.tscn" id="2_j7nbv"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fqhjb"]
 albedo_color = Color(0.07901097, 0.36998197, 0.1359387, 1)
@@ -17,8 +17,6 @@ script = ExtResource("1_7u2t8")
 
 [node name="GameUIController" parent="." instance=ExtResource("2_j7nbv")]
 position = Vector2(355.23773, 109.99545)
-slide_duration = null
-button_hover_scale = null
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 0.40818703, 0.91289836, 0, -0.91289836, 0.40818703, 0, 4.305237, 0)
@@ -33,12 +31,12 @@ transform = Transform3D(40.64035, 0, 0, 0, 0.98732424, 0, 0, 0, 43.093044, 0, 0,
 mesh = SubResource("PlaneMesh_7u2t8")
 
 [node name="GridMap" type="GridMap" parent="."]
-cell_size = Vector3(10, 10, 10)
+cell_size = Vector3(1.5, 1.5, 1.5)
 collision_layer = 8
 collision_mask = 8
 
 [node name="Budynki" type="Node3D" parent="."]
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Budynki"]
-transform = Transform3D(4.3442864, 0, 0, 0, 6.6777277, 0, 0, 0, 6.5346212, 0, 2.3655112, 0)
+transform = Transform3D(4.3442864, 0, 0, 0, 6.6777277, 0, 0, 0, 6.5346212, 0, -4.312064, 0)
 mesh = SubResource("BoxMesh_fqhjb")

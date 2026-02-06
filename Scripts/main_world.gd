@@ -1,1 +1,103 @@
 extends Node3D
+
+# Main World Controller
+# Sets up BuildingManager references and handles global game logic
+
+@onready var grid_map: GridMap = $GridMap
+@onready var buildings_container: Node3D = $Budynki
+@onready var camera: Camera3D = $Camera3D
+@onready var game_ui: Node2D = $GameUIController
+
+func _ready():
+	# Set up BuildingManager references
+	BuildingManager.grid_map = grid_map
+	BuildingManager.buildings_container = buildings_container
+	BuildingManager.camera = camera
+	
+	# Match grid cell size to GridMap
+	if grid_map:
+		BuildingManager.grid_cell_size = grid_map.cell_size
+	
+	# Connect UI signals
+	if game_ui:
+		game_ui.building_selected.connect(_on_building_selected)
+		game_ui.building_cancelled.connect(_on_building_cancelled)
+		game_ui.building_destroy_confirmed.connect(_on_building_destroy_confirmed)
+		game_ui.building_move_requested.connect(_on_building_move_requested)
+		game_ui.building_deselected.connect(_on_building_deselected)
+	
+	# Connect BuildingManager signals
+	BuildingManager.building_placed.connect(_on_building_placed)
+	BuildingManager.placement_cancelled.connect(_on_placement_cancelled)
+	
+	# Now that everything is set up, load the saved game
+	SaveManager.load_game()
+	
+	# Connect signals for any buildings loaded from save
+	_connect_loaded_buildings()
+
+func _connect_loaded_buildings():
+	"""Connect selection signals for buildings loaded from save file"""
+	for building in BuildingManager.get_all_buildings():
+		if building.has_signal("building_selected"):
+			if not building.building_selected.is_connected(_on_placed_building_clicked):
+				building.building_selected.connect(_on_placed_building_clicked)
+
+func _on_building_selected(building_type: String):
+	# Start placement mode in BuildingManager
+	BuildingManager.start_placement(building_type)
+
+func _on_building_cancelled():
+	BuildingManager.cancel_placement()
+
+func _on_building_placed(building: Node3D, _grid_pos: Vector2i):
+	# Connect to the placed building's selection signal
+	if building.has_signal("building_selected"):
+		building.building_selected.connect(_on_placed_building_clicked)
+
+func _on_placement_cancelled():
+	# Return UI to main state
+	if game_ui and game_ui.is_in_building_mode():
+		game_ui.exit_building_mode()
+
+func _on_placed_building_clicked(building: Node3D):
+	# Tell UI to show building selection panel
+	if game_ui:
+		game_ui.select_placed_building(building)
+
+func _on_building_deselected():
+	# Deselect all buildings
+	for building in BuildingManager.get_all_buildings():
+		if building.has_method("deselect"):
+			building.deselect()
+
+func _on_building_destroy_confirmed(building: Node3D):
+	# Get grid position and remove via BuildingManager
+	if "grid_position" in building:
+		BuildingManager.remove_building(building.grid_position)
+	else:
+		# Fallback: just queue_free
+		building.queue_free()
+
+func _on_building_move_requested(building: Node3D):
+	# TODO: Implement building move mode
+	# For now, just print
+	print("Move requested for building at: ", building.grid_position if "grid_position" in building else "unknown")
+
+func _input(event: InputEvent):
+	# Handle building placement click
+	if BuildingManager.is_placing:
+		if event is InputEventMouseButton:
+			if event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+				if BuildingManager.try_place_building():
+					get_viewport().set_input_as_handled()
+			elif event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+				BuildingManager.cancel_placement()
+				get_viewport().set_input_as_handled()
+	
+	# Handle click outside building to deselect
+	elif game_ui and game_ui.is_building_selected():
+		if event is InputEventMouseButton:
+			if event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+				game_ui.deselect_placed_building()
+				get_viewport().set_input_as_handled()

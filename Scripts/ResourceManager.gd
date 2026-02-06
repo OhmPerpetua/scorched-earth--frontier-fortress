@@ -22,7 +22,8 @@ var categories: Dictionary = {}
 
 func _ready():
 	_load_resource_definitions()
-	load_resources()
+	# Just apply default amounts - SaveManager will load actual saved values
+	_apply_default_amounts()
 
 # ============================================
 # RESOURCE DEFINITIONS (from data file)

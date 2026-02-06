@@ -18,6 +18,8 @@ config/icon="res://icon.svg"
 [autoload]
 
 ResourceManager="*res://Scripts/ResourceManager.gd"
+BuildingManager="*res://Scripts/BuildingManager.gd"
+SaveManager="*res://Scripts/SaveManager.gd"
 
 [display]
 

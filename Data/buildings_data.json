@@ -1,0 +1,114 @@
+{
+	"buildings": {
+		"farm": {
+			"name": "Farm",
+			"description": "Produces gold over time",
+			"scene_path": "res://Scenes/Buildings/Farm.tscn",
+			"icon_path": "res://Textures/icons/building_farm.png",
+			"category": "production",
+			"size": [1, 1],
+			"cost": {
+				"gold": 1
+			},
+			"production": {
+				"resource": "gold",
+				"amount": 1,
+				"interval": 1.0
+			},
+			"build_time": 0.0
+		},
+		"house": {
+			"name": "House",
+			"description": "Increases population capacity",
+			"scene_path": "res://Scenes/Buildings/House.tscn",
+			"icon_path": "res://Textures/icons/building_house.png",
+			"category": "housing",
+			"size": [1, 1],
+			"cost": {
+				"wood": 50,
+				"stone": 20
+			},
+			"production": null,
+			"population_bonus": 5,
+			"build_time": 2.0
+		},
+		"barracks": {
+			"name": "Barracks",
+			"description": "Train military units",
+			"scene_path": "res://Scenes/Buildings/Barracks.tscn",
+			"icon_path": "res://Textures/icons/building_barracks.png",
+			"category": "military",
+			"size": [2, 2],
+			"cost": {
+				"wood": 100,
+				"stone": 75,
+				"iron": 30
+			},
+			"production": null,
+			"build_time": 5.0
+		},
+		"mine": {
+			"name": "Mine",
+			"description": "Extracts iron ore",
+			"scene_path": "res://Scenes/Buildings/Mine.tscn",
+			"icon_path": "res://Textures/icons/building_mine.png",
+			"category": "production",
+			"size": [1, 1],
+			"cost": {
+				"wood": 80,
+				"stone": 50
+			},
+			"production": {
+				"resource": "iron",
+				"amount": 1,
+				"interval": 3.0
+			},
+			"build_time": 3.0
+		},
+		"tower": {
+			"name": "Tower",
+			"description": "Defensive structure",
+			"scene_path": "res://Scenes/Buildings/Tower.tscn",
+			"icon_path": "res://Textures/icons/building_tower.png",
+			"category": "defense",
+			"size": [1, 1],
+			"cost": {
+				"stone": 100,
+				"iron": 50
+			},
+			"production": null,
+			"build_time": 4.0
+		},
+		"wall": {
+			"name": "Wall",
+			"description": "Basic defensive wall",
+			"scene_path": "res://Scenes/Buildings/Wall.tscn",
+			"icon_path": "res://Textures/icons/building_wall.png",
+			"category": "defense",
+			"size": [1, 1],
+			"cost": {
+				"stone": 40
+			},
+			"production": null,
+			"build_time": 1.0
+		}
+	},
+	"categories": {
+		"production": {
+			"name": "Production",
+			"order": 1
+		},
+		"housing": {
+			"name": "Housing",
+			"order": 2
+		},
+		"military": {
+			"name": "Military",
+			"order": 3
+		},
+		"defense": {
+			"name": "Defense",
+			"order": 4
+		}
+	}
+}

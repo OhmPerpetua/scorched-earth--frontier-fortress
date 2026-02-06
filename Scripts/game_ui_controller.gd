@@ -7,8 +7,11 @@ extends Node2D
 signal building_selected(building_type: String)
 signal building_cancelled
 signal resource_updated(resource_name: String, amount: int)
+signal building_move_requested(building: Node3D)
+signal building_destroy_confirmed(building: Node3D)
+signal building_deselected()
 
-enum UIState { MAIN, BUILDING_MODE }
+enum UIState { MAIN, BUILDING_MODE, BUILDING_SELECTED }
 enum SlideDirection { LEFT, RIGHT, TOP, BOTTOM }
 
 # Current UI state
@@ -70,6 +73,8 @@ const RESOURCE_BAR_NINEPATCH_MARGINS := Vector4(16, 16, 16, 16)
 @export var research_menu_size: Vector2 = Vector2(600, 400)
 @export var diplomacy_menu_size: Vector2 = Vector2(500, 350)
 @export var build_info_size: Vector2 = Vector2(200, 300)
+@export var building_selection_size: Vector2 = Vector2(280, 220)
+@export var confirm_dialog_size: Vector2 = Vector2(300, 150)
 
 @export_group("Panel Positions")
 @export var resource_bar_y: float = 35.0  # Y position of resource bar
@@ -89,17 +94,14 @@ var active_tweens: Dictionary = {}
 # Resources are now managed by ResourceManager autoload
 # Access via: ResourceManager.get_amount("gold"), ResourceManager.add_amount("wood", 50), etc.
 
-# Building data
-var available_buildings := {
-	"house": {"cost": {"wood": 50, "stone": 20}, "icon": null},
-	"farm": {"cost": {"wood": 30, "gold": 25}, "icon": null},
-	"barracks": {"cost": {"wood": 100, "stone": 75, "iron": 30}, "icon": null},
-	"mine": {"cost": {"wood": 80, "stone": 50}, "icon": null},
-	"tower": {"cost": {"stone": 100, "iron": 50}, "icon": null},
-	"wall": {"cost": {"stone": 40}, "icon": null}
-}
+# Building data - now fetched from BuildingManager autoload
+# The UI uses BuildingManager.get_building_definition(id) for costs, etc.
 
 var selected_building: String = ""
+
+# Currently selected placed building (for building info panel)
+var selected_placed_building: Node3D = null
+var awaiting_destroy_confirm: bool = false
 
 # Scroll tracking for panels
 var scroll_data: Dictionary = {}  # panel_name -> {offset, content_height, view_height, is_dragging, drag_start}
@@ -330,30 +332,33 @@ func _populate_building_bar(bar: Node2D):
 	scroll_content.name = "ScrollContent"
 	bar.add_child(scroll_content)
 	
-	var building_names = available_buildings.keys()
+	# Get building IDs from BuildingManager
+	var building_ids = BuildingManager.get_all_building_ids()
 	var spacing = 110
-	var start_x = -((building_names.size() - 1) * spacing) / 2
+	var start_x = -((building_ids.size() - 1) * spacing) / 2
 	
-	for i in range(building_names.size()):
-		var building_name = building_names[i]
-		var building_btn = _create_building_button(building_name)
+	for i in range(building_ids.size()):
+		var building_id = building_ids[i]
+		var building_btn = _create_building_button(building_id)
 		building_btn.position = Vector2(start_x + i * spacing, 0)
 		scroll_content.add_child(building_btn)
-		buttons["building_" + building_name] = building_btn
+		buttons["building_" + building_id] = building_btn
 		
-		_setup_button_click(building_btn, func(): _on_building_button_pressed(building_name))
+		_setup_button_click(building_btn, func(): _on_building_button_pressed(building_id))
 	
 	# Calculate content width for horizontal scroll
-	var content_width = building_names.size() * spacing
+	var content_width = building_ids.size() * spacing
 	var view_width = screen_size.x - 150  # Visible scroll area width
 	
 	# Register horizontal scrollable
 	_setup_scrollable_horizontal("build_bar", bar, scroll_content, content_width, view_width)
 
-func _create_building_button(building_name: String) -> Node2D:
-	var btn = _create_button(building_name.capitalize(), Vector2(100, 90), "building_" + building_name)
-	btn.set_meta("building_type", building_name)
-	btn.set_meta("cost", available_buildings[building_name]["cost"])
+func _create_building_button(building_id: String) -> Node2D:
+	var def = BuildingManager.get_building_definition(building_id)
+	var display_name = def.get("name", building_id.capitalize())
+	var btn = _create_button(display_name, Vector2(100, 90), "building_" + building_id)
+	btn.set_meta("building_type", building_id)
+	btn.set_meta("cost", def.get("cost", {}))
 	return btn
 
 # ============================================
@@ -405,6 +410,145 @@ func _create_menus():
 		"hidden_pos": Vector2(screen_size.x / 2, screen_size.y + diplomacy_menu_size.y),
 		"direction": SlideDirection.BOTTOM
 	}
+	
+	# --- Building Selection Panel (slides from left when a placed building is clicked) ---
+	var building_selection = _create_panel("BuildingSelection", building_selection_size, "build_info")
+	building_selection.position = Vector2(-building_selection_size.x, screen_size.y / 2)
+	add_child(building_selection)
+	panels["building_selection"] = {
+		"node": building_selection,
+		"shown_pos": Vector2(building_selection_size.x / 2 + 20, screen_size.y / 2),
+		"hidden_pos": Vector2(-building_selection_size.x, screen_size.y / 2),
+		"direction": SlideDirection.LEFT
+	}
+	_populate_building_selection(building_selection)
+	
+	# --- Destroy Confirmation Dialog (center) ---
+	var confirm_dialog = _create_panel("ConfirmDialog", confirm_dialog_size, "settings_menu")
+	confirm_dialog.position = Vector2(screen_size.x / 2, -confirm_dialog_size.y)
+	add_child(confirm_dialog)
+	panels["confirm_dialog"] = {
+		"node": confirm_dialog,
+		"shown_pos": Vector2(screen_size.x / 2, screen_size.y / 2),
+		"hidden_pos": Vector2(screen_size.x / 2, -confirm_dialog_size.y),
+		"direction": SlideDirection.TOP
+	}
+	_populate_confirm_dialog(confirm_dialog)
+
+func _populate_building_selection(panel: Node2D):
+	"""Populate the building selection panel with info and action buttons"""
+	var panel_size = building_selection_size
+	
+	# Close button (top right)
+	var close_btn = _create_button("X", Vector2(35, 35), "close")
+	close_btn.position = Vector2(panel_size.x / 2 - 25, -panel_size.y / 2 + 25)
+	panel.add_child(close_btn)
+	_setup_button_click(close_btn, _deselect_building)
+	
+	# Building name label
+	var name_label = Label.new()
+	name_label.name = "BuildingNameLabel"
+	name_label.text = "Building Name"
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_label.add_theme_font_size_override("font_size", 18)
+	name_label.add_theme_color_override("font_color", Color.WHITE)
+	name_label.size = Vector2(panel_size.x - 60, 30)
+	name_label.position = Vector2(-panel_size.x / 2 + 30, -panel_size.y / 2 + 15)
+	panel.add_child(name_label)
+	
+	# Level label
+	var level_label = Label.new()
+	level_label.name = "LevelLabel"
+	level_label.text = "Level 1"
+	level_label.add_theme_font_size_override("font_size", 14)
+	level_label.add_theme_color_override("font_color", Color(0.8, 0.8, 0.6))
+	level_label.position = Vector2(-panel_size.x / 2 + 20, -panel_size.y / 2 + 45)
+	panel.add_child(level_label)
+	
+	# Production info label
+	var production_label = Label.new()
+	production_label.name = "ProductionLabel"
+	production_label.text = "Produces: ---"
+	production_label.add_theme_font_size_override("font_size", 14)
+	production_label.add_theme_color_override("font_color", Color(0.6, 0.9, 0.6))
+	production_label.position = Vector2(-panel_size.x / 2 + 20, -panel_size.y / 2 + 70)
+	panel.add_child(production_label)
+	
+	# Separator line (visual)
+	var separator = ColorRect.new()
+	separator.color = Color(0.5, 0.5, 0.5, 0.5)
+	separator.size = Vector2(panel_size.x - 40, 2)
+	separator.position = Vector2(-panel_size.x / 2 + 20, -panel_size.y / 2 + 100)
+	panel.add_child(separator)
+	
+	# Action buttons container
+	var buttons_start_y = -panel_size.y / 2 + 115
+	var button_height = 35
+	var button_spacing = 8
+	
+	# Upgrade button
+	var upgrade_btn = _create_button("Upgrade", Vector2(panel_size.x - 40, button_height), "build")
+	upgrade_btn.position = Vector2(0, buttons_start_y)
+	panel.add_child(upgrade_btn)
+	buttons["upgrade_building"] = upgrade_btn
+	_setup_button_click(upgrade_btn, _on_upgrade_building)
+	
+	# Move button
+	var move_btn = _create_button("Move", Vector2(panel_size.x - 40, button_height), "build")
+	move_btn.position = Vector2(0, buttons_start_y + button_height + button_spacing)
+	panel.add_child(move_btn)
+	buttons["move_building"] = move_btn
+	_setup_button_click(move_btn, _on_move_building)
+	
+	# Destroy button (red tint)
+	var destroy_btn = _create_button("Destroy", Vector2(panel_size.x - 40, button_height), "cancel")
+	destroy_btn.position = Vector2(0, buttons_start_y + (button_height + button_spacing) * 2)
+	panel.add_child(destroy_btn)
+	buttons["destroy_building"] = destroy_btn
+	_setup_button_click(destroy_btn, _on_destroy_building_request)
+
+func _populate_confirm_dialog(panel: Node2D):
+	"""Populate the destroy confirmation dialog"""
+	var panel_size = confirm_dialog_size
+	
+	# Title
+	var title_label = Label.new()
+	title_label.name = "ConfirmTitle"
+	title_label.text = "Destroy Building?"
+	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_label.add_theme_font_size_override("font_size", 18)
+	title_label.add_theme_color_override("font_color", Color(1, 0.4, 0.4))
+	title_label.size = Vector2(panel_size.x - 40, 30)
+	title_label.position = Vector2(-panel_size.x / 2 + 20, -panel_size.y / 2 + 20)
+	panel.add_child(title_label)
+	
+	# Warning message
+	var warning_label = Label.new()
+	warning_label.name = "WarningLabel"
+	warning_label.text = "This cannot be undone!"
+	warning_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	warning_label.add_theme_font_size_override("font_size", 14)
+	warning_label.add_theme_color_override("font_color", Color(0.8, 0.8, 0.8))
+	warning_label.size = Vector2(panel_size.x - 40, 25)
+	warning_label.position = Vector2(-panel_size.x / 2 + 20, -panel_size.y / 2 + 50)
+	panel.add_child(warning_label)
+	
+	# Buttons container
+	var btn_y = panel_size.y / 2 - 50
+	var btn_width = 100
+	var btn_spacing = 20
+	
+	# Cancel button
+	var cancel_btn = _create_button("Cancel", Vector2(btn_width, 40), "build")
+	cancel_btn.position = Vector2(-btn_width / 2 - btn_spacing / 2, btn_y)
+	panel.add_child(cancel_btn)
+	_setup_button_click(cancel_btn, _on_destroy_cancel)
+	
+	# Confirm button
+	var confirm_btn = _create_button("Confirm", Vector2(btn_width, 40), "cancel")
+	confirm_btn.position = Vector2(btn_width / 2 + btn_spacing / 2, btn_y)
+	panel.add_child(confirm_btn)
+	_setup_button_click(confirm_btn, _on_destroy_confirm)
 
 func _populate_settings_menu(menu: Node2D):
 	# Add close button to settings
@@ -897,6 +1041,7 @@ func reset_scroll(panel_name: String):
 
 func _show_main_ui(animated: bool = true):
 	current_state = UIState.MAIN
+	selected_placed_building = null
 	
 	if animated:
 		_show_panel("resource_bar")
@@ -906,6 +1051,8 @@ func _show_main_ui(animated: bool = true):
 		_hide_panel("build_bar")
 		_hide_panel("cancel_btn")
 		_hide_panel("build_info")
+		_hide_panel("building_selection")
+		_hide_panel("confirm_dialog")
 	else:
 		# Instant positioning
 		panels["resource_bar"]["node"].position = panels["resource_bar"]["shown_pos"]
@@ -915,15 +1062,20 @@ func _show_main_ui(animated: bool = true):
 		panels["build_bar"]["node"].position = panels["build_bar"]["hidden_pos"]
 		panels["cancel_btn"]["node"].position = panels["cancel_btn"]["hidden_pos"]
 		panels["build_info"]["node"].position = panels["build_info"]["hidden_pos"]
+		panels["building_selection"]["node"].position = panels["building_selection"]["hidden_pos"]
+		panels["confirm_dialog"]["node"].position = panels["confirm_dialog"]["hidden_pos"]
 
 func _show_building_ui():
 	current_state = UIState.BUILDING_MODE
+	selected_placed_building = null
 	
 	# Hide main UI
 	_hide_panel("resource_bar")
 	_hide_panel("button_bar")
 	_hide_panel("inventory")
 	_hide_panel("settings_btn")
+	_hide_panel("building_selection")
+	_hide_panel("confirm_dialog")
 	
 	# Hide any open menus
 	_hide_panel("settings_menu")
@@ -934,6 +1086,127 @@ func _show_building_ui():
 	_show_panel("build_bar")
 	_show_panel("cancel_btn")
 	_show_panel("build_info")
+
+func _show_building_selection_ui(building: Node3D):
+	"""Show the building selection panel for a placed building"""
+	current_state = UIState.BUILDING_SELECTED
+	selected_placed_building = building
+	
+	# Hide main buttons
+	_hide_panel("button_bar")
+	_hide_panel("inventory")
+	
+	# Hide any open menus
+	_hide_panel("settings_menu")
+	_hide_panel("research_menu")
+	_hide_panel("deployment_menu")
+	
+	# Keep resource bar and settings visible
+	_show_panel("resource_bar")
+	_show_panel("settings_btn")
+	
+	# Show building selection panel
+	_show_panel("building_selection")
+	
+	# Update panel content
+	_update_building_selection_info(building)
+
+func _update_building_selection_info(building: Node3D):
+	"""Update the building selection panel with building info"""
+	var panel = panels["building_selection"]["node"]
+	
+	# Get building info
+	var building_display_name = "Building"
+	var level = 1
+	var produces_resource = ""
+	var production_amount = 0
+	var production_interval = 1.0
+	
+	if "building_name" in building:
+		building_display_name = building.building_name
+	if "level" in building:
+		level = building.level
+	if "produces_resource" in building:
+		produces_resource = building.produces_resource
+	if "production_amount" in building:
+		production_amount = building.production_amount
+	if "production_interval" in building:
+		production_interval = building.production_interval
+	
+	# Update labels
+	var name_label = panel.get_node_or_null("BuildingNameLabel")
+	if name_label:
+		name_label.text = building_display_name
+	
+	var level_label = panel.get_node_or_null("LevelLabel")
+	if level_label:
+		level_label.text = "Level " + str(level)
+	
+	var production_label = panel.get_node_or_null("ProductionLabel")
+	if production_label:
+		if produces_resource != "" and production_amount > 0:
+			var rate = production_amount / production_interval
+			production_label.text = "Produces: " + str(rate) + " " + produces_resource.capitalize() + "/s"
+		else:
+			production_label.text = "Produces: ---"
+
+func _deselect_building():
+	"""Close building selection and return to main UI"""
+	if selected_placed_building and selected_placed_building.has_method("deselect"):
+		selected_placed_building.deselect()
+	selected_placed_building = null
+	awaiting_destroy_confirm = false
+	
+	_hide_panel("building_selection")
+	_hide_panel("confirm_dialog")
+	
+	building_deselected.emit()
+	_show_main_ui()
+
+func _on_upgrade_building():
+	"""Handle upgrade button press (placeholder for now)"""
+	if not selected_placed_building:
+		return
+	# TODO: Implement upgrade logic
+	print("Upgrade requested for: ", selected_placed_building.building_name if "building_name" in selected_placed_building else "building")
+
+func _on_move_building():
+	"""Handle move button press"""
+	if not selected_placed_building:
+		return
+	building_move_requested.emit(selected_placed_building)
+	# Close selection panel (move mode will be handled by BuildingManager)
+	_hide_panel("building_selection")
+
+func _on_destroy_building_request():
+	"""Show confirmation dialog before destroying"""
+	if not selected_placed_building:
+		return
+	awaiting_destroy_confirm = true
+	_show_panel("confirm_dialog")
+
+func _on_destroy_cancel():
+	"""Cancel the destroy action"""
+	awaiting_destroy_confirm = false
+	_hide_panel("confirm_dialog")
+
+func _on_destroy_confirm():
+	"""Confirm and destroy the building"""
+	if not selected_placed_building:
+		_hide_panel("confirm_dialog")
+		return
+	
+	awaiting_destroy_confirm = false
+	var building_to_destroy = selected_placed_building
+	
+	# Emit signal for main_world to handle via BuildingManager
+	building_destroy_confirmed.emit(building_to_destroy)
+	
+	# Close UI
+	_hide_panel("confirm_dialog")
+	_hide_panel("building_selection")
+	selected_placed_building = null
+	_show_main_ui()
 
 # ============================================
 # PANEL ANIMATIONS
@@ -1082,7 +1355,11 @@ func _refresh_all_resource_displays():
 
 func _input(event):
 	if event.is_action_pressed("ui_cancel"):
-		if current_state == UIState.BUILDING_MODE:
+		if awaiting_destroy_confirm:
+			_on_destroy_cancel()
+		elif current_state == UIState.BUILDING_SELECTED:
+			_deselect_building()
+		elif current_state == UIState.BUILDING_MODE:
 			_on_cancel_building()
 		else:
 			# Close any open menus
@@ -1097,7 +1374,7 @@ func _input(event):
 			KEY_B:
 				if current_state == UIState.MAIN:
 					_show_building_ui()
-				else:
+				elif current_state == UIState.BUILDING_MODE:
 					_on_cancel_building()
 			KEY_I:
 				if current_state == UIState.MAIN:
@@ -1122,10 +1399,24 @@ func exit_building_mode():
 func is_in_building_mode() -> bool:
 	return current_state == UIState.BUILDING_MODE
 
+func is_building_selected() -> bool:
+	return current_state == UIState.BUILDING_SELECTED
+
+func select_placed_building(building: Node3D):
+	"""Called by main_world when a placed building is clicked"""
+	if current_state == UIState.BUILDING_MODE:
+		return  # Don't select buildings while in placement mode
+	_show_building_selection_ui(building)
+
+func deselect_placed_building():
+	"""Called to close the building selection panel"""
+	_deselect_building()
+
+func get_current_selected_placed_building() -> Node3D:
+	return selected_placed_building
+
 func get_selected_building() -> String:
 	return selected_building
 
 func get_building_cost(building_name: String) -> Dictionary:
-	if available_buildings.has(building_name):
-		return available_buildings[building_name]["cost"]
-	return {}
+	return BuildingManager.get_building_cost(building_name)
