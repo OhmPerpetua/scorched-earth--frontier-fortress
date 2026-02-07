@@ -19,15 +19,14 @@ script = ExtResource("1_7u2t8")
 position = Vector2(355.23773, 109.99545)
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0.40818703, 0.91289836, 0, -0.91289836, 0.40818703, 0, 4.305237, 0)
+transform = Transform3D(0.9154239, 0.18838727, -0.35568157, 0.40249115, -0.4284671, 0.8089604, 0, -0.88370025, -0.46805328, -12.726541, 19.15626, -6.66518)
 
 [node name="Camera3D" type="Camera3D" parent="."]
 transform = Transform3D(0.70710677, -0.49999997, 0.49999997, 0, 0.70710677, 0.70710677, -0.70710677, -0.49999997, 0.49999997, 0, 11.029477, 9.508266)
-fov = 90.0
 script = ExtResource("1_fqhjb")
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="."]
-transform = Transform3D(40.64035, 0, 0, 0, 0.98732424, 0, 0, 0, 43.093044, 0, 0, -6.0708656)
+transform = Transform3D(40.64035, 0, 0, 0, 0.98732424, 0, 0, 0, 43.093044, 0, 0, 0)
 mesh = SubResource("PlaneMesh_7u2t8")
 
 [node name="GridMap" type="GridMap" parent="."]

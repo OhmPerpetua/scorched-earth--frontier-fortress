@@ -277,6 +277,7 @@ func _create_outline_meshes():
 		# Copy the local transform from the original mesh
 		outline_mesh.transform = mesh_instance.transform
 		outline_mesh.visible = false
+		outline_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		
 		# Create shader material for outline
 		var shader_mat = ShaderMaterial.new()
@@ -286,9 +287,8 @@ func _create_outline_meshes():
 		shader_mat.set_shader_parameter("pulse_speed", 2.0)
 		shader_mat.set_shader_parameter("pulse_amount", 0.3)
 		
-		# Apply to all surfaces
-		for i in range(mesh_instance.mesh.get_surface_count()):
-			outline_mesh.set_surface_override_material(i, shader_mat)
+		# Use material_override to apply shader to entire mesh
+		outline_mesh.material_override = shader_mat
 		
 		# Add as child to the same parent as the original mesh
 		mesh_instance.get_parent().add_child(outline_mesh)
