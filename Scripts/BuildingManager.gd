@@ -5,13 +5,15 @@ extends Node
 
 signal building_placed(building: Node3D, grid_pos: Vector2i)
 signal building_removed(building_id: String, grid_pos: Vector2i)
+signal building_upgraded(old_building_id: String, new_building: Node3D, grid_pos: Vector2i)
 signal placement_cancelled()
 signal placement_started(building_id: String)
 
 const BUILDINGS_DATA_PATH := "res://Data/buildings_data.json"
 
 # Building definitions loaded from JSON
-var building_definitions: Dictionary = {}
+var building_definitions: Dictionary = {}  # Directly buildable buildings
+var upgrade_definitions: Dictionary = {}   # Upgrade-only buildings (not directly buildable)
 var categories: Dictionary = {}
 
 # Placed buildings tracking
@@ -62,13 +64,25 @@ func _parse_definitions(data: Dictionary):
 	
 	if data.has("buildings"):
 		building_definitions = data["buildings"]
+	
+	if data.has("upgrades"):
+		upgrade_definitions = data["upgrades"]
 
 # ============================================
 # BUILDING INFO ACCESS
 # ============================================
 
 func get_building_definition(building_id: String) -> Dictionary:
-	return building_definitions.get(building_id, {})
+	"""Get building definition from either buildings or upgrades section"""
+	if building_definitions.has(building_id):
+		return building_definitions[building_id]
+	if upgrade_definitions.has(building_id):
+		return upgrade_definitions[building_id]
+	return {}
+
+func is_upgrade_only(building_id: String) -> bool:
+	"""Check if a building is only available through upgrades"""
+	return upgrade_definitions.has(building_id)
 
 func get_building_cost(building_id: String) -> Dictionary:
 	var def = get_building_definition(building_id)
@@ -369,6 +383,116 @@ func get_all_buildings() -> Array:
 		if building not in unique_buildings:
 			unique_buildings.append(building)
 	return unique_buildings
+
+# ============================================
+# BUILDING UPGRADES
+# ============================================
+
+func get_upgrade_info(building_id: String) -> Dictionary:
+	"""Get upgrade information for a building type"""
+	var def = get_building_definition(building_id)
+	var upgrades_to = def.get("upgrades_to", "")
+	var upgrade_cost = def.get("upgrade_cost", {})
+	
+	if upgrades_to == "":
+		return {}
+	
+	var target_def = get_building_definition(upgrades_to)
+	return {
+		"upgrades_to": upgrades_to,
+		"upgrade_cost": upgrade_cost,
+		"target_name": target_def.get("name", upgrades_to),
+		"target_production": target_def.get("production", null)
+	}
+
+func can_upgrade_building(building: Node3D) -> bool:
+	"""Check if a building can be upgraded"""
+	if not building or not "building_id" in building:
+		return false
+	
+	var upgrade_info = get_upgrade_info(building.building_id)
+	if upgrade_info.is_empty():
+		return false
+	
+	return ResourceManager.can_afford(upgrade_info.get("upgrade_cost", {}))
+
+func upgrade_building(building: Node3D) -> Node3D:
+	"""Upgrade a building to its next tier. Returns the new building or null on failure."""
+	if not building or not "building_id" in building:
+		return null
+	
+	var old_id = building.building_id
+	var upgrade_info = get_upgrade_info(old_id)
+	
+	if upgrade_info.is_empty():
+		push_warning("BuildingManager: No upgrade path for " + old_id)
+		return null
+	
+	var upgrade_cost = upgrade_info.get("upgrade_cost", {})
+	if not ResourceManager.spend(upgrade_cost):
+		push_warning("BuildingManager: Cannot afford upgrade for " + old_id)
+		return null
+	
+	var new_id = upgrade_info.get("upgrades_to", "")
+	var new_def = get_building_definition(new_id)
+	
+	# Get the grid position from the old building
+	var grid_pos = building.grid_position
+	var world_pos = building.position
+	
+	# Find all cells this building occupies
+	var occupied_cells = []
+	for pos in placed_buildings.keys():
+		if placed_buildings[pos] == building:
+			occupied_cells.append(pos)
+	
+	# Remove old building from tracking (but don't destroy yet)
+	for pos in occupied_cells:
+		placed_buildings.erase(pos)
+	
+	# Stop production on old building
+	if building.has_method("_stop_production"):
+		building._stop_production()
+	
+	# Create new building
+	var scene_path = new_def.get("scene_path", "")
+	var new_building: Node3D
+	
+	if scene_path != "" and ResourceLoader.exists(scene_path):
+		var scene = load(scene_path)
+		new_building = scene.instantiate()
+	else:
+		new_building = _create_placeholder_building(new_def)
+	
+	# Position new building
+	new_building.position = world_pos
+	
+	# Initialize new building
+	if new_building.has_method("initialize"):
+		var init_data = new_def.duplicate()
+		init_data["id"] = new_id
+		new_building.initialize(init_data)
+	
+	if new_building.has_method("set_grid_position"):
+		new_building.set_grid_position(grid_pos)
+	
+	# Add to scene
+	if buildings_container:
+		buildings_container.add_child(new_building)
+	
+	# Track new building placement
+	var size = new_def.get("size", [1, 1])
+	for x in range(size[0]):
+		for y in range(size[1]):
+			var occupy_pos = Vector2i(grid_pos.x + x, grid_pos.y + y)
+			placed_buildings[occupy_pos] = new_building
+	
+	# Remove old building
+	building.queue_free()
+	
+	building_upgraded.emit(old_id, new_building, grid_pos)
+	
+	return new_building
 
 # ============================================
 # SAVE/LOAD

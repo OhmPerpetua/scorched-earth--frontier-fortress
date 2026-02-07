@@ -15,7 +15,11 @@
 				"amount": 1,
 				"interval": 1.0
 			},
-			"build_time": 0.0
+			"build_time": 0.0,
+			"upgrades_to": "farm2",
+			"upgrade_cost": {
+				"gold": 50
+			}
 		},
 		"house": {
 			"name": "House",
@@ -109,6 +113,22 @@
 		"defense": {
 			"name": "Defense",
 			"order": 4
+		}
+	},
+	"upgrades": {
+		"farm2": {
+			"name": "Farm Lv.2",
+			"description": "Improved farm - produces more gold",
+			"scene_path": "res://Scenes/Buildings/Farm2.tscn",
+			"icon_path": "res://Textures/icons/building_farm2.png",
+			"category": "production",
+			"size": [1, 1],
+			"production": {
+				"resource": "gold",
+				"amount": 2,
+				"interval": 1.0
+			},
+			"build_time": 0.0
 		}
 	}
 }

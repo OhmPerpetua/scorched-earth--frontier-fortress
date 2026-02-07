@@ -112,6 +112,15 @@ var touch_scroll_sensitivity: float = 1.0
 var button_textures: Dictionary = {}
 var panel_textures: Dictionary = {}
 
+# Tooltip system
+var tooltip_node: Node2D = null
+var tooltip_visible: bool = false
+var tooltip_text: String = ""
+var tooltip_offset: Vector2 = Vector2(15, 15)  # Offset from mouse
+var touch_hold_timer: Timer = null
+var touch_hold_threshold: float = 0.5  # Seconds to hold for tooltip on mobile
+var pending_tooltip_text: String = ""
+
 func _ready():
 	# Add to group so camera can find us
 	add_to_group("ui_controller")
@@ -126,6 +135,7 @@ func _ready():
 	ResourceManager.resource_changed.connect(_on_resource_changed)
 	ResourceManager.resources_loaded.connect(_on_resources_loaded)
 	
+	_create_tooltip()
 	_create_main_ui()
 	_create_building_ui()
 	_create_menus()
@@ -156,6 +166,194 @@ func _load_textures():
 func _on_screen_resized():
 	screen_size = get_viewport().get_visible_rect().size
 	_recalculate_positions()
+
+# ============================================
+# TOOLTIP SYSTEM
+# ============================================
+
+func _create_tooltip():
+	"""Create the tooltip node that follows the mouse"""
+	tooltip_node = Node2D.new()
+	tooltip_node.name = "Tooltip"
+	tooltip_node.z_index = 100  # Always on top
+	tooltip_node.visible = false
+	
+	# Background panel
+	var bg = NinePatchRect.new()
+	bg.name = "Background"
+	bg.size = Vector2(200, 80)
+	bg.position = Vector2(0, 0)
+	
+	# Try to use the panel texture
+	if panel_textures.has("build_info") and panel_textures["build_info"] != null:
+		bg.texture = panel_textures["build_info"]
+		bg.patch_margin_left = int(PANEL_NINEPATCH_MARGINS.x)
+		bg.patch_margin_right = int(PANEL_NINEPATCH_MARGINS.y)
+		bg.patch_margin_top = int(PANEL_NINEPATCH_MARGINS.z)
+		bg.patch_margin_bottom = int(PANEL_NINEPATCH_MARGINS.w)
+	else:
+		# Fallback: dark semi-transparent background
+		var style = StyleBoxFlat.new()
+		style.bg_color = Color(0.1, 0.1, 0.15, 0.95)
+		style.border_color = Color(0.4, 0.4, 0.5)
+		style.set_border_width_all(2)
+		style.set_corner_radius_all(6)
+		var panel_ctrl = Panel.new()
+		panel_ctrl.size = Vector2(200, 80)
+		panel_ctrl.add_theme_stylebox_override("panel", style)
+		tooltip_node.add_child(panel_ctrl)
+	
+	tooltip_node.add_child(bg)
+	
+	# Title label
+	var title_label = Label.new()
+	title_label.name = "TitleLabel"
+	title_label.text = "Upgrade"
+	title_label.add_theme_font_size_override("font_size", 14)
+	title_label.add_theme_color_override("font_color", Color(1, 0.9, 0.5))
+	title_label.position = Vector2(10, 8)
+	tooltip_node.add_child(title_label)
+	
+	# Description label
+	var desc_label = Label.new()
+	desc_label.name = "DescLabel"
+	desc_label.text = ""
+	desc_label.add_theme_font_size_override("font_size", 12)
+	desc_label.add_theme_color_override("font_color", Color(0.9, 0.9, 0.9))
+	desc_label.position = Vector2(10, 28)
+	desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc_label.custom_minimum_size = Vector2(180, 0)
+	tooltip_node.add_child(desc_label)
+	
+	# Cost label
+	var cost_label = Label.new()
+	cost_label.name = "CostLabel"
+	cost_label.text = ""
+	cost_label.add_theme_font_size_override("font_size", 12)
+	cost_label.add_theme_color_override("font_color", Color(0.4, 0.9, 0.4))
+	cost_label.position = Vector2(10, 50)
+	tooltip_node.add_child(cost_label)
+	
+	add_child(tooltip_node)
+	
+	# Setup touch hold timer for mobile
+	touch_hold_timer = Timer.new()
+	touch_hold_timer.name = "TouchHoldTimer"
+	touch_hold_timer.one_shot = true
+	touch_hold_timer.timeout.connect(_on_touch_hold_timeout)
+	add_child(touch_hold_timer)
+
+func _process(_delta: float):
+	if tooltip_visible and tooltip_node:
+		# Update tooltip position to follow mouse
+		var mouse_pos = get_viewport().get_mouse_position()
+		var tooltip_size = tooltip_node.get_node("Background").size
+		
+		# Keep tooltip on screen
+		var new_pos = mouse_pos + tooltip_offset
+		if new_pos.x + tooltip_size.x > screen_size.x:
+			new_pos.x = mouse_pos.x - tooltip_size.x - 10
+		if new_pos.y + tooltip_size.y > screen_size.y:
+			new_pos.y = mouse_pos.y - tooltip_size.y - 10
+		
+		tooltip_node.position = new_pos
+
+func show_tooltip(title: String, description: String, cost_text: String = ""):
+	"""Show the tooltip with the given content"""
+	if not tooltip_node:
+		return
+	
+	var title_label = tooltip_node.get_node("TitleLabel")
+	var desc_label = tooltip_node.get_node("DescLabel")
+	var cost_label = tooltip_node.get_node("CostLabel")
+	var bg = tooltip_node.get_node("Background")
+	
+	title_label.text = title
+	desc_label.text = description
+	cost_label.text = cost_text
+	
+	# Adjust background size based on content
+	var height = 65
+	if cost_text != "":
+		height += 20
+	bg.size.y = height
+	
+	tooltip_visible = true
+	tooltip_node.visible = true
+
+func hide_tooltip():
+	"""Hide the tooltip"""
+	tooltip_visible = false
+	if tooltip_node:
+		tooltip_node.visible = false
+	if touch_hold_timer:
+		touch_hold_timer.stop()
+
+func _on_touch_hold_timeout():
+	"""Called when touch is held long enough to show tooltip"""
+	if pending_tooltip_text != "":
+		_show_upgrade_tooltip_content()
+
+func _show_upgrade_tooltip_content():
+	"""Show upgrade tooltip for the currently selected building"""
+	if not selected_placed_building or not "building_id" in selected_placed_building:
+		return
+	
+	var upgrade_info = BuildingManager.get_upgrade_info(selected_placed_building.building_id)
+	if upgrade_info.is_empty():
+		show_tooltip("Max Level", "This building cannot be upgraded further.", "")
+		return
+	
+	var target_name = upgrade_info.get("target_name", "Unknown")
+	var cost = upgrade_info.get("upgrade_cost", {})
+	var target_prod = upgrade_info.get("target_production", null)
+	
+	# Build description
+	var desc = "Upgrade to " + target_name
+	if target_prod and target_prod is Dictionary:
+		var res = target_prod.get("resource", "")
+		var amt = target_prod.get("amount", 0)
+		var interval = target_prod.get("interval", 1.0)
+		if res != "":
+			desc += "\nProduces: " + str(amt / interval) + " " + res.capitalize() + "/s"
+	
+	# Build cost string
+	var cost_parts = []
+	for res in cost.keys():
+		cost_parts.append(str(cost[res]) + " " + res.capitalize())
+	var cost_text = "Cost: " + ", ".join(cost_parts)
+	
+	# Color cost based on affordability
+	var cost_label = tooltip_node.get_node("CostLabel")
+	if ResourceManager.can_afford(cost):
+		cost_label.add_theme_color_override("font_color", Color(0.4, 0.9, 0.4))
+	else:
+		cost_label.add_theme_color_override("font_color", Color(0.9, 0.4, 0.4))
+	
+	show_tooltip("Upgrade Available", desc, cost_text)
+
+func _setup_upgrade_button_tooltip(btn: Node2D):
+	"""Setup hover and touch-hold tooltip for the upgrade button"""
+	var area = btn.get_node_or_null("Area2D")
+	if not area:
+		return
+	
+	# Mouse hover - add tooltip show/hide (button already has hover effect from _create_button)
+	area.mouse_entered.connect(_show_upgrade_tooltip_content)
+	area.mouse_exited.connect(hide_tooltip)
+	
+	# Touch hold for mobile
+	area.input_event.connect(func(_viewport, event, _idx):
+		if event is InputEventScreenTouch:
+			if event.pressed:
+				# Start hold timer
+				pending_tooltip_text = "upgrade"
+				touch_hold_timer.start(touch_hold_threshold)
+			else:
+				# Touch released - hide tooltip and stop timer
+				hide_tooltip()
+				touch_hold_timer.stop()
+	)
 
 # ============================================
 # MAIN UI CREATION
@@ -486,12 +684,24 @@ func _populate_building_selection(panel: Node2D):
 	var button_height = 35
 	var button_spacing = 8
 	
+	# Upgrade cost label (above upgrade button)
+	var upgrade_cost_label = Label.new()
+	upgrade_cost_label.name = "UpgradeCostLabel"
+	upgrade_cost_label.text = ""
+	upgrade_cost_label.add_theme_font_size_override("font_size", 12)
+	upgrade_cost_label.add_theme_color_override("font_color", Color(0.9, 0.8, 0.4))
+	upgrade_cost_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	upgrade_cost_label.size = Vector2(panel_size.x - 40, 20)
+	upgrade_cost_label.position = Vector2(-panel_size.x / 2 + 20, buttons_start_y - 20)
+	panel.add_child(upgrade_cost_label)
+	
 	# Upgrade button
 	var upgrade_btn = _create_button("Upgrade", Vector2(panel_size.x - 40, button_height), "build")
 	upgrade_btn.position = Vector2(0, buttons_start_y)
 	panel.add_child(upgrade_btn)
 	buttons["upgrade_building"] = upgrade_btn
 	_setup_button_click(upgrade_btn, _on_upgrade_building)
+	_setup_upgrade_button_tooltip(upgrade_btn)
 	
 	# Move button
 	var move_btn = _create_button("Move", Vector2(panel_size.x - 40, button_height), "build")
@@ -1089,8 +1299,19 @@ func _show_building_ui():
 
 func _show_building_selection_ui(building: Node3D):
 	"""Show the building selection panel for a placed building"""
+	# Deselect previous building if any
+	if selected_placed_building and selected_placed_building != building:
+		if selected_placed_building.has_method("deselect"):
+			selected_placed_building.deselect()
+	
 	current_state = UIState.BUILDING_SELECTED
 	selected_placed_building = building
+	
+	# Make sure the building shows its selection indicator
+	if "is_selected" in building:
+		building.is_selected = true
+	if building.has_method("_set_highlight"):
+		building._set_highlight(true)
 	
 	# Hide main buttons
 	_hide_panel("button_bar")
@@ -1149,6 +1370,40 @@ func _update_building_selection_info(building: Node3D):
 			production_label.text = "Produces: " + str(rate) + " " + produces_resource.capitalize() + "/s"
 		else:
 			production_label.text = "Produces: ---"
+	
+	# Update upgrade info
+	var upgrade_cost_label = panel.get_node_or_null("UpgradeCostLabel")
+	var upgrade_btn = buttons.get("upgrade_building", null)
+	
+	if "building_id" in building:
+		var upgrade_info = BuildingManager.get_upgrade_info(building.building_id)
+		
+		if not upgrade_info.is_empty():
+			# Building can be upgraded - show cost
+			var cost = upgrade_info.get("upgrade_cost", {})
+			var cost_text = "Upgrade: "
+			var cost_parts = []
+			for res in cost.keys():
+				cost_parts.append(str(cost[res]) + " " + res.capitalize())
+			cost_text += ", ".join(cost_parts)
+			
+			if upgrade_cost_label:
+				upgrade_cost_label.text = cost_text
+				# Color based on affordability
+				if ResourceManager.can_afford(cost):
+					upgrade_cost_label.add_theme_color_override("font_color", Color(0.4, 0.9, 0.4))
+				else:
+					upgrade_cost_label.add_theme_color_override("font_color", Color(0.9, 0.4, 0.4))
+			
+			if upgrade_btn:
+				upgrade_btn.modulate = Color.WHITE if ResourceManager.can_afford(cost) else Color(0.5, 0.5, 0.5)
+		else:
+			# No upgrade available
+			if upgrade_cost_label:
+				upgrade_cost_label.text = "Max Level"
+				upgrade_cost_label.add_theme_color_override("font_color", Color(0.6, 0.6, 0.6))
+			if upgrade_btn:
+				upgrade_btn.modulate = Color(0.5, 0.5, 0.5)
 
 func _deselect_building():
 	"""Close building selection and return to main UI"""
@@ -1164,11 +1419,31 @@ func _deselect_building():
 	_show_main_ui()
 
 func _on_upgrade_building():
-	"""Handle upgrade button press (placeholder for now)"""
+	"""Handle upgrade button press"""
 	if not selected_placed_building:
 		return
-	# TODO: Implement upgrade logic
-	print("Upgrade requested for: ", selected_placed_building.building_name if "building_name" in selected_placed_building else "building")
+	
+	# Check if building can be upgraded
+	if not BuildingManager.can_upgrade_building(selected_placed_building):
+		# Could show "Cannot upgrade" message
+		print("Cannot upgrade: insufficient resources or no upgrade path")
+		return
+	
+	# Deselect the old building first (to clear its visual state)
+	if selected_placed_building.has_method("deselect"):
+		selected_placed_building.deselect()
+	
+	# Perform the upgrade
+	var new_building = BuildingManager.upgrade_building(selected_placed_building)
+	
+	if new_building:
+		# Update selection to the new building
+		selected_placed_building = new_building
+		_update_building_selection_info(new_building)
+		
+		# Select the new building to show its indicator
+		if new_building.has_method("select"):
+			new_building.select()
 
 func _on_move_building():
 	"""Handle move button press"""

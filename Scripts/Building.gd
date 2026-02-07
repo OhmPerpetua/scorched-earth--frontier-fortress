@@ -36,14 +36,24 @@ var _pending_production_start: bool = false
 # References
 var production_timer: Timer
 var animation_player: AnimationPlayer
+var outline_meshes: Array[MeshInstance3D] = []  # Duplicate meshes with outline shader
 
 # Visual feedback
 var is_selected: bool = false
+
+# Selection outline settings
+const SELECTION_COLOR := Color(0.2, 0.8, 1.0, 1.0)  # Light blue
+const HOVER_COLOR := Color(1.0, 1.0, 0.5, 0.8)  # Light yellow
+const OUTLINE_SHADER_PATH := "res://Shaders/outline.gdshader"
+var outline_shader: Shader = null
 
 func _ready():
 	_setup_production_timer()
 	_find_animation_player()
 	_setup_interaction()
+	_load_outline_shader()
+	# Defer outline creation to ensure all children are ready
+	call_deferred("_create_outline_meshes")
 	
 	# Check if production was requested before _ready (from load_save_data)
 	if _pending_production_start:
@@ -232,13 +242,71 @@ func deselect():
 	_set_highlight(false)
 
 func _set_highlight(enabled: bool):
-	# Apply highlight shader or modulate
-	var model = get_node_or_null("Model")
-	if model and model is MeshInstance3D:
-		if enabled:
-			model.set_instance_shader_parameter("highlighted", true)
-		else:
-			model.set_instance_shader_parameter("highlighted", false)
+	# Show/hide outline meshes
+	var color = SELECTION_COLOR if is_selected else HOVER_COLOR
+	
+	for outline_mesh in outline_meshes:
+		if is_instance_valid(outline_mesh):
+			outline_mesh.visible = enabled
+			# Update outline color
+			var mat = outline_mesh.get_surface_override_material(0)
+			if mat and mat is ShaderMaterial:
+				mat.set_shader_parameter("outline_color", color)
+
+func _load_outline_shader():
+	"""Load the outline shader"""
+	if ResourceLoader.exists(OUTLINE_SHADER_PATH):
+		outline_shader = load(OUTLINE_SHADER_PATH)
+
+func _create_outline_meshes():
+	"""Create outline meshes for all MeshInstance3D children"""
+	if not outline_shader:
+		return
+	
+	# Find all mesh instances in the building
+	var mesh_instances = _find_mesh_instances(self)
+	
+	for mesh_instance in mesh_instances:
+		if not mesh_instance.mesh:
+			continue
+		
+		# Create duplicate mesh for outline
+		var outline_mesh = MeshInstance3D.new()
+		outline_mesh.name = mesh_instance.name + "_Outline"
+		outline_mesh.mesh = mesh_instance.mesh
+		# Copy the local transform from the original mesh
+		outline_mesh.transform = mesh_instance.transform
+		outline_mesh.visible = false
+		
+		# Create shader material for outline
+		var shader_mat = ShaderMaterial.new()
+		shader_mat.shader = outline_shader
+		shader_mat.set_shader_parameter("outline_color", SELECTION_COLOR)
+		shader_mat.set_shader_parameter("outline_scale", 1.08)  # 8% larger than original
+		shader_mat.set_shader_parameter("pulse_speed", 2.0)
+		shader_mat.set_shader_parameter("pulse_amount", 0.3)
+		
+		# Apply to all surfaces
+		for i in range(mesh_instance.mesh.get_surface_count()):
+			outline_mesh.set_surface_override_material(i, shader_mat)
+		
+		# Add as child to the same parent as the original mesh
+		mesh_instance.get_parent().add_child(outline_mesh)
+		outline_meshes.append(outline_mesh)
+
+func _find_mesh_instances(node: Node) -> Array[MeshInstance3D]:
+	"""Recursively find all MeshInstance3D nodes"""
+	var result: Array[MeshInstance3D] = []
+	
+	for child in node.get_children():
+		if child is MeshInstance3D:
+			# Skip outline meshes we created
+			if not child.name.ends_with("_Outline"):
+				result.append(child)
+		# Recurse into children
+		result.append_array(_find_mesh_instances(child))
+	
+	return result
 
 # ============================================
 # SERIALIZATION (for save/load)
