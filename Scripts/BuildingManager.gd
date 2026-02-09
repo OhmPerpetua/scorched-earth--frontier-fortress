@@ -28,6 +28,13 @@ var valid_placement: bool = false
 # Grid settings (should match your GridMap)
 var grid_cell_size: Vector3 = Vector3(10, 10, 10)
 
+# Grid overlay settings
+var grid_overlay: MeshInstance3D = null
+var grid_overlay_radius: float = 50.0  # Radius around mouse in world units
+var grid_overlay_color: Color = Color(1.0, 1.0, 1.0, 0.4)
+var grid_occupied_color: Color = Color(1.0, 0.3, 0.3, 0.5)
+var _last_grid_center: Vector2i = Vector2i.ZERO
+
 # References (set by main_world)
 var grid_map: GridMap = null
 var buildings_container: Node3D = null
@@ -119,6 +126,9 @@ func start_placement(building_id: String):
 	
 	# Create preview
 	_create_placement_preview(building_id)
+	
+	# Create grid overlay
+	_create_grid_overlay()
 
 func cancel_placement():
 	# Guard against recursive calls
@@ -131,6 +141,11 @@ func cancel_placement():
 	if placement_preview:
 		placement_preview.queue_free()
 		placement_preview = null
+	
+	# Remove grid overlay
+	if grid_overlay:
+		grid_overlay.queue_free()
+		grid_overlay = null
 	
 	placement_cancelled.emit()
 
@@ -197,6 +212,7 @@ func _set_preview_material(node: Node3D, color: Color):
 func _process(_delta: float):
 	if is_placing and placement_preview:
 		_update_placement_preview()
+		_update_grid_overlay()
 
 func _update_placement_preview():
 	if not camera:
@@ -214,7 +230,9 @@ func _update_placement_preview():
 	if intersection:
 		# Snap to grid
 		var grid_pos = world_to_grid(intersection)
-		var world_pos = grid_to_world(grid_pos)
+		var def = get_building_definition(current_placement_id)
+		var size = def.get("size", [1, 1])
+		var world_pos = grid_to_world(grid_pos, size)
 		placement_preview.position = world_pos
 		
 		# Check if valid placement
@@ -223,6 +241,118 @@ func _update_placement_preview():
 		# Update preview color
 		var color = Color(0, 1, 0, 0.5) if valid_placement else Color(1, 0, 0, 0.5)
 		_set_preview_material(placement_preview, color)
+
+func _create_grid_overlay():
+	if grid_overlay:
+		grid_overlay.queue_free()
+	
+	grid_overlay = MeshInstance3D.new()
+	grid_overlay.name = "GridOverlay"
+	
+	# Create material for the grid lines with vertex color support
+	var material = StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.vertex_color_use_as_albedo = true  # Use vertex colors for the grid
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	grid_overlay.material_override = material
+	
+	if buildings_container:
+		buildings_container.add_child(grid_overlay)
+	
+	_last_grid_center = Vector2i(-9999, -9999)  # Force initial update
+
+func _update_grid_overlay():
+	if not grid_overlay or not camera:
+		return
+	
+	# Get mouse intersection with ground
+	var mouse_pos = camera.get_viewport().get_mouse_position()
+	var ray_origin = camera.project_ray_origin(mouse_pos)
+	var ray_dir = camera.project_ray_normal(mouse_pos)
+	
+	var plane = Plane(Vector3.UP, 0)
+	var intersection = plane.intersects_ray(ray_origin, ray_dir)
+	
+	if not intersection:
+		return
+	
+	var center_grid = world_to_grid(intersection)
+	
+	# Only regenerate mesh if center has changed
+	if center_grid == _last_grid_center:
+		return
+	_last_grid_center = center_grid
+	
+	# Calculate grid cells within radius
+	var cells_radius = int(ceil(grid_overlay_radius / grid_cell_size.x))
+	
+	# Build the grid mesh
+	var mesh = ImmediateMesh.new()
+	grid_overlay.mesh = mesh
+	
+	mesh.clear_surfaces()
+	mesh.surface_begin(Mesh.PRIMITIVE_LINES)
+	
+	var center_world = Vector3(
+		center_grid.x * grid_cell_size.x + grid_cell_size.x / 2.0,
+		0.05,  # Slightly above ground to prevent z-fighting
+		center_grid.y * grid_cell_size.z + grid_cell_size.z / 2.0
+	)
+	
+	# Draw grid lines for cells within the circular radius
+	for x in range(-cells_radius, cells_radius + 1):
+		for z in range(-cells_radius, cells_radius + 1):
+			var cell_pos = Vector2i(center_grid.x + x, center_grid.y + z)
+			var cell_world = Vector3(
+				cell_pos.x * grid_cell_size.x,
+				0.05,
+				cell_pos.y * grid_cell_size.z
+			)
+			
+			# Check if cell center is within circular radius
+			var cell_center = cell_world + Vector3(grid_cell_size.x / 2.0, 0, grid_cell_size.z / 2.0)
+			var dist = Vector2(cell_center.x - center_world.x, cell_center.z - center_world.z).length()
+			if dist > grid_overlay_radius:
+				continue
+			
+			# Calculate fade based on distance (fade starts at 50% of radius)
+			var fade_start = grid_overlay_radius * 0.5
+			var alpha_mult = 1.0
+			if dist > fade_start:
+				alpha_mult = 1.0 - ((dist - fade_start) / (grid_overlay_radius - fade_start))
+				alpha_mult = clamp(alpha_mult, 0.0, 1.0)
+			
+			# Set color based on occupation with fade applied
+			var cell_color: Color
+			if placed_buildings.has(cell_pos):
+				cell_color = Color(grid_occupied_color.r, grid_occupied_color.g, grid_occupied_color.b, grid_occupied_color.a * alpha_mult)
+			else:
+				cell_color = Color(grid_overlay_color.r, grid_overlay_color.g, grid_overlay_color.b, grid_overlay_color.a * alpha_mult)
+			mesh.surface_set_color(cell_color)
+			
+			# Draw cell outline (4 edges)
+			var corners = [
+				cell_world,
+				cell_world + Vector3(grid_cell_size.x, 0, 0),
+				cell_world + Vector3(grid_cell_size.x, 0, grid_cell_size.z),
+				cell_world + Vector3(0, 0, grid_cell_size.z)
+			]
+			
+			# Bottom edge
+			mesh.surface_add_vertex(corners[0])
+			mesh.surface_add_vertex(corners[1])
+			# Right edge
+			mesh.surface_add_vertex(corners[1])
+			mesh.surface_add_vertex(corners[2])
+			# Top edge
+			mesh.surface_add_vertex(corners[2])
+			mesh.surface_add_vertex(corners[3])
+			# Left edge
+			mesh.surface_add_vertex(corners[3])
+			mesh.surface_add_vertex(corners[0])
+	
+	mesh.surface_end()
 
 func is_valid_placement(grid_pos: Vector2i) -> bool:
 	# Check if cell is already occupied
@@ -281,8 +411,9 @@ func place_building(building_id: String, grid_pos: Vector2i) -> bool:
 		# Fallback: create placeholder
 		building = _create_placeholder_building(def)
 	
-	# Position building
-	var world_pos = grid_to_world(grid_pos)
+	# Position building - center across all cells the building occupies
+	var size = def.get("size", [1, 1])
+	var world_pos = grid_to_world(grid_pos, size)
 	building.position = world_pos
 	
 	# Initialize building
@@ -298,8 +429,7 @@ func place_building(building_id: String, grid_pos: Vector2i) -> bool:
 	if buildings_container:
 		buildings_container.add_child(building)
 	
-	# Track placement
-	var size = def.get("size", [1, 1])
+	# Track placement - use size already defined above
 	for x in range(size[0]):
 		for y in range(size[1]):
 			var occupy_pos = Vector2i(grid_pos.x + x, grid_pos.y + y)
@@ -331,15 +461,21 @@ func _create_placeholder_building(def: Dictionary) -> Node3D:
 # ============================================
 
 func world_to_grid(world_pos: Vector3) -> Vector2i:
+	# Convert world position to grid position (floored to get the cell)
 	var x = int(floor(world_pos.x / grid_cell_size.x))
 	var z = int(floor(world_pos.z / grid_cell_size.z))
 	return Vector2i(x, z)
 
-func grid_to_world(grid_pos: Vector2i) -> Vector3:
+func grid_to_world(grid_pos: Vector2i, building_size: Array = [1, 1]) -> Vector3:
+	# Center the building across all cells it occupies
+	# For a 1x1 building: center of that single cell
+	# For a 2x2 building: center of the 4 cells it occupies
+	var size_x = building_size[0] if building_size.size() > 0 else 1
+	var size_z = building_size[1] if building_size.size() > 1 else 1
 	return Vector3(
-		grid_pos.x * grid_cell_size.x + grid_cell_size.x / 2,
+		grid_pos.x * grid_cell_size.x + (size_x * grid_cell_size.x) / 2.0,
 		0,
-		grid_pos.y * grid_cell_size.z + grid_cell_size.z / 2
+		grid_pos.y * grid_cell_size.z + (size_z * grid_cell_size.z) / 2.0
 	)
 
 # ============================================
@@ -536,7 +672,9 @@ func _load_building(building_id: String, grid_pos: Vector2i, save_data: Dictiona
 	else:
 		building = _create_placeholder_building(def)
 	
-	var world_pos = grid_to_world(grid_pos)
+	# Position building - center across all cells the building occupies
+	var size = def.get("size", [1, 1])
+	var world_pos = grid_to_world(grid_pos, size)
 	building.position = world_pos
 	
 	if building.has_method("initialize"):
@@ -552,8 +690,6 @@ func _load_building(building_id: String, grid_pos: Vector2i, save_data: Dictiona
 	
 	if buildings_container:
 		buildings_container.add_child(building)
-	
-	var size = def.get("size", [1, 1])
 	for x in range(size[0]):
 		for y in range(size[1]):
 			var occupy_pos = Vector2i(grid_pos.x + x, grid_pos.y + y)
