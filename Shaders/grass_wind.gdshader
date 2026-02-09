@@ -8,7 +8,7 @@ uniform vec4 arch_color : source_color = vec4(0.75, 0.85, 0.65, 1.0);  // Wind w
 // Movement Settings
 uniform float move_speed = 2.0;           // Wave animation speed
 uniform float arch_intensity = 0.5;       // Blend strength of wave color
-uniform vec2 move_direction = vec2(0.0, -1.0);  // Direction waves travel
+uniform vec2 move_direction = vec2(1.0, 0.0);  // Direction waves travel
 
 // Wave Shape
 uniform float arch_spacing = 12.0;        // Vertical distance between wave rows
@@ -143,8 +143,8 @@ void fragment() {
             float arch_id = current_row * 7.0 + a * 13.0;
             
             // Random horizontal and vertical offset per arch
-            float stagger_x = (hash(arch_id + 100.0) - 0.5) * horizontal_spacing * 18.0;
-            float stagger_y = (hash(arch_id + 200.0) - 0.5) * arch_spacing * 2.0;
+            float stagger_x = (hash(arch_id + 100.0) - 0.5) * horizontal_spacing * 2.0;
+            float stagger_y = (hash(arch_id + 200.0) - 0.5) * arch_spacing * 0.3;
             
             vec2 arch_pos = aligned_pos - vec2(stagger_x, stagger_y);
             
