@@ -86,12 +86,12 @@
 		"wall": {
 			"name": "Wall",
 			"description": "Basic defensive wall",
-			"scene_path": "res://Scenes/Buildings/Wall.tscn",
+			"scene_path": "res://Scenes/Buildings/WallCorner.tscn",
 			"icon_path": "res://Textures/icons/building_wall.png",
 			"category": "defense",
 			"size": [1, 1],
 			"cost": {
-				"stone": 40
+				"gold": 5
 			},
 			"production": null,
 			"build_time": 1.0

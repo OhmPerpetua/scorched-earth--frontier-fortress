@@ -29,6 +29,7 @@ func _ready():
 	# Connect BuildingManager signals
 	BuildingManager.building_placed.connect(_on_building_placed)
 	BuildingManager.building_upgraded.connect(_on_building_upgraded)
+	BuildingManager.wall_replaced.connect(_on_wall_replaced)
 	BuildingManager.placement_cancelled.connect(_on_placement_cancelled)
 	
 	# Now that everything is set up, load the saved game
@@ -60,6 +61,11 @@ func _on_building_upgraded(_old_building_id: String, new_building: Node3D, _grid
 	# Connect to the upgraded building's selection signal
 	if new_building.has_signal("building_selected"):
 		new_building.building_selected.connect(_on_placed_building_clicked)
+
+func _on_wall_replaced(new_wall: Node3D, _grid_pos: Vector2i):
+	# Connect to the replaced wall's selection signal
+	if new_wall.has_signal("building_selected"):
+		new_wall.building_selected.connect(_on_placed_building_clicked)
 
 func _on_placement_cancelled():
 	# Return UI to main state

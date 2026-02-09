@@ -6,10 +6,15 @@ extends Node
 signal building_placed(building: Node3D, grid_pos: Vector2i)
 signal building_removed(building_id: String, grid_pos: Vector2i)
 signal building_upgraded(old_building_id: String, new_building: Node3D, grid_pos: Vector2i)
+signal wall_replaced(new_wall: Node3D, grid_pos: Vector2i)
 signal placement_cancelled()
 signal placement_started(building_id: String)
 
 const BUILDINGS_DATA_PATH := "res://Data/buildings_data.json"
+
+# Wall auto-tiling scene paths
+const WALL_CORNER_SCENE := "res://Scenes/Buildings/WallCorner.tscn"
+const WALL_STRAIGHT_SCENE := "res://Scenes/Buildings/Wall.tscn"
 
 # Building definitions loaded from JSON
 var building_definitions: Dictionary = {}  # Directly buildable buildings
@@ -18,6 +23,9 @@ var categories: Dictionary = {}
 
 # Placed buildings tracking
 var placed_buildings: Dictionary = {}  # grid_pos -> Building node
+
+# Wall tracking for auto-tiling
+var wall_positions: Dictionary = {}  # grid_pos -> wall node (subset of placed_buildings for walls only)
 
 # Placement mode
 var is_placing: bool = false
@@ -30,7 +38,7 @@ var grid_cell_size: Vector3 = Vector3(10, 10, 10)
 
 # Grid overlay settings
 var grid_overlay: MeshInstance3D = null
-var grid_overlay_radius: float = 50.0  # Radius around mouse in world units
+var grid_overlay_radius: float = 50.0  # Radius around mouse in world units (meters)
 var grid_overlay_color: Color = Color(1.0, 1.0, 1.0, 0.4)
 var grid_occupied_color: Color = Color(1.0, 0.3, 0.3, 0.5)
 var _last_grid_center: Vector2i = Vector2i.ZERO
@@ -407,6 +415,8 @@ func place_building(building_id: String, grid_pos: Vector2i) -> bool:
 	if scene_path != "" and ResourceLoader.exists(scene_path):
 		var scene = load(scene_path)
 		building = scene.instantiate()
+		# Store scene path for wall auto-tiling system
+		building.set_meta("wall_scene_path", scene_path)
 	else:
 		# Fallback: create placeholder
 		building = _create_placeholder_building(def)
@@ -434,6 +444,11 @@ func place_building(building_id: String, grid_pos: Vector2i) -> bool:
 		for y in range(size[1]):
 			var occupy_pos = Vector2i(grid_pos.x + x, grid_pos.y + y)
 			placed_buildings[occupy_pos] = building
+	
+	# Track walls for auto-tiling
+	if building_id == "wall":
+		wall_positions[grid_pos] = building
+		_update_wall_and_neighbors(grid_pos)
 	
 	building_placed.emit(building, grid_pos)
 	
@@ -494,6 +509,13 @@ func remove_building(grid_pos: Vector2i) -> bool:
 	if "building_id" in building:
 		building_id = building.building_id
 	
+	# Check if this is a wall for neighbor updates later
+	var was_wall = wall_positions.has(grid_pos)
+	var wall_neighbors_to_update = []
+	if was_wall:
+		wall_neighbors_to_update = _get_wall_neighbors(grid_pos)
+		wall_positions.erase(grid_pos)
+	
 	# Find all cells this building occupies and remove them
 	var cells_to_remove = []
 	for pos in placed_buildings.keys():
@@ -509,6 +531,11 @@ func remove_building(grid_pos: Vector2i) -> bool:
 	else:
 		building.queue_free()
 	
+	# Update neighboring walls after removal
+	if was_wall:
+		for neighbor_pos in wall_neighbors_to_update:
+			_update_wall_appearance(neighbor_pos)
+	
 	building_removed.emit(building_id, grid_pos)
 	
 	return true
@@ -519,6 +546,187 @@ func get_all_buildings() -> Array:
 		if building not in unique_buildings:
 			unique_buildings.append(building)
 	return unique_buildings
+
+# ============================================
+# WALL AUTO-TILING
+# ============================================
+
+func _get_wall_neighbors(grid_pos: Vector2i) -> Array:
+	"""Get all wall positions adjacent to this position (cardinal directions only)"""
+	var neighbors = []
+	var directions = [
+		Vector2i(0, -1),  # North
+		Vector2i(1, 0),   # East
+		Vector2i(0, 1),   # South
+		Vector2i(-1, 0)   # West
+	]
+	
+	for dir in directions:
+		var check_pos = grid_pos + dir
+		if wall_positions.has(check_pos):
+			neighbors.append(check_pos)
+	
+	return neighbors
+
+func _get_wall_neighbor_mask(grid_pos: Vector2i) -> Dictionary:
+	"""Get a dictionary of which directions have wall neighbors"""
+	return {
+		"north": wall_positions.has(grid_pos + Vector2i(0, -1)),
+		"east": wall_positions.has(grid_pos + Vector2i(1, 0)),
+		"south": wall_positions.has(grid_pos + Vector2i(0, 1)),
+		"west": wall_positions.has(grid_pos + Vector2i(-1, 0))
+	}
+
+func _should_be_straight_wall(grid_pos: Vector2i) -> Dictionary:
+	"""
+	Determine if a wall should be a straight piece and its rotation.
+	Returns {"is_straight": bool, "rotation": float (in radians)}
+	
+	A wall is straight if it has exactly 2 neighbors in a straight line.
+	"""
+	var mask = _get_wall_neighbor_mask(grid_pos)
+	var neighbor_count = 0
+	for has_neighbor in mask.values():
+		if has_neighbor:
+			neighbor_count += 1
+	
+	# Straight wall: exactly 2 neighbors in a line
+	if neighbor_count == 2:
+		# Horizontal line (east-west)
+		if mask["east"] and mask["west"]:
+			return {"is_straight": true, "rotation": PI / 2.0}
+		# Vertical line (north-south)
+		if mask["north"] and mask["south"]:
+			return {"is_straight": true, "rotation": 0.0}
+	
+	# Not a straight wall (corner piece)
+	return {"is_straight": false, "rotation": _get_corner_rotation(mask)}
+
+func _get_corner_rotation(mask: Dictionary) -> float:
+	"""Get rotation for corner piece based on neighbor configuration"""
+	# Default rotation (no neighbors or 1 neighbor)
+	var rotation = 0.0
+	
+	# Count neighbors
+	var neighbor_count = 0
+	for has_neighbor in mask.values():
+		if has_neighbor:
+			neighbor_count += 1
+	
+	if neighbor_count == 0:
+		# Standalone - no rotation needed
+		return 0.0
+	elif neighbor_count == 1:
+		# Single neighbor - point towards it
+		if mask["north"]:
+			return PI  # 180 degrees
+		elif mask["east"]:
+			return -PI / 2.0  # -90 degrees
+		elif mask["south"]:
+			return 0.0  # 0 degrees
+		elif mask["west"]:
+			return PI / 2.0  # 90 degrees
+	elif neighbor_count == 2:
+		# L-shape corner - rotate to fit
+		if mask["north"] and mask["east"]:
+			return -PI / 2.0
+		elif mask["east"] and mask["south"]:
+			return 0.0
+		elif mask["south"] and mask["west"]:
+			return PI / 2.0
+		elif mask["west"] and mask["north"]:
+			return PI
+	elif neighbor_count >= 3:
+		# T-junction or cross - just use default
+		return 0.0
+	
+	return rotation
+
+func _update_wall_and_neighbors(grid_pos: Vector2i):
+	"""Update this wall and all its neighbors"""
+	_update_wall_appearance(grid_pos)
+	
+	var neighbors = _get_wall_neighbors(grid_pos)
+	for neighbor_pos in neighbors:
+		_update_wall_appearance(neighbor_pos)
+
+func _update_wall_appearance(grid_pos: Vector2i):
+	"""Update a single wall's appearance based on its neighbors"""
+	if not wall_positions.has(grid_pos):
+		return
+	
+	var old_wall = wall_positions[grid_pos]
+	var wall_info = _should_be_straight_wall(grid_pos)
+	
+	# Determine which scene to use
+	var target_scene_path = WALL_CORNER_SCENE
+	if wall_info["is_straight"]:
+		target_scene_path = WALL_STRAIGHT_SCENE
+	
+	# Check if we need to change the wall type
+	var current_scene_path = ""
+	if old_wall.has_meta("wall_scene_path"):
+		current_scene_path = old_wall.get_meta("wall_scene_path")
+	
+	var needs_replacement = current_scene_path != target_scene_path
+	
+	if needs_replacement:
+		# Replace the wall with the correct type
+		var new_wall = _replace_wall(grid_pos, target_scene_path, wall_info["rotation"])
+		if new_wall:
+			wall_positions[grid_pos] = new_wall
+			placed_buildings[grid_pos] = new_wall
+	else:
+		# Just update rotation
+		old_wall.rotation.y = wall_info["rotation"]
+
+func _replace_wall(grid_pos: Vector2i, scene_path: String, rotation_y: float) -> Node3D:
+	"""Replace a wall with a new scene type"""
+	var old_wall = wall_positions.get(grid_pos)
+	if not old_wall:
+		return null
+	
+	# Load new wall scene
+	if not ResourceLoader.exists(scene_path):
+		push_error("Wall scene not found: " + scene_path)
+		return null
+	
+	var scene = load(scene_path)
+	var new_wall = scene.instantiate()
+	
+	# Copy position from old wall
+	new_wall.position = old_wall.position
+	new_wall.rotation.y = rotation_y
+	
+	# Store scene path for future checks
+	new_wall.set_meta("wall_scene_path", scene_path)
+	
+	# Initialize the new wall
+	var def = get_building_definition("wall")
+	if new_wall.has_method("initialize"):
+		var init_data = def.duplicate()
+		init_data["id"] = "wall"
+		new_wall.initialize(init_data)
+	
+	if new_wall.has_method("set_grid_position"):
+		new_wall.set_grid_position(grid_pos)
+	
+	# Add to scene
+	if buildings_container:
+		buildings_container.add_child(new_wall)
+	
+	# Emit signal for main_world to connect selection signal
+	wall_replaced.emit(new_wall, grid_pos)
+	
+	# Remove old wall
+	old_wall.queue_free()
+	
+	return new_wall
+
+func _update_all_walls():
+	"""Update all wall appearances - called after loading save data"""
+	for grid_pos in wall_positions.keys():
+		_update_wall_appearance(grid_pos)
 
 # ============================================
 # BUILDING UPGRADES
@@ -651,6 +859,7 @@ func load_save_data(data: Array):
 	for building in get_all_buildings():
 		building.queue_free()
 	placed_buildings.clear()
+	wall_positions.clear()
 	
 	# Recreate buildings
 	for building_data in data:
@@ -660,6 +869,9 @@ func load_save_data(data: Array):
 		
 		# Place without spending resources
 		_load_building(building_id, grid_pos, building_data)
+	
+	# Update all wall appearances after loading
+	_update_all_walls()
 
 func _load_building(building_id: String, grid_pos: Vector2i, save_data: Dictionary):
 	var def = get_building_definition(building_id)
@@ -669,6 +881,7 @@ func _load_building(building_id: String, grid_pos: Vector2i, save_data: Dictiona
 	if scene_path != "" and ResourceLoader.exists(scene_path):
 		var scene = load(scene_path)
 		building = scene.instantiate()
+		building.set_meta("wall_scene_path", scene_path)
 	else:
 		building = _create_placeholder_building(def)
 	
@@ -690,7 +903,12 @@ func _load_building(building_id: String, grid_pos: Vector2i, save_data: Dictiona
 	
 	if buildings_container:
 		buildings_container.add_child(building)
+	
 	for x in range(size[0]):
 		for y in range(size[1]):
 			var occupy_pos = Vector2i(grid_pos.x + x, grid_pos.y + y)
 			placed_buildings[occupy_pos] = building
+	
+	# Track walls for auto-tiling (will be updated after all buildings load)
+	if building_id == "wall":
+		wall_positions[grid_pos] = building
