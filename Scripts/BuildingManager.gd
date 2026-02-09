@@ -143,6 +143,19 @@ func cancel_placement():
 	if not is_placing:
 		return
 	
+	_cleanup_placement()
+	placement_cancelled.emit()
+
+func end_placement():
+	"""End placement mode without closing the building menu (for after placing a building)"""
+	if not is_placing:
+		return
+	
+	_cleanup_placement()
+	# Don't emit placement_cancelled - menu should stay open
+
+func _cleanup_placement():
+	"""Clean up placement preview and grid overlay"""
 	is_placing = false
 	current_placement_id = ""
 	
@@ -154,8 +167,6 @@ func cancel_placement():
 	if grid_overlay:
 		grid_overlay.queue_free()
 		grid_overlay = null
-	
-	placement_cancelled.emit()
 
 func _create_placement_preview(building_id: String):
 	var def = get_building_definition(building_id)
@@ -449,11 +460,14 @@ func place_building(building_id: String, grid_pos: Vector2i) -> bool:
 	if building_id == "wall":
 		wall_positions[grid_pos] = building
 		_update_wall_and_neighbors(grid_pos)
+		# For walls, keep placement mode active for continuous placement
+		building_placed.emit(building, grid_pos)
+		return true
 	
 	building_placed.emit(building, grid_pos)
 	
-	# End placement mode
-	cancel_placement()
+	# End placement mode for non-wall buildings (menu stays open)
+	end_placement()
 	
 	return true
 

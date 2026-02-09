@@ -1,4 +1,6 @@
-[gd_scene load_steps=4 format=3 uid="uid://bjme7ke5qnh81"]
+[gd_scene load_steps=5 format=3 uid="uid://bjme7ke5qnh81"]
+
+[ext_resource type="Script" path="res://Scripts/Building.gd" id="1_building"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bi1sp"]
 albedo_color = Color(0.32915837, 0.3291584, 0.3291584, 1)
@@ -11,6 +13,7 @@ size = Vector3(2, 1, 2)
 size = Vector3(0.99176025, 2.9926758, 2)
 
 [node name="WallCorner" type="Node3D"]
+script = ExtResource("1_building")
 
 [node name="Model" type="Node3D" parent="."]
 transform = Transform3D(1.9727666, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)

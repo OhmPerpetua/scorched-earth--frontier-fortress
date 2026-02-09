@@ -104,7 +104,8 @@ func _input(event: InputEvent):
 				if BuildingManager.try_place_building():
 					get_viewport().set_input_as_handled()
 			elif event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
-				BuildingManager.cancel_placement()
+				# End placement but keep building menu open
+				BuildingManager.end_placement()
 				get_viewport().set_input_as_handled()
 	
 	# Handle click outside building to deselect
