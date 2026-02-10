@@ -32,8 +32,15 @@ func _ready():
 	BuildingManager.wall_replaced.connect(_on_wall_replaced)
 	BuildingManager.placement_cancelled.connect(_on_placement_cancelled)
 	
+	# Connect WallManager signals
+	WallManager.wall_breach_prevented.connect(_on_wall_breach_prevented)
+	
 	# Now that everything is set up, load the saved game
 	SaveManager.load_game()
+	
+	# If no fortress exists (new game), spawn the initial walls
+	if not WallManager.has_initial_fortress():
+		WallManager.spawn_initial_walls()
 	
 	# Connect signals for any buildings loaded from save
 	_connect_loaded_buildings()
@@ -86,10 +93,19 @@ func _on_building_deselected():
 func _on_building_destroy_confirmed(building: Node3D):
 	# Get grid position and remove via BuildingManager
 	if "grid_position" in building:
-		BuildingManager.remove_building(building.grid_position)
+		var result = BuildingManager.remove_building(building.grid_position)
+		if not result:
+			# Removal was blocked (e.g., wall breach prevention)
+			if game_ui:
+				game_ui.deselect_placed_building()
 	else:
 		# Fallback: just queue_free
 		building.queue_free()
+
+func _on_wall_breach_prevented(grid_pos: Vector2i):
+	# Show feedback to player that wall cannot be destroyed
+	print("Cannot destroy wall at ", grid_pos, " - would create breach in fortress!")
+	# TODO: Add visual/audio feedback to player
 
 func _on_building_move_requested(building: Node3D):
 	# TODO: Implement building move mode

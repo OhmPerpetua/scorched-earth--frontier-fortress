@@ -44,6 +44,9 @@ func save_game():
 	# Save buildings
 	save_data["buildings"] = BuildingManager.get_save_data()
 	
+	# Save wall system state
+	save_data["wall_system"] = WallManager.get_save_data()
+	
 	# Write to file
 	var file = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if file:
@@ -93,6 +96,10 @@ func load_game():
 	# Load buildings
 	if save_data.has("buildings"):
 		BuildingManager.load_save_data(save_data["buildings"])
+	
+	# Load wall system state
+	if save_data.has("wall_system"):
+		WallManager.load_save_data(save_data["wall_system"])
 	
 	# Calculate offline production
 	_calculate_offline_production()

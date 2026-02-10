@@ -39,8 +39,10 @@ var grid_cell_size: Vector3 = Vector3(10, 10, 10)
 # Grid overlay settings
 var grid_overlay: MeshInstance3D = null
 var grid_overlay_radius: float = 50.0  # Radius around mouse in world units (meters)
-var grid_overlay_color: Color = Color(1.0, 1.0, 1.0, 0.4)
-var grid_occupied_color: Color = Color(1.0, 0.3, 0.3, 0.5)
+var grid_overlay_color: Color = Color(1.0, 1.0, 1.0, 0.4)  # Buildable area
+var grid_occupied_color: Color = Color(1.0, 0.3, 0.3, 0.5)  # Occupied
+var grid_unbuildable_color: Color = Color(0.5, 0.3, 0.1, 0.3)  # Outside buildable area
+var grid_wall_expansion_color: Color = Color(0.3, 0.6, 1.0, 0.4)  # Valid wall expansion
 var _last_grid_center: Vector2i = Vector2i.ZERO
 
 # References (set by main_world)
@@ -342,11 +344,27 @@ func _update_grid_overlay():
 				alpha_mult = 1.0 - ((dist - fade_start) / (grid_overlay_radius - fade_start))
 				alpha_mult = clamp(alpha_mult, 0.0, 1.0)
 			
-			# Set color based on occupation with fade applied
+			# Set color based on occupation and buildability with fade applied
 			var cell_color: Color
 			if placed_buildings.has(cell_pos):
+				# Occupied cell - red
 				cell_color = Color(grid_occupied_color.r, grid_occupied_color.g, grid_occupied_color.b, grid_occupied_color.a * alpha_mult)
+			elif WallManager and WallManager.has_initial_fortress():
+				# Check buildability based on current building type
+				var is_buildable = WallManager.is_position_buildable(cell_pos)
+				var is_wall_placement = current_placement_id == "wall"
+				
+				if is_buildable:
+					# Inside buildable area - normal color
+					cell_color = Color(grid_overlay_color.r, grid_overlay_color.g, grid_overlay_color.b, grid_overlay_color.a * alpha_mult)
+				elif is_wall_placement and WallManager._is_touching_wall(cell_pos):
+					# Valid wall expansion zone - blue
+					cell_color = Color(grid_wall_expansion_color.r, grid_wall_expansion_color.g, grid_wall_expansion_color.b, grid_wall_expansion_color.a * alpha_mult)
+				else:
+					# Outside buildable area - dimmed
+					cell_color = Color(grid_unbuildable_color.r, grid_unbuildable_color.g, grid_unbuildable_color.b, grid_unbuildable_color.a * alpha_mult)
 			else:
+				# No fortress yet - all buildable
 				cell_color = Color(grid_overlay_color.r, grid_overlay_color.g, grid_overlay_color.b, grid_overlay_color.a * alpha_mult)
 			mesh.surface_set_color(cell_color)
 			
@@ -388,7 +406,11 @@ func is_valid_placement(grid_pos: Vector2i) -> bool:
 			if placed_buildings.has(check_pos):
 				return false
 	
-	# Could add more checks: terrain type, resources nearby, etc.
+	# Use WallManager for placement validation if available
+	if WallManager and WallManager.has_initial_fortress():
+		return WallManager.can_place_building(grid_pos, current_placement_id)
+	
+	# Fallback: allow placement anywhere if no fortress yet
 	return true
 
 func try_place_building() -> bool:
@@ -460,6 +482,9 @@ func place_building(building_id: String, grid_pos: Vector2i) -> bool:
 	if building_id == "wall":
 		wall_positions[grid_pos] = building
 		_update_wall_and_neighbors(grid_pos)
+		# Check if this wall creates a new enclosed area
+		if WallManager:
+			WallManager.check_new_enclosure(grid_pos)
 		# For walls, keep placement mode active for continuous placement
 		building_placed.emit(building, grid_pos)
 		return true
@@ -527,6 +552,10 @@ func remove_building(grid_pos: Vector2i) -> bool:
 	var was_wall = wall_positions.has(grid_pos)
 	var wall_neighbors_to_update = []
 	if was_wall:
+		# Check if wall can be destroyed (WallManager validation)
+		if WallManager and not WallManager.can_destroy_wall(grid_pos):
+			WallManager.wall_breach_prevented.emit(grid_pos)
+			return false
 		wall_neighbors_to_update = _get_wall_neighbors(grid_pos)
 		wall_positions.erase(grid_pos)
 	
@@ -549,6 +578,9 @@ func remove_building(grid_pos: Vector2i) -> bool:
 	if was_wall:
 		for neighbor_pos in wall_neighbors_to_update:
 			_update_wall_appearance(neighbor_pos)
+		# Recalculate buildable area after wall removal
+		if WallManager:
+			WallManager.expand_buildable_area()
 	
 	building_removed.emit(building_id, grid_pos)
 	

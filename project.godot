@@ -20,6 +20,7 @@ config/icon="res://icon.svg"
 ResourceManager="*res://Scripts/ResourceManager.gd"
 BuildingManager="*res://Scripts/BuildingManager.gd"
 SaveManager="*res://Scripts/SaveManager.gd"
+WallManager="*res://Scripts/WallManager.gd"
 
 [display]
 
