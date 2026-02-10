@@ -120,66 +120,61 @@ func _recalculate_buildable_area():
 	"""Recalculate the entire buildable area using flood fill from inside the walls"""
 	buildable_area.clear()
 	
-	# Find a starting point inside the walls
-	var start_pos = _find_interior_start_point()
-	if start_pos == Vector2i(-99999, -99999):
-		return
+	# Find ALL enclosed areas by checking all empty spaces adjacent to walls
+	var all_interior_positions = _find_all_enclosed_areas()
 	
-	# Flood fill from the interior
-	var filled_area = _flood_fill_interior(start_pos)
-	
-	for pos in filled_area:
+	for pos in all_interior_positions:
 		buildable_area[pos] = true
 	
+	print("Buildable area recalculated: ", buildable_area.size(), " tiles")
 	buildable_area_changed.emit(buildable_area.keys())
 
-func _find_interior_start_point() -> Vector2i:
-	"""Find a starting point that's definitely inside the walls"""
-	# Start from center and find first non-wall position
-	var center = Vector2i(0, 0)
+func _find_all_enclosed_areas() -> Array:
+	"""Find all positions that are enclosed by walls (can't reach the 'outside')"""
+	# Strategy: Do a flood fill from a point definitely OUTSIDE
+	# Anything that flood fill CAN'T reach (and isn't a wall) is interior
 	
-	# If center is a wall, search outward
-	if BuildingManager.wall_positions.has(center):
-		# Search in expanding rings
-		for radius in range(1, INITIAL_FORTRESS_SIZE):
-			for x in range(-radius, radius + 1):
-				for z in range(-radius, radius + 1):
-					var check_pos = center + Vector2i(x, z)
-					if not BuildingManager.wall_positions.has(check_pos):
-						# Verify this is inside by checking if we're surrounded by walls
-						if _is_inside_walls(check_pos):
-							return check_pos
-		return Vector2i(-99999, -99999)
+	var outside_start = _find_outside_point()
+	var outside_positions = _flood_fill_outside(outside_start)
 	
-	return center
+	# Now find all positions that are NOT outside and NOT walls
+	# We need to determine the bounds of our search area
+	var min_bounds = Vector2i(-100, -100)
+	var max_bounds = Vector2i(100, 100)
+	
+	# Expand bounds based on wall positions
+	for wall_pos in BuildingManager.wall_positions.keys():
+		min_bounds.x = min(min_bounds.x, wall_pos.x - 10)
+		min_bounds.y = min(min_bounds.y, wall_pos.y - 10)
+		max_bounds.x = max(max_bounds.x, wall_pos.x + 10)
+		max_bounds.y = max(max_bounds.y, wall_pos.y + 10)
+	
+	var interior = []
+	for x in range(min_bounds.x, max_bounds.x + 1):
+		for y in range(min_bounds.y, max_bounds.y + 1):
+			var pos = Vector2i(x, y)
+			# If not outside and not a wall, it's interior
+			if not outside_positions.has(pos) and not BuildingManager.wall_positions.has(pos):
+				interior.append(pos)
+	
+	return interior
 
-func _is_inside_walls(pos: Vector2i) -> bool:
-	"""Quick check if a position is inside walls (ray cast in 4 directions)"""
-	# A point is inside if it hits walls in all 4 cardinal directions
-	var directions = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
-	
-	for dir in directions:
-		var found_wall = false
-		var check_pos = pos
-		# Search up to 100 cells in each direction
-		for _i in range(100):
-			check_pos = check_pos + dir
-			if BuildingManager.wall_positions.has(check_pos):
-				found_wall = true
-				break
-		if not found_wall:
-			return false
-	
-	return true
-
-func _flood_fill_interior(start_pos: Vector2i) -> Array:
-	"""Flood fill from start position, stopping at walls. Returns all interior positions."""
-	var filled = []
-	var visited = {}
+func _flood_fill_outside(start_pos: Vector2i) -> Dictionary:
+	"""Flood fill from outside, stopping at walls. Returns all positions reachable from outside."""
+	var outside = {}
 	var queue = [start_pos]
 	
-	# Limit to prevent infinite loops
-	var max_tiles = 10000
+	# Determine bounds for the fill
+	var min_bounds = Vector2i(-100, -100)
+	var max_bounds = Vector2i(100, 100)
+	
+	for wall_pos in BuildingManager.wall_positions.keys():
+		min_bounds.x = min(min_bounds.x, wall_pos.x - 10)
+		min_bounds.y = min(min_bounds.y, wall_pos.y - 10)
+		max_bounds.x = max(max_bounds.x, wall_pos.x + 10)
+		max_bounds.y = max(max_bounds.y, wall_pos.y + 10)
+	
+	var max_tiles = 50000
 	var tiles_processed = 0
 	
 	while queue.size() > 0 and tiles_processed < max_tiles:
@@ -187,18 +182,23 @@ func _flood_fill_interior(start_pos: Vector2i) -> Array:
 		tiles_processed += 1
 		
 		# Skip if already visited
-		if visited.has(current):
+		if outside.has(current):
 			continue
-		visited[current] = true
+		
+		# Skip if out of bounds
+		if current.x < min_bounds.x - 5 or current.x > max_bounds.x + 5:
+			continue
+		if current.y < min_bounds.y - 5 or current.y > max_bounds.y + 5:
+			continue
 		
 		# Skip if this is a wall
 		if BuildingManager.wall_positions.has(current):
 			continue
 		
-		# This is a valid interior position
-		filled.append(current)
+		# Mark as outside
+		outside[current] = true
 		
-		# Add neighbors to queue
+		# Add neighbors
 		var neighbors = [
 			current + Vector2i(1, 0),
 			current + Vector2i(-1, 0),
@@ -207,10 +207,10 @@ func _flood_fill_interior(start_pos: Vector2i) -> Array:
 		]
 		
 		for neighbor in neighbors:
-			if not visited.has(neighbor):
+			if not outside.has(neighbor):
 				queue.append(neighbor)
 	
-	return filled
+	return outside
 
 func expand_buildable_area():
 	"""Called when new walls might have enclosed additional area"""
@@ -281,39 +281,15 @@ func _is_touching_wall(grid_pos: Vector2i) -> bool:
 func can_destroy_wall(grid_pos: Vector2i) -> bool:
 	"""
 	Check if a wall can be destroyed:
-	1. Initial fortress walls can NEVER be destroyed
-	2. Walls inside buildable area CAN be destroyed unless it creates a breach
-	3. Walls on the perimeter (edge of buildable area) cannot be destroyed
+	Any wall CAN be destroyed IF removing it doesn't create a breach
 	"""
-	# Initial walls are indestructible
-	if initial_walls.has(grid_pos):
-		return false
-	
-	# Check if this wall is a perimeter wall (has exterior on one side)
-	if _is_perimeter_wall(grid_pos):
-		return false
-	
-	# Check if removing this wall would create a breach
+	# Check if removing this wall would create a breach (outside can reach inside)
 	if _would_create_breach(grid_pos):
+		print("Cannot destroy: would create breach")
 		return false
 	
+	print("Wall can be destroyed at ", grid_pos)
 	return true
-
-func _is_perimeter_wall(grid_pos: Vector2i) -> bool:
-	"""Check if a wall is on the perimeter (one side is outside buildable area)"""
-	var neighbors = [
-		grid_pos + Vector2i(1, 0),
-		grid_pos + Vector2i(-1, 0),
-		grid_pos + Vector2i(0, 1),
-		grid_pos + Vector2i(0, -1)
-	]
-	
-	for neighbor in neighbors:
-		# If any neighbor is outside buildable area and not a wall, this is perimeter
-		if not buildable_area.has(neighbor) and not BuildingManager.wall_positions.has(neighbor):
-			return true
-	
-	return false
 
 func _would_create_breach(grid_pos: Vector2i) -> bool:
 	"""
