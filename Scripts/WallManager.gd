@@ -212,6 +212,12 @@ func _flood_fill_outside(start_pos: Vector2i) -> Dictionary:
 	
 	return outside
 
+func _find_outside_point() -> Vector2i:
+	"""Find a point that's definitely outside all walls"""
+	# Go far enough from center to be outside any possible wall configuration
+	var far_distance = INITIAL_FORTRESS_SIZE + 50
+	return Vector2i(far_distance, far_distance)
+
 func expand_buildable_area():
 	"""Called when new walls might have enclosed additional area"""
 	_recalculate_buildable_area()
@@ -294,35 +300,73 @@ func can_destroy_wall(grid_pos: Vector2i) -> bool:
 func _would_create_breach(grid_pos: Vector2i) -> bool:
 	"""
 	Check if removing a wall would create a breach (hole in the perimeter).
-	This does a flood fill from outside to see if it can reach inside.
+	A breach exists if, after removing the wall, there's a path from any 
+	neighbor outside the buildable area to any neighbor inside the buildable area.
 	"""
+	# Get neighbors of the wall we're removing
+	var neighbors = [
+		grid_pos + Vector2i(1, 0),
+		grid_pos + Vector2i(-1, 0),
+		grid_pos + Vector2i(0, 1),
+		grid_pos + Vector2i(0, -1)
+	]
+	
+	# Find neighbors that are inside (buildable area) and outside (not buildable, not wall)
+	var inside_neighbors = []
+	var outside_neighbors = []
+	
+	for neighbor in neighbors:
+		if BuildingManager.wall_positions.has(neighbor):
+			continue  # Skip other walls
+		if buildable_area.has(neighbor):
+			inside_neighbors.append(neighbor)
+		else:
+			outside_neighbors.append(neighbor)
+	
+	# If there are both inside and outside neighbors, removing this wall creates a direct breach
+	if inside_neighbors.size() > 0 and outside_neighbors.size() > 0:
+		print("Direct breach: wall has neighbors both inside and outside")
+		return true
+	
+	# If all non-wall neighbors are inside, it's an interior wall - safe to remove
+	if outside_neighbors.size() == 0:
+		print("Interior wall: safe to remove")
+		return false
+	
+	# If all non-wall neighbors are outside, check if this would disconnect the wall perimeter
+	# and allow outside to flow around to inside
 	# Temporarily remove the wall for testing
 	var temp_wall = BuildingManager.wall_positions.get(grid_pos)
 	BuildingManager.wall_positions.erase(grid_pos)
 	
-	# Find a point definitely outside the walls
-	var outside_start = _find_outside_point()
-	
-	# Do flood fill and check if it can reach the buildable area
-	var can_reach_inside = _flood_fill_reaches_inside(outside_start, grid_pos)
+	# Check if outside can now reach buildable area via flood fill
+	var can_reach = _can_outside_reach_inside_through_gap(grid_pos)
 	
 	# Restore the wall
 	if temp_wall:
 		BuildingManager.wall_positions[grid_pos] = temp_wall
 	
-	return can_reach_inside
+	return can_reach
 
-func _find_outside_point() -> Vector2i:
-	"""Find a point that's definitely outside all walls"""
-	# Go far enough from center to be outside any possible wall configuration
-	var far_distance = INITIAL_FORTRESS_SIZE + 50
-	return Vector2i(far_distance, far_distance)
-
-func _flood_fill_reaches_inside(start_pos: Vector2i, removed_wall_pos: Vector2i) -> bool:
-	"""Flood fill from outside to check if we can reach inside buildable area through the gap"""
+func _can_outside_reach_inside_through_gap(gap_pos: Vector2i) -> bool:
+	"""Check if removing this wall allows outside to reach inside through the gap"""
+	# Start flood fill from the gap position itself
 	var visited = {}
-	var queue = [start_pos]
-	var max_tiles = 15000
+	var queue = [gap_pos]
+	
+	# Determine bounds
+	var min_bounds = Vector2i(-100, -100)
+	var max_bounds = Vector2i(100, 100)
+	
+	for wall_pos in BuildingManager.wall_positions.keys():
+		min_bounds.x = min(min_bounds.x, wall_pos.x - 5)
+		min_bounds.y = min(min_bounds.y, wall_pos.y - 5)
+		max_bounds.x = max(max_bounds.x, wall_pos.x + 5)
+		max_bounds.y = max(max_bounds.y, wall_pos.y + 5)
+	
+	var found_inside = false
+	var found_outside = false
+	var max_tiles = 20000
 	var tiles_processed = 0
 	
 	while queue.size() > 0 and tiles_processed < max_tiles:
@@ -333,14 +377,28 @@ func _flood_fill_reaches_inside(start_pos: Vector2i, removed_wall_pos: Vector2i)
 			continue
 		visited[current] = true
 		
-		# If we can reach a position in the buildable area, there's a breach
-		# But only if it's not the removed wall position itself
-		if buildable_area.has(current) and current != removed_wall_pos:
-			return true
+		# Check bounds
+		if current.x < min_bounds.x or current.x > max_bounds.x:
+			found_outside = true
+			continue
+		if current.y < min_bounds.y or current.y > max_bounds.y:
+			found_outside = true
+			continue
 		
-		# Stop at walls (except the removed one)
+		# Stop at walls
 		if BuildingManager.wall_positions.has(current):
 			continue
+		
+		# Check if this position is in buildable area
+		if buildable_area.has(current):
+			found_inside = true
+		else:
+			found_outside = true
+		
+		# If we've found both, there's a breach
+		if found_inside and found_outside:
+			print("Breach detected: gap connects inside to outside")
+			return true
 		
 		# Add neighbors
 		var neighbors = [
@@ -354,7 +412,7 @@ func _flood_fill_reaches_inside(start_pos: Vector2i, removed_wall_pos: Vector2i)
 			if not visited.has(neighbor):
 				queue.append(neighbor)
 	
-	return false
+	return found_inside and found_outside
 
 # ============================================
 # WALL ENCLOSURE DETECTION
