@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3 uid="uid://l0rausijnc8l"]
+[gd_scene load_steps=8 format=3 uid="uid://l0rausijnc8l"]
 
 [ext_resource type="Script" uid="uid://bgwx6bid70p0d" path="res://Scripts/main_world.gd" id="1_7u2t8"]
 [ext_resource type="Script" uid="uid://cu4c7m7pkwy4q" path="res://Scripts/camera_3d.gd" id="1_fqhjb"]
@@ -25,11 +25,6 @@ shader_parameter/texture_scale = 10.0
 [sub_resource type="PlaneMesh" id="PlaneMesh_7u2t8"]
 material = SubResource("ShaderMaterial_grass")
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_akxle"]
-
-[sub_resource type="PlaneMesh" id="PlaneMesh_e7o1y"]
-material = SubResource("ShaderMaterial_akxle")
-
 [sub_resource type="BoxMesh" id="BoxMesh_fqhjb"]
 
 [node name="root" type="Node3D"]
@@ -48,11 +43,6 @@ script = ExtResource("1_fqhjb")
 [node name="Grass ground" type="MeshInstance3D" parent="."]
 transform = Transform3D(148.42139, 0, 0, 0, 0.8577416, 0, 0, 0, 169.6925, 0, 0, 0)
 mesh = SubResource("PlaneMesh_7u2t8")
-
-[node name="Gravel ground" type="MeshInstance3D" parent="."]
-transform = Transform3D(119.72551, 0, 0, 0, 1, 0, 0, 0, 133.08607, 0, 0.1, 0)
-visible = false
-mesh = SubResource("PlaneMesh_e7o1y")
 
 [node name="GridMap" type="GridMap" parent="."]
 collision_layer = 8

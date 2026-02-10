@@ -3,10 +3,14 @@ extends Node3D
 # Main World Controller
 # Sets up BuildingManager references and handles global game logic
 
+const BuildableGroundManagerScript = preload("res://Scripts/BuildableGroundManager.gd")
+
 @onready var grid_map: GridMap = $GridMap
 @onready var buildings_container: Node3D = $Budynki
 @onready var camera: Camera3D = $Camera3D
 @onready var game_ui: Node2D = $GameUIController
+
+var buildable_ground_manager: Node3D = null
 
 func _ready():
 	# Set up BuildingManager references
@@ -42,8 +46,18 @@ func _ready():
 	if not WallManager.has_initial_fortress():
 		WallManager.spawn_initial_walls()
 	
+	# Create buildable ground manager (gravel overlay)
+	_setup_buildable_ground()
+	
 	# Connect signals for any buildings loaded from save
 	_connect_loaded_buildings()
+
+func _setup_buildable_ground():
+	"""Create the gravel ground overlay for the buildable area"""
+	buildable_ground_manager = Node3D.new()
+	buildable_ground_manager.set_script(BuildableGroundManagerScript)
+	buildable_ground_manager.name = "BuildableGroundManager"
+	add_child(buildable_ground_manager)
 
 func _connect_loaded_buildings():
 	"""Connect selection signals for buildings loaded from save file"""

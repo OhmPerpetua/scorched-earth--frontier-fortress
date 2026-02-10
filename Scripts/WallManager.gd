@@ -131,24 +131,33 @@ func _recalculate_buildable_area():
 
 func _find_all_enclosed_areas() -> Array:
 	"""Find all positions that are enclosed by walls (can't reach the 'outside')"""
+	# If no walls exist, there's no enclosed area
+	if BuildingManager.wall_positions.size() == 0:
+		return []
+	
 	# Strategy: Do a flood fill from a point definitely OUTSIDE
 	# Anything that flood fill CAN'T reach (and isn't a wall) is interior
 	
-	var outside_start = _find_outside_point()
-	var outside_positions = _flood_fill_outside(outside_start)
+	# First, find the bounds of the wall structure (tight bounds)
+	var min_bounds = Vector2i(999999, 999999)
+	var max_bounds = Vector2i(-999999, -999999)
 	
-	# Now find all positions that are NOT outside and NOT walls
-	# We need to determine the bounds of our search area
-	var min_bounds = Vector2i(-100, -100)
-	var max_bounds = Vector2i(100, 100)
-	
-	# Expand bounds based on wall positions
 	for wall_pos in BuildingManager.wall_positions.keys():
-		min_bounds.x = min(min_bounds.x, wall_pos.x - 10)
-		min_bounds.y = min(min_bounds.y, wall_pos.y - 10)
-		max_bounds.x = max(max_bounds.x, wall_pos.x + 10)
-		max_bounds.y = max(max_bounds.y, wall_pos.y + 10)
+		min_bounds.x = min(min_bounds.x, wall_pos.x)
+		min_bounds.y = min(min_bounds.y, wall_pos.y)
+		max_bounds.x = max(max_bounds.x, wall_pos.x)
+		max_bounds.y = max(max_bounds.y, wall_pos.y)
 	
+	# Add small padding around walls for flood fill
+	min_bounds.x -= 2
+	min_bounds.y -= 2
+	max_bounds.x += 2
+	max_bounds.y += 2
+	
+	var outside_start = Vector2i(min_bounds.x, min_bounds.y)
+	var outside_positions = _flood_fill_outside_bounded(outside_start, min_bounds, max_bounds)
+	
+	# Now find all positions within wall bounds that are NOT outside and NOT walls
 	var interior = []
 	for x in range(min_bounds.x, max_bounds.x + 1):
 		for y in range(min_bounds.y, max_bounds.y + 1):
@@ -159,22 +168,12 @@ func _find_all_enclosed_areas() -> Array:
 	
 	return interior
 
-func _flood_fill_outside(start_pos: Vector2i) -> Dictionary:
-	"""Flood fill from outside, stopping at walls. Returns all positions reachable from outside."""
+func _flood_fill_outside_bounded(start_pos: Vector2i, min_bounds: Vector2i, max_bounds: Vector2i) -> Dictionary:
+	"""Flood fill from outside, stopping at walls and bounds. Returns all positions reachable from outside."""
 	var outside = {}
 	var queue = [start_pos]
 	
-	# Determine bounds for the fill
-	var min_bounds = Vector2i(-100, -100)
-	var max_bounds = Vector2i(100, 100)
-	
-	for wall_pos in BuildingManager.wall_positions.keys():
-		min_bounds.x = min(min_bounds.x, wall_pos.x - 10)
-		min_bounds.y = min(min_bounds.y, wall_pos.y - 10)
-		max_bounds.x = max(max_bounds.x, wall_pos.x + 10)
-		max_bounds.y = max(max_bounds.y, wall_pos.y + 10)
-	
-	var max_tiles = 50000
+	var max_tiles = 100000
 	var tiles_processed = 0
 	
 	while queue.size() > 0 and tiles_processed < max_tiles:
@@ -185,10 +184,10 @@ func _flood_fill_outside(start_pos: Vector2i) -> Dictionary:
 		if outside.has(current):
 			continue
 		
-		# Skip if out of bounds
-		if current.x < min_bounds.x - 5 or current.x > max_bounds.x + 5:
+		# Skip if out of bounds - but mark edge positions as outside
+		if current.x < min_bounds.x or current.x > max_bounds.x:
 			continue
-		if current.y < min_bounds.y - 5 or current.y > max_bounds.y + 5:
+		if current.y < min_bounds.y or current.y > max_bounds.y:
 			continue
 		
 		# Skip if this is a wall
