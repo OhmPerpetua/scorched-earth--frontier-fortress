@@ -220,9 +220,22 @@ func _on_animation_finished(anim_name: String):
 # ============================================
 
 func _on_input_event(_camera: Node, event: InputEvent, _position: Vector3, _normal: Vector3, _shape_idx: int):
+	var should_select = false
+	
 	if event is InputEventMouseButton:
 		if event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-			select()
+			should_select = true
+	elif event is InputEventScreenTouch:
+		if event.pressed:
+			should_select = true
+	
+	if should_select:
+		# Check if mouse/touch is over UI - don't process click if it is
+		var ui_controllers = get_tree().get_nodes_in_group("ui_controller")
+		for ui in ui_controllers:
+			if ui.has_method("is_mouse_over_ui") and ui.is_mouse_over_ui():
+				return
+		select()
 
 func _on_mouse_entered():
 	# Highlight effect

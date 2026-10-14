@@ -589,6 +589,8 @@ func remove_building(grid_pos: Vector2i) -> bool:
 func get_all_buildings() -> Array:
 	var unique_buildings = []
 	for building in placed_buildings.values():
+		if not is_instance_valid(building):
+			continue
 		if building not in unique_buildings:
 			unique_buildings.append(building)
 	return unique_buildings
@@ -903,7 +905,8 @@ func get_save_data() -> Array:
 func load_save_data(data: Array):
 	# Clear existing buildings
 	for building in get_all_buildings():
-		building.queue_free()
+		if is_instance_valid(building):
+			building.queue_free()
 	placed_buildings.clear()
 	wall_positions.clear()
 	

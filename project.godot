@@ -30,4 +30,5 @@ window/size/viewport_height=720
 [rendering]
 
 renderer/rendering_method="mobile"
+textures/vram_compression/import_etc2_astc=true
 textures/size/viewport_width=1152

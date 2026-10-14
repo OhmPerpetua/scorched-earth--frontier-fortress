@@ -395,6 +395,11 @@ func _create_main_ui():
 	button_bar.name = "ButtonBar"
 	button_bar.position = Vector2(screen_size.x / 2, screen_size.y - 50)
 	main_ui.add_child(button_bar)
+	
+	# Set size meta for the button bar area (covers all buttons)
+	var button_bar_size = Vector2(400, 100)  # Wide enough for 3 buttons with spacing
+	button_bar.set_meta("size", button_bar_size)
+	
 	panels["button_bar"] = {
 		"node": button_bar,
 		"shown_pos": Vector2(screen_size.x / 2, screen_size.y - 50),
@@ -598,17 +603,18 @@ func _create_menus():
 		"direction": SlideDirection.TOP
 	}
 	
-	# --- Diplomacy Menu (slides from bottom) ---
-	var diplomacy_menu = _create_panel("DiplomacyMenu", diplomacy_menu_size, "deployment_menu")
-	diplomacy_menu.position = Vector2(screen_size.x / 2, screen_size.y + diplomacy_menu_size.y)
-	add_child(diplomacy_menu)
-	panels["diplomacy_menu"] = {
-		"node": diplomacy_menu,
+	# --- Deployment Menu (slides from bottom) ---
+	var deployment_menu = _create_panel("DeploymentMenu", diplomacy_menu_size, "deployment_menu")
+	deployment_menu.position = Vector2(screen_size.x / 2, screen_size.y + diplomacy_menu_size.y)
+	add_child(deployment_menu)
+	panels["deployment_menu"] = {
+		"node": deployment_menu,
 		"shown_pos": Vector2(screen_size.x / 2, screen_size.y / 2),
 		"hidden_pos": Vector2(screen_size.x / 2, screen_size.y + diplomacy_menu_size.y),
 		"direction": SlideDirection.BOTTOM
 	}
-	
+	_populate_deployment_menu(deployment_menu)
+
 	# --- Building Selection Panel (slides from left when a placed building is clicked) ---
 	var building_selection = _create_panel("BuildingSelection", building_selection_size, "build_info")
 	building_selection.position = Vector2(-building_selection_size.x, screen_size.y / 2)
@@ -632,6 +638,36 @@ func _create_menus():
 		"direction": SlideDirection.TOP
 	}
 	_populate_confirm_dialog(confirm_dialog)
+
+func _populate_deployment_menu(menu: Node2D):
+	var panel_size = diplomacy_menu_size
+
+	var title = Label.new()
+	title.name = "DeploymentTitle"
+	title.text = "Choose a Minigame"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 20)
+	title.size = Vector2(panel_size.x - 80, 35)
+	title.position = Vector2(-title.size.x / 2, -panel_size.y / 2 + 25)
+	menu.add_child(title)
+
+	var close_btn = _create_button("X", Vector2(35, 35), "close")
+	close_btn.position = Vector2(panel_size.x / 2 - 25, -panel_size.y / 2 + 25)
+	menu.add_child(close_btn)
+	_setup_button_click(close_btn, func(): _hide_panel("deployment_menu"))
+
+	var minigame_names = ["Minigame 1", "Minigame 2", "Minigame 3", "Minigame 4", "Minigame 5"]
+	var button_size = Vector2(panel_size.x - 80, 42)
+	var start_y = -panel_size.y / 2 + 85
+	var spacing = 48
+
+	for i in range(minigame_names.size()):
+		var minigame_btn = _create_button(minigame_names[i], button_size, "deployment")
+		minigame_btn.position = Vector2(0, start_y + i * spacing)
+		menu.add_child(minigame_btn)
+		buttons["deployment_minigame_" + str(i + 1)] = minigame_btn
+		if i == 0:
+			_setup_button_click(minigame_btn, _open_minigame)
 
 func _populate_building_selection(panel: Node2D):
 	"""Populate the building selection panel with info and action buttons"""
@@ -898,12 +934,12 @@ func _setup_button_click(btn: Node2D, callback: Callable):
 	area.input_event.connect(func(_viewport, event, _idx):
 		if event is InputEventMouseButton:
 			if event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-				callback.call()
 				get_viewport().set_input_as_handled()  # Only consume clicks, not drags
+				callback.call()
 		elif event is InputEventScreenTouch:
 			if event.pressed:
-				callback.call()
 				get_viewport().set_input_as_handled()
+				callback.call()
 	)
 
 func _on_button_hover(btn: Node2D, is_hovering: bool):
@@ -943,12 +979,12 @@ func _setup_panel_click(panel: Node2D, callback: Callable):
 	area.input_event.connect(func(_viewport, event, _idx):
 		if event is InputEventMouseButton:
 			if event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-				callback.call()
 				get_viewport().set_input_as_handled()
+				callback.call()
 		elif event is InputEventScreenTouch:
 			if event.pressed:
-				callback.call()
 				get_viewport().set_input_as_handled()
+				callback.call()
 	)
 
 func _populate_inventory(inventory_panel: Node2D):
@@ -1252,6 +1288,9 @@ func reset_scroll(panel_name: String):
 func _show_main_ui(animated: bool = true):
 	current_state = UIState.MAIN
 	selected_placed_building = null
+	_hide_panel("deployment_menu")
+	_hide_panel("research_menu")
+	_hide_panel("settings_menu")
 	
 	if animated:
 		_show_panel("resource_bar")
@@ -1550,6 +1589,13 @@ func _on_main_button_pressed(button_name: String):
 		"settings":
 			_toggle_panel("settings_menu")
 
+func _open_minigame():
+	var minigame_scene_path = "res://Scenes/Minigame1.tscn"
+	if ResourceLoader.exists(minigame_scene_path):
+		get_tree().change_scene_to_file(minigame_scene_path)
+	else:
+		push_error("Minigame scene not found: " + minigame_scene_path)
+
 func _on_building_button_pressed(building_name: String):
 	selected_building = building_name
 	building_selected.emit(building_name)
@@ -1695,3 +1741,60 @@ func get_selected_building() -> String:
 
 func get_building_cost(building_name: String) -> Dictionary:
 	return BuildingManager.get_building_cost(building_name)
+
+func is_mouse_over_ui() -> bool:
+	"""Check if the mouse/touch position is over any visible UI panel or button.
+	Used to prevent clicks from passing through UI to 3D world."""
+	var mouse_pos = get_viewport().get_mouse_position()
+	
+	# Check all panels
+	for panel_name in panels.keys():
+		var data = panels[panel_name]
+		var node = data["node"]
+		if not is_instance_valid(node):
+			continue
+		
+		# Check if panel is visible (at or near shown position)
+		var is_shown = node.position.distance_to(data["shown_pos"]) < 50
+		if not is_shown:
+			continue
+		
+		# Get panel size from meta or fallback
+		var size = node.get_meta("size", Vector2(100, 100))
+		
+		# Calculate panel rect (centered on node position)
+		var rect = Rect2(node.position - size / 2, size)
+		
+		if rect.has_point(mouse_pos):
+			return true
+	
+	# Check all buttons (including those nested in button_bar)
+	for btn_name in buttons.keys():
+		var btn = buttons[btn_name]
+		if not is_instance_valid(btn):
+			continue
+		if not btn.visible:
+			continue
+		
+		# Calculate global position by walking up the parent chain
+		var global_pos = btn.position
+		var parent = btn.get_parent()
+		while parent and parent is Node2D:
+			global_pos += parent.position
+			parent = parent.get_parent()
+		
+		var size = btn.get_meta("size", Vector2(100, 50))
+		var rect = Rect2(global_pos - size / 2, size)
+		
+		if rect.has_point(mouse_pos):
+			return true
+	
+	# Check tooltip
+	if tooltip_visible and tooltip_node and tooltip_node.visible:
+		var bg = tooltip_node.get_node_or_null("Background")
+		if bg:
+			var rect = Rect2(tooltip_node.position, bg.size)
+			if rect.has_point(mouse_pos):
+				return true
+	
+	return false
