@@ -1,6 +1,40 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=11 format=3 uid="uid://bpugc51ou7yo"]
 
-[ext_resource type="Script" path="res://Scripts/minigame_1.gd" id="1_minigame"]
+[ext_resource type="Script" uid="uid://ccsdbli0bpeab" path="res://Scripts/minigame_1.gd" id="1_minigame"]
+[ext_resource type="Script" uid="uid://ccc1q6bs35fu8" path="res://Scripts/turret_3d.gd" id="2_turret"]
+[ext_resource type="Script" uid="uid://b44rtjwkj31dm" path="res://Scripts/scenery.gd" id="3_scenery"]
+
+[sub_resource type="Environment" id="Env"]
+background_mode = 1
+ambient_light_source = 2
+ambient_light_color = Color(0.7, 0.8, 0.9, 1)
+
+[sub_resource type="StandardMaterial3D" id="Mat_body"]
+albedo_color = Color(0.22, 0.26, 0.35, 1)
+metallic = 0.4
+roughness = 0.55
+
+[sub_resource type="BoxMesh" id="Mesh_body"]
+material = SubResource("Mat_body")
+size = Vector3(1.2, 0.8, 1.2)
+
+[sub_resource type="StandardMaterial3D" id="Mat_barrel"]
+albedo_color = Color(0.55, 0.58, 0.68, 1)
+metallic = 0.85
+roughness = 0.3
+
+[sub_resource type="BoxMesh" id="Mesh_barrel"]
+material = SubResource("Mat_barrel")
+size = Vector3(0.25, 0.25, 2.5)
+
+[sub_resource type="StandardMaterial3D" id="Mat_muzzle"]
+albedo_color = Color(0.95, 0.72, 0.32, 1)
+metallic = 0.6
+roughness = 0.4
+
+[sub_resource type="BoxMesh" id="Mesh_muzzle"]
+material = SubResource("Mat_muzzle")
+size = Vector3(0.35, 0.35, 0.2)
 
 [node name="Minigame1" type="Node2D"]
 script = ExtResource("1_minigame")
@@ -8,10 +42,136 @@ script = ExtResource("1_minigame")
 [node name="Background" type="ColorRect" parent="."]
 offset_right = 1280.0
 offset_bottom = 720.0
+mouse_filter = 2
 color = Color(0.08, 0.1, 0.16, 1)
+
+[node name="Game" type="Node2D" parent="."]
+visible = false
+
+[node name="Scenery" type="Node2D" parent="Game"]
+script = ExtResource("3_scenery")
+
+[node name="TargetsContainer" type="Node2D" parent="Game"]
+
+[node name="TurretDisplay" type="SubViewportContainer" parent="Game"]
+offset_right = 1280.0
+offset_bottom = 720.0
+mouse_filter = 2
+stretch = true
+
+[node name="TurretViewport" type="SubViewport" parent="Game/TurretDisplay"]
+transparent_bg = true
+handle_input_locally = false
+size = Vector2i(1280, 720)
+render_target_update_mode = 0
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="Game/TurretDisplay/TurretViewport"]
+environment = SubResource("Env")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="Game/TurretDisplay/TurretViewport"]
+transform = Transform3D(1, 0, 0, 0, 0.707, 0.707, 0, -0.707, 0.707, 0, 5, 0)
+shadow_enabled = true
+
+[node name="TurretCamera" type="Camera3D" parent="Game/TurretDisplay/TurretViewport"]
+transform = Transform3D(1, 0, 0, 0, 0.866025, 0.5, 0, -0.5, 0.866025, 0, 1.5, 2)
+current = true
+
+[node name="Turret3D" type="Node3D" parent="Game/TurretDisplay/TurretViewport"]
+transform = Transform3D(1, 0, 0, 0, 0.97782344, -0.20943084, 0, 0.20943084, 0.97782344, 0, -3.0218663, 0)
+script = ExtResource("2_turret")
+camera_path = NodePath("../TurretCamera")
+barrel_pivot_path = NodePath("BarrelPivot")
+barrel_mesh_path = NodePath("BarrelPivot/BarrelMesh")
+
+[node name="BodyMesh" type="MeshInstance3D" parent="Game/TurretDisplay/TurretViewport/Turret3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
+mesh = SubResource("Mesh_body")
+
+[node name="BarrelPivot" type="Node3D" parent="Game/TurretDisplay/TurretViewport/Turret3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, -0.5)
+
+[node name="BarrelMesh" type="MeshInstance3D" parent="Game/TurretDisplay/TurretViewport/Turret3D/BarrelPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1.25)
+mesh = SubResource("Mesh_barrel")
+
+[node name="MuzzleMesh" type="MeshInstance3D" parent="Game/TurretDisplay/TurretViewport/Turret3D/BarrelPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2.5)
+mesh = SubResource("Mesh_muzzle")
+
+[node name="Crosshair" type="Node2D" parent="Game"]
+position = Vector2(640, 360)
+
+[node name="Top" type="ColorRect" parent="Game/Crosshair"]
+offset_left = -1.0
+offset_top = -9.0
+offset_right = 1.0
+offset_bottom = -5.0
+mouse_filter = 2
+color = Color(1, 1, 1, 0.85)
+
+[node name="Bottom" type="ColorRect" parent="Game/Crosshair"]
+offset_left = -1.0
+offset_top = 5.0
+offset_right = 1.0
+offset_bottom = 9.0
+mouse_filter = 2
+color = Color(1, 1, 1, 0.85)
+
+[node name="Left" type="ColorRect" parent="Game/Crosshair"]
+offset_left = -9.0
+offset_top = -1.0
+offset_right = -5.0
+offset_bottom = 1.0
+mouse_filter = 2
+color = Color(1, 1, 1, 0.85)
+
+[node name="Right" type="ColorRect" parent="Game/Crosshair"]
+offset_left = 5.0
+offset_top = -1.0
+offset_right = 9.0
+offset_bottom = 1.0
+mouse_filter = 2
+color = Color(1, 1, 1, 0.85)
+
+[node name="HUD" type="Control" parent="Game"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 
-[node name="Title" type="Label" parent="."]
+[node name="ScoreLabel" type="Label" parent="Game/HUD"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 20.0
+offset_right = 324.0
+offset_bottom = 60.0
+theme_override_font_sizes/font_size = 28
+text = "Score: 0"
+
+[node name="EscapedLabel" type="Label" parent="Game/HUD"]
+layout_mode = 0
+offset_left = 956.0
+offset_top = 20.0
+offset_right = 1256.0
+offset_bottom = 60.0
+theme_override_font_sizes/font_size = 28
+text = "Escaped: 0 / 5"
+horizontal_alignment = 2
+
+[node name="Menu" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 1
+
+[node name="Title" type="Label" parent="Menu"]
+layout_mode = 0
 offset_left = 440.0
 offset_top = 125.0
 offset_right = 840.0
@@ -20,23 +180,79 @@ theme_override_font_sizes/font_size = 32
 text = "Minigame 1"
 horizontal_alignment = 1
 
-[node name="Subtitle" type="Label" parent="."]
+[node name="Subtitle" type="Label" parent="Menu"]
+layout_mode = 0
 offset_left = 440.0
 offset_top = 190.0
 offset_right = 840.0
 offset_bottom = 225.0
 theme_override_font_sizes/font_size = 18
-text = "Placeholder minigame"
+text = "Shooting Gallery"
 horizontal_alignment = 1
 
-[node name="WinButton" type="Button" parent="."]
+[node name="PlayButton" type="Button" parent="Menu"]
+layout_mode = 0
 offset_left = 530.0
 offset_top = 300.0
 offset_right = 750.0
 offset_bottom = 360.0
-text = "Win"
+text = "Play"
 
-[node name="ExitButton" type="Button" parent="."]
+[node name="ExitButton" type="Button" parent="Menu"]
+layout_mode = 0
+offset_left = 530.0
+offset_top = 390.0
+offset_right = 750.0
+offset_bottom = 450.0
+text = "Exit"
+
+[node name="GameOver" type="Control" parent="."]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 1
+
+[node name="Dim" type="ColorRect" parent="GameOver"]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0, 0, 0, 0.7)
+
+[node name="Title" type="Label" parent="GameOver"]
+layout_mode = 0
+offset_left = 440.0
+offset_top = 125.0
+offset_right = 840.0
+offset_bottom = 175.0
+theme_override_font_sizes/font_size = 32
+text = "Game Over"
+horizontal_alignment = 1
+
+[node name="FinalScoreLabel" type="Label" parent="GameOver"]
+layout_mode = 0
+offset_left = 440.0
+offset_top = 190.0
+offset_right = 840.0
+offset_bottom = 225.0
+theme_override_font_sizes/font_size = 22
+text = "Final Score: 0"
+horizontal_alignment = 1
+
+[node name="PlayAgainButton" type="Button" parent="GameOver"]
+layout_mode = 0
+offset_left = 530.0
+offset_top = 300.0
+offset_right = 750.0
+offset_bottom = 360.0
+text = "Play Again"
+
+[node name="ExitButton" type="Button" parent="GameOver"]
+layout_mode = 0
 offset_left = 530.0
 offset_top = 390.0
 offset_right = 750.0
