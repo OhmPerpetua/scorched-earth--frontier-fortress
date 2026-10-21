@@ -1,6 +1,21 @@
-[gd_scene load_steps=2 format=3 uid="uid://ppdac1qbq26f"]
+[gd_scene load_steps=4 format=3 uid="uid://ppdac1qbq26f"]
 
 [ext_resource type="Script" uid="uid://deumqfvbp7bjb" path="res://Scripts/game_ui_controller.gd" id="1_controller"]
+[ext_resource type="Shader" uid="uid://3stjewdewwa1" path="res://Shaders/crt.gdshader" id="2_xi04i"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_kvdot"]
+shader = ExtResource("2_xi04i")
+shader_parameter/curvature = 0.0
+shader_parameter/corner_rounding = 0.0
+shader_parameter/aberration = 0.0
+shader_parameter/scanline_intensity = 0.35
+shader_parameter/scanline_count = 400.0
+shader_parameter/vignette_strength = 0.406000019285
+shader_parameter/blur_radius = 0.210000009975
+shader_parameter/brightness = 1.6790000560025
+shader_parameter/noise_intensity = 0.0
+shader_parameter/flicker_intensity = 0.0
+shader_parameter/mask_color = Color(0, 0, 0, 1)
 
 [node name="GameUIController" type="Node2D"]
 script = ExtResource("1_controller")
@@ -9,3 +24,19 @@ inventory_shown_y = 330.0
 
 [node name="Camera2D" type="Camera2D" parent="."]
 anchor_mode = 0
+
+[node name="CanvasLayer" type="CanvasLayer" parent="."]
+layer = -1
+
+[node name="ColorRect" type="ColorRect" parent="CanvasLayer"]
+material = SubResource("ShaderMaterial_kvdot")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_filter = 2
+color = Color(1, 1, 1, 0.6039216)
+metadata/_edit_use_anchors_ = true

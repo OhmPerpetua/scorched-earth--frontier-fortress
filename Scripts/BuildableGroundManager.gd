@@ -1,168 +1,192 @@
 extends Node3D
 
-# BuildableGroundManager - Generates a ground mesh that precisely covers the buildable area
-# Creates quads only for tiles that are inside the walls, no grass visible inside
+# BuildableGroundManager
+# ----------------------
+# Generates a single ground mesh that precisely covers the buildable area
+# (buildable tiles + wall tiles adjacent to buildable tiles), with one quad
+# per covered tile. Uses shared vertices + an index buffer for efficiency.
+#
+# UVs are world-position-based, so shared vertices tile seamlessly.
 
 const GRAVEL_SHADER_PATH := "res://Shaders/Gravel ground.gdshader"
 
+@export var uv_scale: float = 0.02
+@export var ground_y_offset: float = 0.1
+
 var ground_mesh_instance: MeshInstance3D = null
-var shader_material: ShaderMaterial = null
+var shader_material: Material = null  # ShaderMaterial or StandardMaterial3D fallback
 var grid_cell_size: Vector3 = Vector3(10, 10, 10)
 
-# Height offset to render above grass but below buildings
-const GROUND_Y_OFFSET := 0.1
+var _regen_queued: bool = false
+
+# ============================================
+# LIFECYCLE
+# ============================================
 
 func _ready():
 	_setup_material()
-	
-	# Find existing gravel ground mesh in parent (we'll replace its mesh)
 	_find_ground_mesh()
-	
-	# Connect to WallManager signal
-	if WallManager:
+
+	if is_instance_valid(WallManager):
 		WallManager.buildable_area_changed.connect(_on_buildable_area_changed)
-		# Initial update if area already exists
-		if WallManager.buildable_area.size() > 0:
+		if not WallManager.buildable_area.is_empty():
 			call_deferred("_regenerate_ground_mesh")
 
-func _find_ground_mesh():
-	"""Find the existing Gravel ground mesh in the scene"""
-	var parent = get_parent()
-	if parent:
-		ground_mesh_instance = parent.get_node_or_null("Gravel ground")
-		if ground_mesh_instance:
-			# Apply our shader material
-			ground_mesh_instance.material_override = shader_material
-			# Reset transform - we'll generate mesh at correct positions
-			ground_mesh_instance.transform = Transform3D.IDENTITY
-			ground_mesh_instance.position.y = GROUND_Y_OFFSET
-			print("BuildableGroundManager: Found existing Gravel ground mesh")
-		else:
-			# Create our own mesh instance if none exists
-			ground_mesh_instance = MeshInstance3D.new()
-			ground_mesh_instance.name = "Gravel ground"
-			ground_mesh_instance.material_override = shader_material
-			ground_mesh_instance.position.y = GROUND_Y_OFFSET
-			ground_mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			parent.add_child(ground_mesh_instance)
-			print("BuildableGroundManager: Created new Gravel ground mesh")
+# ============================================
+# SETUP
+# ============================================
 
 func _setup_material():
-	shader_material = ShaderMaterial.new()
-	
 	if ResourceLoader.exists(GRAVEL_SHADER_PATH):
-		var shader = load(GRAVEL_SHADER_PATH)
-		shader_material.shader = shader
+		var mat := ShaderMaterial.new()
+		mat.shader = load(GRAVEL_SHADER_PATH)
+		shader_material = mat
 	else:
-		push_warning("BuildableGroundManager: Gravel shader not found")
+		push_warning("BuildableGroundManager: Gravel shader not found at " + GRAVEL_SHADER_PATH)
+		var fallback := StandardMaterial3D.new()
+		fallback.albedo_color = Color(0.45, 0.40, 0.35)
+		fallback.roughness = 1.0
+		shader_material = fallback
+
+func _find_ground_mesh():
+	var parent := get_parent()
+	if not parent:
+		return
+
+	ground_mesh_instance = parent.get_node_or_null("Gravel ground")
+	if ground_mesh_instance:
+		ground_mesh_instance.material_override = shader_material
+		ground_mesh_instance.transform = Transform3D.IDENTITY
+		ground_mesh_instance.position.y = ground_y_offset
+	else:
+		ground_mesh_instance = MeshInstance3D.new()
+		ground_mesh_instance.name = "Gravel ground"
+		ground_mesh_instance.material_override = shader_material
+		ground_mesh_instance.position.y = ground_y_offset
+		parent.add_child(ground_mesh_instance)
+
+	ground_mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+# ============================================
+# REGENERATION
+# ============================================
 
 func _on_buildable_area_changed(_new_area: Array):
+	_queue_regen()
+
+func _queue_regen():
+	if _regen_queued:
+		return
+	_regen_queued = true
+	await get_tree().process_frame
+	_regen_queued = false
 	_regenerate_ground_mesh()
 
 func _regenerate_ground_mesh():
+	if not is_instance_valid(WallManager) or not is_instance_valid(BuildingManager):
+		push_warning("BuildableGroundManager: WallManager or BuildingManager missing")
+		return
+
 	if not ground_mesh_instance:
 		_find_ground_mesh()
 		if not ground_mesh_instance:
 			return
-	
-	# Get grid cell size from BuildingManager
-	if BuildingManager:
-		grid_cell_size = BuildingManager.grid_cell_size
-	
-	# Get all positions that should be covered by gravel
-	var all_positions = _get_all_covered_positions()
-	if all_positions.size() == 0:
+
+	grid_cell_size = BuildingManager.grid_cell_size
+
+	var all_positions := _get_all_covered_positions()
+	if all_positions.is_empty():
 		ground_mesh_instance.mesh = null
+		ground_mesh_instance.visible = false
 		return
-	
-	# Generate mesh with quads for each tile
-	var mesh = _generate_tile_mesh(all_positions)
-	ground_mesh_instance.mesh = mesh
-	print("BuildableGroundManager: Generated mesh with ", all_positions.size(), " tiles")
+
+	ground_mesh_instance.visible = true
+	ground_mesh_instance.mesh = _generate_tile_mesh(all_positions)
+
+# ============================================
+# POSITION COLLECTION
+# ============================================
 
 func _get_all_covered_positions() -> Dictionary:
-	"""Get all positions that should be covered by gravel (buildable + adjacent walls)"""
-	var positions = {}
-	
-	# Add all buildable positions
-	for pos in WallManager.buildable_area.keys():
+	"""Buildable tiles plus any wall tiles adjacent to buildable tiles."""
+	var positions := {}
+
+	for pos: Vector2i in WallManager.buildable_area:
 		positions[pos] = true
-	
-	# Add wall positions that are adjacent to buildable area (gravel goes under walls)
-	for wall_pos in BuildingManager.wall_positions.keys():
+
+	for wall_pos: Vector2i in BuildingManager.wall_positions:
+		if positions.has(wall_pos):
+			continue
 		if _is_adjacent_to_buildable(wall_pos):
 			positions[wall_pos] = true
-	
+
 	return positions
 
 func _is_adjacent_to_buildable(wall_pos: Vector2i) -> bool:
-	"""Check if a wall position is adjacent to buildable area"""
-	var neighbors = [
-		wall_pos + Vector2i(1, 0),
-		wall_pos + Vector2i(-1, 0),
-		wall_pos + Vector2i(0, 1),
-		wall_pos + Vector2i(0, -1)
-	]
-	
-	for neighbor in neighbors:
-		if WallManager.buildable_area.has(neighbor):
-			return true
-	return false
+	return (
+		WallManager.buildable_area.has(wall_pos + Vector2i(1, 0)) or
+		WallManager.buildable_area.has(wall_pos + Vector2i(-1, 0)) or
+		WallManager.buildable_area.has(wall_pos + Vector2i(0, 1)) or
+		WallManager.buildable_area.has(wall_pos + Vector2i(0, -1))
+	)
+
+# ============================================
+# MESH GENERATION
+# ============================================
 
 func _generate_tile_mesh(positions: Dictionary) -> ArrayMesh:
-	"""Generate a mesh with one quad per tile"""
-	var surface_tool = SurfaceTool.new()
-	surface_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	
-	for pos in positions.keys():
-		_add_cell_quad(surface_tool, pos)
-	
-	surface_tool.generate_normals()
-	surface_tool.generate_tangents()
-	
-	return surface_tool.commit()
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var indices := PackedInt32Array()
+	var vertex_map := {}  # Vector3 (world position) -> vertex index
 
-func _add_cell_quad(st: SurfaceTool, grid_pos: Vector2i):
-	"""Add a quad for a single grid cell"""
-	var world_x = grid_pos.x * grid_cell_size.x
-	var world_z = grid_pos.y * grid_cell_size.z
-	var size_x = grid_cell_size.x
-	var size_z = grid_cell_size.z
-	
-	# Calculate UV based on world position for seamless tiling
-	var uv_scale = 0.02  # Adjust for texture tiling
-	var uv_x = world_x * uv_scale
-	var uv_z = world_z * uv_scale
-	var uv_size_x = size_x * uv_scale
-	var uv_size_z = size_z * uv_scale
-	
-	# Quad vertices (y = 0 since mesh is positioned at GROUND_Y_OFFSET)
-	var v0 = Vector3(world_x, 0, world_z)
-	var v1 = Vector3(world_x + size_x, 0, world_z)
-	var v2 = Vector3(world_x + size_x, 0, world_z + size_z)
-	var v3 = Vector3(world_x, 0, world_z + size_z)
-	
-	var uv0 = Vector2(uv_x, uv_z)
-	var uv1 = Vector2(uv_x + uv_size_x, uv_z)
-	var uv2 = Vector2(uv_x + uv_size_x, uv_z + uv_size_z)
-	var uv3 = Vector2(uv_x, uv_z + uv_size_z)
-	
-	# Triangle 1: v0, v1, v2
-	st.set_uv(uv0)
-	st.add_vertex(v0)
-	st.set_uv(uv1)
-	st.add_vertex(v1)
-	st.set_uv(uv2)
-	st.add_vertex(v2)
-	
-	# Triangle 2: v0, v2, v3
-	st.set_uv(uv0)
-	st.add_vertex(v0)
-	st.set_uv(uv2)
-	st.add_vertex(v2)
-	st.set_uv(uv3)
-	st.add_vertex(v3)
+	var size_x := grid_cell_size.x
+	var size_z := grid_cell_size.z
+	var up := Vector3.UP
+
+	for pos: Vector2i in positions:
+		var x := pos.x * size_x
+		var z := pos.y * size_z
+
+		var corners := [
+			Vector3(x,          0.0, z),
+			Vector3(x + size_x, 0.0, z),
+			Vector3(x + size_x, 0.0, z + size_z),
+			Vector3(x,          0.0, z + size_z),
+		]
+
+		var quad_idx := [-1, -1, -1, -1]
+		for i in 4:
+			var c: Vector3 = corners[i]
+			if not vertex_map.has(c):
+				vertex_map[c] = vertices.size()
+				vertices.append(c)
+				normals.append(up)
+				uvs.append(Vector2(c.x, c.z) * uv_scale)
+			quad_idx[i] = vertex_map[c]
+
+		indices.append(quad_idx[0])
+		indices.append(quad_idx[1])
+		indices.append(quad_idx[2])
+		indices.append(quad_idx[0])
+		indices.append(quad_idx[2])
+		indices.append(quad_idx[3])
+
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX]  = indices
+
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+# ============================================
+# PUBLIC API
+# ============================================
 
 func update_ground():
-	"""Public method to force ground mesh update"""
-	_regenerate_ground_mesh()
+	_queue_regen()

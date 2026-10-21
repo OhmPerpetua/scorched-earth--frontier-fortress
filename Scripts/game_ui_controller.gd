@@ -17,7 +17,17 @@ enum SlideDirection { LEFT, RIGHT, TOP, BOTTOM }
 # Current UI state
 var current_state: UIState = UIState.MAIN
 
-# Screen size
+# Zmień na inną rozdielczość dla mniejszego UI.
+@export var reference_size: Vector2 = Vector2(1920, 1080)
+
+# [RESP] Aktualny współczynnik skali UI (screen vs reference)
+var ui_scale: float = 1.0
+
+# [RESP] Kontener na całe UI — skalowany i pozycjonowany przy każdej zmianie okna
+var ui_root: Node2D = null
+
+# [RESP] Ta zmienna zawsze = reference_size. Nazwa zachowana dla kompatybilności
+# z istniejącym kodem (wewnętrzne pozycje są w przestrzeni referencyjnej).
 var screen_size: Vector2
 
 # Animation settings
@@ -128,7 +138,17 @@ func _ready():
 	# Load all textures from paths
 	_load_textures()
 	
-	screen_size = get_viewport().get_visible_rect().size
+	# [RESP] "screen_size" to teraz rozdzielczość referencyjna — wszystkie
+	# wewnętrzne pozycje/rozmiary są w tej przestrzeni. Faktyczne skalowanie
+	# odbywa się przez ui_root.scale.
+	screen_size = reference_size
+	
+	# [RESP] Utwórz kontener na całe UI. Będzie skalowany jednolicie.
+	ui_root = Node2D.new()
+	ui_root.name = "UIRoot"
+	add_child(ui_root)
+	_update_ui_transform()
+	
 	get_tree().root.size_changed.connect(_on_screen_resized)
 	
 	# Connect to ResourceManager signals for automatic UI updates
@@ -142,6 +162,32 @@ func _ready():
 	
 	# Start with main UI visible
 	_show_main_ui(false)  # No animation on start
+
+# [RESP] Główna funkcja skalująca całe UI do aktualnego okna.
+# Skala = min(szerokość, wysokość) — całość zawsze mieści się na ekranie.
+# UI jest wyśrodkowane, więc na ultra-wide pojawią się puste pasy po bokach,
+# a na telefonach z notchem UI nie wjedzie pod krawędź.
+func _update_ui_transform() -> void:
+	if not ui_root:
+		return
+	var actual_size = get_viewport().get_visible_rect().size
+	if actual_size.x <= 0 or actual_size.y <= 0:
+		return
+	
+	ui_scale = min(actual_size.x / reference_size.x, actual_size.y / reference_size.y)
+	ui_root.scale = Vector2(ui_scale, ui_scale)
+	
+	# Wyśrodkuj skalowane UI w oknie
+	var scaled_size = reference_size * ui_scale
+	var offset = (actual_size - scaled_size) / 2.0
+	ui_root.position = offset
+
+# [RESP] Pomocnicza: konwertuje pozycję z przestrzeni ekranu do przestrzeni
+# referencyjnej UI. Używane przez is_mouse_over_ui() i tooltip.
+func _screen_to_ui(screen_pos: Vector2) -> Vector2:
+	if not ui_root or ui_scale <= 0:
+		return screen_pos
+	return (screen_pos - ui_root.position) / ui_scale
 
 func _load_textures():
 	"""Load all UI textures from the defined paths"""
@@ -164,8 +210,9 @@ func _load_textures():
 			push_warning("UI texture not found: " + path)
 
 func _on_screen_resized():
-	screen_size = get_viewport().get_visible_rect().size
-	_recalculate_positions()
+	# [RESP] Nie zmieniamy screen_size (zostaje = reference_size).
+	# Zamiast tego przeliczamy skalę całego ui_root.
+	_update_ui_transform()
 
 # ============================================
 # TOOLTIP SYSTEM
@@ -234,9 +281,10 @@ func _create_tooltip():
 	cost_label.position = Vector2(10, 50)
 	tooltip_node.add_child(cost_label)
 	
-	add_child(tooltip_node)
+	# [RESP] Tooltip jest dzieckiem ui_root, żeby skalował się razem z UI
+	ui_root.add_child(tooltip_node)
 	
-	# Setup touch hold timer for mobile
+	# Setup touch hold timer for mobile (nie skaluje się — zostaje na self)
 	touch_hold_timer = Timer.new()
 	touch_hold_timer.name = "TouchHoldTimer"
 	touch_hold_timer.one_shot = true
@@ -245,15 +293,15 @@ func _create_tooltip():
 
 func _process(_delta: float):
 	if tooltip_visible and tooltip_node:
-		# Update tooltip position to follow mouse
-		var mouse_pos = get_viewport().get_mouse_position()
+		# [RESP] Pozycja myszy w przestrzeni referencyjnej UI
+		var mouse_pos = _screen_to_ui(get_viewport().get_mouse_position())
 		var tooltip_size = tooltip_node.get_node("Background").size
 		
-		# Keep tooltip on screen
+		# Keep tooltip on screen (w przestrzeni referencyjnej)
 		var new_pos = mouse_pos + tooltip_offset
-		if new_pos.x + tooltip_size.x > screen_size.x:
+		if new_pos.x + tooltip_size.x > reference_size.x:
 			new_pos.x = mouse_pos.x - tooltip_size.x - 10
-		if new_pos.y + tooltip_size.y > screen_size.y:
+		if new_pos.y + tooltip_size.y > reference_size.y:
 			new_pos.y = mouse_pos.y - tooltip_size.y - 10
 		
 		tooltip_node.position = new_pos
@@ -363,7 +411,8 @@ func _create_main_ui():
 	# Main UI container (rests at bottom of screen)
 	var main_ui = Node2D.new()
 	main_ui.name = "MainUI"
-	add_child(main_ui)
+	# [RESP] Dodawane do ui_root (skalowane), nie do self
+	ui_root.add_child(main_ui)
 	
 	# --- Resource Bar (top) ---
 	var resource_bar = _create_panel("ResourceBar", resource_bar_size, "resource_bar")
@@ -491,7 +540,8 @@ func _create_building_ui():
 	# Building mode UI container (starts hidden)
 	var building_ui = Node2D.new()
 	building_ui.name = "BuildingUI"
-	add_child(building_ui)
+	# [RESP] Dodawane do ui_root
+	ui_root.add_child(building_ui)
 	
 	# --- Building Selection Bar (bottom) ---
 	var build_bar = _create_panel("BuildBar", build_bar_size, "build_bar")
@@ -572,7 +622,7 @@ func _create_menus():
 	# --- Settings Menu (slides from right) ---
 	var settings_menu = _create_panel("SettingsMenu", settings_menu_size, "settings_menu")
 	settings_menu.position = Vector2(screen_size.x + settings_menu_size.x, screen_size.y / 2)
-	add_child(settings_menu)
+	ui_root.add_child(settings_menu)
 	panels["settings_menu"] = {
 		"node": settings_menu,
 		"shown_pos": Vector2(screen_size.x - settings_menu_size.x / 2 - 20, screen_size.y / 2),
@@ -584,7 +634,7 @@ func _create_menus():
 	# --- Units Menu (slides from left) ---
 	var units_menu = _create_panel("UnitsMenu", units_menu_size, "inventory")
 	units_menu.position = Vector2(-units_menu_size.x, screen_size.y / 2)
-	add_child(units_menu)
+	ui_root.add_child(units_menu)
 	panels["units_menu"] = {
 		"node": units_menu,
 		"shown_pos": Vector2(units_menu_size.x / 2 + 20, screen_size.y / 2),
@@ -595,7 +645,7 @@ func _create_menus():
 	# --- Research Menu (slides from top) ---
 	var research_menu = _create_panel("ResearchMenu", research_menu_size, "research_menu")
 	research_menu.position = Vector2(screen_size.x / 2, -research_menu_size.y)
-	add_child(research_menu)
+	ui_root.add_child(research_menu)
 	panels["research_menu"] = {
 		"node": research_menu,
 		"shown_pos": Vector2(screen_size.x / 2, research_menu_size.y / 2 + 60),
@@ -606,7 +656,7 @@ func _create_menus():
 	# --- Deployment Menu (slides from bottom) ---
 	var deployment_menu = _create_panel("DeploymentMenu", diplomacy_menu_size, "deployment_menu")
 	deployment_menu.position = Vector2(screen_size.x / 2, screen_size.y + diplomacy_menu_size.y)
-	add_child(deployment_menu)
+	ui_root.add_child(deployment_menu)
 	panels["deployment_menu"] = {
 		"node": deployment_menu,
 		"shown_pos": Vector2(screen_size.x / 2, screen_size.y / 2),
@@ -618,7 +668,7 @@ func _create_menus():
 	# --- Building Selection Panel (slides from left when a placed building is clicked) ---
 	var building_selection = _create_panel("BuildingSelection", building_selection_size, "build_info")
 	building_selection.position = Vector2(-building_selection_size.x, screen_size.y / 2)
-	add_child(building_selection)
+	ui_root.add_child(building_selection)
 	panels["building_selection"] = {
 		"node": building_selection,
 		"shown_pos": Vector2(building_selection_size.x / 2 + 20, screen_size.y / 2),
@@ -630,7 +680,7 @@ func _create_menus():
 	# --- Destroy Confirmation Dialog (center) ---
 	var confirm_dialog = _create_panel("ConfirmDialog", confirm_dialog_size, "settings_menu")
 	confirm_dialog.position = Vector2(screen_size.x / 2, -confirm_dialog_size.y)
-	add_child(confirm_dialog)
+	ui_root.add_child(confirm_dialog)
 	panels["confirm_dialog"] = {
 		"node": confirm_dialog,
 		"shown_pos": Vector2(screen_size.x / 2, screen_size.y / 2),
@@ -997,6 +1047,7 @@ func _populate_inventory(inventory_panel: Node2D):
 	clip_container.clip_contents = true
 	clip_container.size = Vector2(inv_size.x - 40, inv_size.y - 80)  # Leave margin for borders
 	clip_container.position = Vector2(-clip_container.size.x / 2, -clip_container.size.y / 2 + 20)  # Center it
+	clip_container.mouse_filter = Control.MOUSE_FILTER_STOP
 	inventory_panel.add_child(clip_container)
 	
 	# Add close button OUTSIDE the clip container (so it's always visible)
@@ -1046,6 +1097,10 @@ func _populate_inventory(inventory_panel: Node2D):
 	# Calculate total content height
 	var content_height = current_y + 50
 	var view_height = clip_container.size.y  # Visible scroll area height
+	
+	# Ustaw wszystkie dzieci wewnątrz scroll_content na MOUSE_FILTER_IGNORE,
+	# żeby nie przechwytywały hovera i nie blokowały scrolla.
+	_set_ignore_mouse_recursive(scroll_content)
 	
 	# Register scrollable panel with the clip container
 	_setup_scrollable_control("inventory", clip_container, scroll_content, content_height, view_height)
@@ -1115,6 +1170,15 @@ func _create_inventory_item(resource_name: String) -> Node2D:
 # ============================================
 # SCROLLING SYSTEM
 # ============================================
+
+# Rekursywnie ustawia mouse_filter = IGNORE na wszystkich węzłach Control.
+# Dzięki temu hover nie jest "zjadany" przez dzieci (ColorRect, Label itp.)
+# i scroll działa poprawnie.
+func _set_ignore_mouse_recursive(node: Node) -> void:
+	for child in node.get_children():
+		if child is Control:
+			child.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_set_ignore_mouse_recursive(child)
 
 func _setup_scrollable(panel_name: String, panel: Node2D, content: Node2D, content_height: float, view_height: float):
 	scroll_data[panel_name] = {
@@ -1246,6 +1310,7 @@ func _handle_scroll_input(panel_name: String, event: InputEvent):
 		else:
 			data["offset"] = clamp(data["drag_start_offset"] - delta.y * touch_scroll_sensitivity, 0, max_scroll)
 		_apply_scroll(panel_name)
+		get_viewport().set_input_as_handled()
 	
 	# Touch screen drag
 	if event is InputEventScreenTouch:
@@ -1569,9 +1634,9 @@ func _cancel_tween(panel_name: String):
 		active_tweens[panel_name].kill()
 		active_tweens.erase(panel_name)
 
+# [RESP] Nie trzeba już nic przeliczać — pozycje są w przestrzeni referencyjnej,
+# a ui_root skaluje całość.
 func _recalculate_positions():
-	# Update positions based on new screen size
-	# This would recalculate all shown_pos and hidden_pos values
 	pass
 
 # ============================================
@@ -1745,7 +1810,8 @@ func get_building_cost(building_name: String) -> Dictionary:
 func is_mouse_over_ui() -> bool:
 	"""Check if the mouse/touch position is over any visible UI panel or button.
 	Used to prevent clicks from passing through UI to 3D world."""
-	var mouse_pos = get_viewport().get_mouse_position()
+	# [RESP] Konwertujemy pozycję myszy z ekranu na przestrzeń referencyjną UI
+	var mouse_pos = _screen_to_ui(get_viewport().get_mouse_position())
 	
 	# Check all panels
 	for panel_name in panels.keys():
@@ -1789,7 +1855,7 @@ func is_mouse_over_ui() -> bool:
 		if rect.has_point(mouse_pos):
 			return true
 	
-	# Check tooltip
+	# Check tooltip (tooltip position jest już w przestrzeni referencyjnej ui_root)
 	if tooltip_visible and tooltip_node and tooltip_node.visible:
 		var bg = tooltip_node.get_node_or_null("Background")
 		if bg:

@@ -1,224 +1,181 @@
 extends Node
 
-# WallManager - Handles wall placement rules, buildable area, and wall destruction validation
+# WallManager - Handles wall placement rules, buildable area, and destruction validation.
 # Add to Project > Project Settings > Autoload as "WallManager"
 
 signal buildable_area_changed(new_area: Array)
 signal initial_walls_placed()
 signal wall_breach_prevented(grid_pos: Vector2i)
 
-# Initial fortress size (walls form a perimeter around center)
 const INITIAL_FORTRESS_SIZE: int = 20
 
-# Buildable area tracking - set of Vector2i positions where non-wall buildings can be placed
-var buildable_area: Dictionary = {}  # grid_pos -> true
+# Toggle on to make initial fortress walls permanently indestructible.
+# The current default (false) preserves the original behaviour:
+# "any wall can be destroyed if removing it doesn't create a breach".
+const PROTECT_INITIAL_WALLS: bool = false
 
-# Initial wall positions that can never be destroyed
-var initial_walls: Dictionary = {}  # grid_pos -> true
+# Emit debug chatter to stdout. Set true while developing.
+const DEBUG_PRINT: bool = false
 
-# Reference to get wall positions from BuildingManager
+var buildable_area: Dictionary = {}    # grid_pos -> true
+var initial_walls: Dictionary = {}     # grid_pos -> true (subset of wall_positions)
+
 var _initialized: bool = false
 
 func _ready():
-	# Wait a frame to ensure BuildingManager is ready
 	call_deferred("_deferred_init")
 
 func _deferred_init():
 	_initialized = true
+
+func _log(msg: String):
+	if DEBUG_PRINT:
+		print("[WallManager] ", msg)
 
 # ============================================
 # INITIAL WALL PLACEMENT
 # ============================================
 
 func spawn_initial_walls():
-	"""Spawns the initial 20x20 wall perimeter around the center of the map"""
 	if not _initialized:
 		await get_tree().process_frame
-	
-	var half_size = INITIAL_FORTRESS_SIZE / 2
-	var center = Vector2i(0, 0)  # Center of map
-	
-	# Calculate corner positions
-	var min_x = center.x - half_size
-	var max_x = center.x + half_size - 1
-	var min_z = center.y - half_size
-	var max_z = center.y + half_size - 1
-	
-	var wall_positions_to_place = []
-	
-	# North wall (top edge)
+
+	var half_size := INITIAL_FORTRESS_SIZE / 2
+	var center := Vector2i(0, 0)
+
+	var min_x := center.x - half_size
+	var max_x := center.x + half_size - 1
+	var min_z := center.y - half_size
+	var max_z := center.y + half_size - 1
+
+	var positions_to_place: Array = []
+
 	for x in range(min_x, max_x + 1):
-		wall_positions_to_place.append(Vector2i(x, min_z))
-	
-	# South wall (bottom edge)
-	for x in range(min_x, max_x + 1):
-		wall_positions_to_place.append(Vector2i(x, max_z))
-	
-	# West wall (left edge, excluding corners already added)
+		positions_to_place.append(Vector2i(x, min_z))
+		positions_to_place.append(Vector2i(x, max_z))
+
 	for z in range(min_z + 1, max_z):
-		wall_positions_to_place.append(Vector2i(min_x, z))
-	
-	# East wall (right edge, excluding corners already added)
-	for z in range(min_z + 1, max_z):
-		wall_positions_to_place.append(Vector2i(max_x, z))
-	
-	# Place all walls
-	for grid_pos in wall_positions_to_place:
+		positions_to_place.append(Vector2i(min_x, z))
+		positions_to_place.append(Vector2i(max_x, z))
+
+	for grid_pos in positions_to_place:
 		_place_initial_wall(grid_pos)
-	
-	# Mark all initial walls as indestructible
-	for grid_pos in wall_positions_to_place:
-		initial_walls[grid_pos] = true
-	
-	# Update wall appearances (auto-tiling) after all walls are placed
+
 	BuildingManager._update_all_walls()
-	
-	# Calculate initial buildable area (everything inside the walls)
 	_recalculate_buildable_area()
-	
 	initial_walls_placed.emit()
 
 func _place_initial_wall(grid_pos: Vector2i):
-	"""Place a single wall without cost checking"""
-	var def = BuildingManager.get_building_definition("wall")
-	var scene_path = def.get("scene_path", "")
-	var building: Node3D
-	
-	if scene_path != "" and ResourceLoader.exists(scene_path):
-		var scene = load(scene_path)
-		building = scene.instantiate()
-		building.set_meta("wall_scene_path", scene_path)
-		building.set_meta("is_initial_wall", true)
-	else:
+	var def := BuildingManager.get_building_definition("wall")
+	var scene_path: String = def.get("scene_path", "")
+	if scene_path == "" or not ResourceLoader.exists(scene_path):
 		return
-	
-	# Position building
-	var size = def.get("size", [1, 1])
-	var world_pos = BuildingManager.grid_to_world(grid_pos, size)
-	building.position = world_pos
-	
+
+	var scene := load(scene_path)
+	var building: Node3D = scene.instantiate()
+	building.set_meta("wall_scene_path", scene_path)
+	building.set_meta("is_initial_wall", true)
+
+	var size: Array = def.get("size", [1, 1])
+	building.position = BuildingManager.grid_to_world(grid_pos, size)
+
 	if building.has_method("initialize"):
-		var init_data = def.duplicate()
+		var init_data: Dictionary = def.duplicate()
 		init_data["id"] = "wall"
 		building.initialize(init_data)
-	
 	if building.has_method("set_grid_position"):
 		building.set_grid_position(grid_pos)
-	
+
 	if BuildingManager.buildings_container:
 		BuildingManager.buildings_container.add_child(building)
-	
-	# Track in BuildingManager
+
 	BuildingManager.placed_buildings[grid_pos] = building
 	BuildingManager.wall_positions[grid_pos] = building
+	initial_walls[grid_pos] = true
 
 # ============================================
 # BUILDABLE AREA MANAGEMENT
 # ============================================
 
 func _recalculate_buildable_area():
-	"""Recalculate the entire buildable area using flood fill from inside the walls"""
+	var old_size := buildable_area.size()
+	var old_hash := _dict_keys_hash(buildable_area)
+
 	buildable_area.clear()
-	
-	# Find ALL enclosed areas by checking all empty spaces adjacent to walls
-	var all_interior_positions = _find_all_enclosed_areas()
-	
-	for pos in all_interior_positions:
+	for pos in _find_all_enclosed_areas():
 		buildable_area[pos] = true
-	
-	print("Buildable area recalculated: ", buildable_area.size(), " tiles")
-	buildable_area_changed.emit(buildable_area.keys())
+
+	var new_size := buildable_area.size()
+	var new_hash := _dict_keys_hash(buildable_area)
+
+	if new_size != old_size or new_hash != old_hash:
+		_log("Buildable area changed: %d -> %d tiles" % [old_size, new_size])
+		buildable_area_changed.emit(buildable_area.keys())
+
+func _dict_keys_hash(d: Dictionary) -> int:
+	var h := 0
+	for k in d:
+		h ^= (k.x * 73856093) ^ (k.y * 19349663)
+	return h
 
 func _find_all_enclosed_areas() -> Array:
-	"""Find all positions that are enclosed by walls (can't reach the 'outside')"""
-	# If no walls exist, there's no enclosed area
-	if BuildingManager.wall_positions.size() == 0:
+	if BuildingManager.wall_positions.is_empty():
 		return []
-	
-	# Strategy: Do a flood fill from a point definitely OUTSIDE
-	# Anything that flood fill CAN'T reach (and isn't a wall) is interior
-	
-	# First, find the bounds of the wall structure (tight bounds)
-	var min_bounds = Vector2i(999999, 999999)
-	var max_bounds = Vector2i(-999999, -999999)
-	
-	for wall_pos in BuildingManager.wall_positions.keys():
+
+	var min_bounds := Vector2i(0x7FFFFFFF, 0x7FFFFFFF)
+	var max_bounds := Vector2i(-0x7FFFFFFF, -0x7FFFFFFF)
+
+	for wall_pos in BuildingManager.wall_positions:
 		min_bounds.x = min(min_bounds.x, wall_pos.x)
 		min_bounds.y = min(min_bounds.y, wall_pos.y)
 		max_bounds.x = max(max_bounds.x, wall_pos.x)
 		max_bounds.y = max(max_bounds.y, wall_pos.y)
-	
-	# Add small padding around walls for flood fill
-	min_bounds.x -= 2
-	min_bounds.y -= 2
-	max_bounds.x += 2
-	max_bounds.y += 2
-	
-	var outside_start = Vector2i(min_bounds.x, min_bounds.y)
-	var outside_positions = _flood_fill_outside_bounded(outside_start, min_bounds, max_bounds)
-	
-	# Now find all positions within wall bounds that are NOT outside and NOT walls
-	var interior = []
+
+	min_bounds -= Vector2i(2, 2)
+	max_bounds += Vector2i(2, 2)
+
+	var outside_start := min_bounds
+	var outside_positions := _flood_fill_outside_bounded(outside_start, min_bounds, max_bounds)
+
+	var interior: Array = []
 	for x in range(min_bounds.x, max_bounds.x + 1):
 		for y in range(min_bounds.y, max_bounds.y + 1):
-			var pos = Vector2i(x, y)
-			# If not outside and not a wall, it's interior
+			var pos := Vector2i(x, y)
 			if not outside_positions.has(pos) and not BuildingManager.wall_positions.has(pos):
 				interior.append(pos)
-	
+
 	return interior
 
 func _flood_fill_outside_bounded(start_pos: Vector2i, min_bounds: Vector2i, max_bounds: Vector2i) -> Dictionary:
-	"""Flood fill from outside, stopping at walls and bounds. Returns all positions reachable from outside."""
-	var outside = {}
-	var queue = [start_pos]
-	
-	var max_tiles = 100000
-	var tiles_processed = 0
-	
-	while queue.size() > 0 and tiles_processed < max_tiles:
-		var current = queue.pop_front()
+	var outside := {}
+	var queue: Array = [start_pos]
+
+	var max_tiles := 100000
+	var tiles_processed := 0
+
+	while not queue.is_empty() and tiles_processed < max_tiles:
+		var current: Vector2i = queue.pop_back()
 		tiles_processed += 1
-		
-		# Skip if already visited
+
 		if outside.has(current):
 			continue
-		
-		# Skip if out of bounds - but mark edge positions as outside
 		if current.x < min_bounds.x or current.x > max_bounds.x:
 			continue
 		if current.y < min_bounds.y or current.y > max_bounds.y:
 			continue
-		
-		# Skip if this is a wall
 		if BuildingManager.wall_positions.has(current):
 			continue
-		
-		# Mark as outside
+
 		outside[current] = true
-		
-		# Add neighbors
-		var neighbors = [
-			current + Vector2i(1, 0),
-			current + Vector2i(-1, 0),
-			current + Vector2i(0, 1),
-			current + Vector2i(0, -1)
-		]
-		
-		for neighbor in neighbors:
-			if not outside.has(neighbor):
-				queue.append(neighbor)
-	
+
+		queue.append(current + Vector2i(1, 0))
+		queue.append(current + Vector2i(-1, 0))
+		queue.append(current + Vector2i(0, 1))
+		queue.append(current + Vector2i(0, -1))
+
 	return outside
 
-func _find_outside_point() -> Vector2i:
-	"""Find a point that's definitely outside all walls"""
-	# Go far enough from center to be outside any possible wall configuration
-	var far_distance = INITIAL_FORTRESS_SIZE + 50
-	return Vector2i(far_distance, far_distance)
-
 func expand_buildable_area():
-	"""Called when new walls might have enclosed additional area"""
 	_recalculate_buildable_area()
 
 # ============================================
@@ -226,191 +183,134 @@ func expand_buildable_area():
 # ============================================
 
 func can_place_building(grid_pos: Vector2i, building_id: String) -> bool:
-	"""Check if a building can be placed at the given position"""
-	var def = BuildingManager.get_building_definition(building_id)
-	var size = def.get("size", [1, 1])
-	
+	var def := BuildingManager.get_building_definition(building_id)
+	var size: Array = def.get("size", [1, 1])
+
 	if building_id == "wall":
 		return can_place_wall(grid_pos)
-	else:
-		return can_place_non_wall(grid_pos, size)
+	return can_place_non_wall(grid_pos, size)
 
 func can_place_non_wall(grid_pos: Vector2i, size: Array = [1, 1]) -> bool:
-	"""Non-wall buildings can only be placed inside the buildable area"""
-	for x in range(size[0]):
-		for y in range(size[1]):
-			var check_pos = Vector2i(grid_pos.x + x, grid_pos.y + y)
+	for x in size[0]:
+		for y in size[1]:
+			var check_pos := Vector2i(grid_pos.x + x, grid_pos.y + y)
 			if not buildable_area.has(check_pos):
 				return false
-			# Also check if occupied
 			if BuildingManager.placed_buildings.has(check_pos):
 				return false
 	return true
 
 func can_place_wall(grid_pos: Vector2i) -> bool:
-	"""
-	Walls can be placed:
-	1. Inside the buildable area (like any other building)
-	2. Outside the buildable area IF touching an existing wall
-	"""
-	# Check if already occupied
 	if BuildingManager.placed_buildings.has(grid_pos):
 		return false
-	
-	# Inside buildable area - always allowed
 	if buildable_area.has(grid_pos):
 		return true
-	
-	# Outside buildable area - must touch existing wall
 	return _is_touching_wall(grid_pos)
 
 func _is_touching_wall(grid_pos: Vector2i) -> bool:
-	"""Check if position is adjacent to an existing wall"""
-	var neighbors = [
-		grid_pos + Vector2i(1, 0),
-		grid_pos + Vector2i(-1, 0),
-		grid_pos + Vector2i(0, 1),
-		grid_pos + Vector2i(0, -1)
-	]
-	
-	for neighbor in neighbors:
-		if BuildingManager.wall_positions.has(neighbor):
-			return true
-	
-	return false
+	return (
+		BuildingManager.wall_positions.has(grid_pos + Vector2i(1, 0)) or
+		BuildingManager.wall_positions.has(grid_pos + Vector2i(-1, 0)) or
+		BuildingManager.wall_positions.has(grid_pos + Vector2i(0, 1)) or
+		BuildingManager.wall_positions.has(grid_pos + Vector2i(0, -1))
+	)
 
 # ============================================
 # WALL DESTRUCTION VALIDATION
 # ============================================
 
 func can_destroy_wall(grid_pos: Vector2i) -> bool:
-	"""
-	Check if a wall can be destroyed:
-	Any wall CAN be destroyed IF removing it doesn't create a breach
-	"""
-	# Check if removing this wall would create a breach (outside can reach inside)
-	if _would_create_breach(grid_pos):
-		print("Cannot destroy: would create breach")
+	if PROTECT_INITIAL_WALLS and initial_walls.has(grid_pos):
+		_log("Refusing: initial fortress wall")
 		return false
-	
-	print("Wall can be destroyed at ", grid_pos)
+	if _would_create_breach(grid_pos):
+		_log("Refusing: would create breach")
+		return false
 	return true
 
 func _would_create_breach(grid_pos: Vector2i) -> bool:
-	"""
-	Check if removing a wall would create a breach (hole in the perimeter).
-	A breach exists if, after removing the wall, there's a path from any 
-	neighbor outside the buildable area to any neighbor inside the buildable area.
-	"""
-	# Get neighbors of the wall we're removing
-	var neighbors = [
+	var neighbors := [
 		grid_pos + Vector2i(1, 0),
 		grid_pos + Vector2i(-1, 0),
 		grid_pos + Vector2i(0, 1),
 		grid_pos + Vector2i(0, -1)
 	]
-	
-	# Find neighbors that are inside (buildable area) and outside (not buildable, not wall)
-	var inside_neighbors = []
-	var outside_neighbors = []
-	
+
+	var inside_neighbors: Array = []
+	var outside_neighbors: Array = []
+
 	for neighbor in neighbors:
 		if BuildingManager.wall_positions.has(neighbor):
-			continue  # Skip other walls
+			continue
 		if buildable_area.has(neighbor):
 			inside_neighbors.append(neighbor)
 		else:
 			outside_neighbors.append(neighbor)
-	
-	# If there are both inside and outside neighbors, removing this wall creates a direct breach
+
 	if inside_neighbors.size() > 0 and outside_neighbors.size() > 0:
-		print("Direct breach: wall has neighbors both inside and outside")
 		return true
-	
-	# If all non-wall neighbors are inside, it's an interior wall - safe to remove
-	if outside_neighbors.size() == 0:
-		print("Interior wall: safe to remove")
+	if outside_neighbors.is_empty():
 		return false
-	
-	# If all non-wall neighbors are outside, check if this would disconnect the wall perimeter
-	# and allow outside to flow around to inside
-	# Temporarily remove the wall for testing
+
+	# Temporarily remove for testing.
 	var temp_wall = BuildingManager.wall_positions.get(grid_pos)
 	BuildingManager.wall_positions.erase(grid_pos)
-	
-	# Check if outside can now reach buildable area via flood fill
-	var can_reach = _can_outside_reach_inside_through_gap(grid_pos)
-	
-	# Restore the wall
+
+	var can_reach := _can_outside_reach_inside_through_gap(grid_pos)
+
 	if temp_wall:
 		BuildingManager.wall_positions[grid_pos] = temp_wall
-	
+
 	return can_reach
 
 func _can_outside_reach_inside_through_gap(gap_pos: Vector2i) -> bool:
-	"""Check if removing this wall allows outside to reach inside through the gap"""
-	# Start flood fill from the gap position itself
-	var visited = {}
-	var queue = [gap_pos]
-	
-	# Determine bounds
-	var min_bounds = Vector2i(-100, -100)
-	var max_bounds = Vector2i(100, 100)
-	
-	for wall_pos in BuildingManager.wall_positions.keys():
+	var visited := {}
+	var queue: Array = [gap_pos]
+
+	var min_bounds := Vector2i(-100, -100)
+	var max_bounds := Vector2i(100, 100)
+
+	for wall_pos in BuildingManager.wall_positions:
 		min_bounds.x = min(min_bounds.x, wall_pos.x - 5)
 		min_bounds.y = min(min_bounds.y, wall_pos.y - 5)
 		max_bounds.x = max(max_bounds.x, wall_pos.x + 5)
 		max_bounds.y = max(max_bounds.y, wall_pos.y + 5)
-	
-	var found_inside = false
-	var found_outside = false
-	var max_tiles = 20000
-	var tiles_processed = 0
-	
-	while queue.size() > 0 and tiles_processed < max_tiles:
-		var current = queue.pop_front()
+
+	var found_inside := false
+	var found_outside := false
+	var max_tiles := 20000
+	var tiles_processed := 0
+
+	while not queue.is_empty() and tiles_processed < max_tiles:
+		var current: Vector2i = queue.pop_back()
 		tiles_processed += 1
-		
+
 		if visited.has(current):
 			continue
 		visited[current] = true
-		
-		# Check bounds
+
 		if current.x < min_bounds.x or current.x > max_bounds.x:
 			found_outside = true
 			continue
 		if current.y < min_bounds.y or current.y > max_bounds.y:
 			found_outside = true
 			continue
-		
-		# Stop at walls
 		if BuildingManager.wall_positions.has(current):
 			continue
-		
-		# Check if this position is in buildable area
+
 		if buildable_area.has(current):
 			found_inside = true
 		else:
 			found_outside = true
-		
-		# If we've found both, there's a breach
+
 		if found_inside and found_outside:
-			print("Breach detected: gap connects inside to outside")
 			return true
-		
-		# Add neighbors
-		var neighbors = [
-			current + Vector2i(1, 0),
-			current + Vector2i(-1, 0),
-			current + Vector2i(0, 1),
-			current + Vector2i(0, -1)
-		]
-		
-		for neighbor in neighbors:
-			if not visited.has(neighbor):
-				queue.append(neighbor)
-	
+
+		queue.append(current + Vector2i(1, 0))
+		queue.append(current + Vector2i(-1, 0))
+		queue.append(current + Vector2i(0, 1))
+		queue.append(current + Vector2i(0, -1))
+
 	return found_inside and found_outside
 
 # ============================================
@@ -418,33 +318,24 @@ func _can_outside_reach_inside_through_gap(gap_pos: Vector2i) -> bool:
 # ============================================
 
 func check_new_enclosure(new_wall_pos: Vector2i):
-	"""
-	Called after a new wall is placed to check if it creates a new enclosed area.
-	If so, expand the buildable area.
-	"""
-	# Simply recalculate the entire buildable area
-	# This is efficient enough for typical fortress sizes
-	var old_area_size = buildable_area.size()
+	# Placing a wall inside the current buildable area cannot expand the
+	# enclosed region (it can only remove that single tile). Skip the
+	# expensive flood fill — the next perimeter change will pick it up.
+	if buildable_area.has(new_wall_pos):
+		return
 	_recalculate_buildable_area()
-	var new_area_size = buildable_area.size()
-	
-	if new_area_size > old_area_size:
-		print("Buildable area expanded from ", old_area_size, " to ", new_area_size, " tiles")
 
 # ============================================
 # UTILITY FUNCTIONS
 # ============================================
 
 func is_position_buildable(grid_pos: Vector2i) -> bool:
-	"""Check if a position is in the buildable area"""
 	return buildable_area.has(grid_pos)
 
 func is_initial_wall(grid_pos: Vector2i) -> bool:
-	"""Check if a wall is an initial fortress wall"""
 	return initial_walls.has(grid_pos)
 
 func get_buildable_area() -> Array:
-	"""Get all positions in the buildable area"""
 	return buildable_area.keys()
 
 # ============================================
@@ -452,28 +343,22 @@ func get_buildable_area() -> Array:
 # ============================================
 
 func get_save_data() -> Dictionary:
-	"""Get wall system state for saving"""
-	var initial_wall_positions = []
-	for pos in initial_walls.keys():
+	var initial_wall_positions: Array = []
+	for pos in initial_walls:
 		initial_wall_positions.append({"x": pos.x, "y": pos.y})
-	
+
 	return {
 		"initial_walls": initial_wall_positions,
 		"fortress_spawned": initial_walls.size() > 0
 	}
 
 func load_save_data(data: Dictionary):
-	"""Load wall system state"""
 	initial_walls.clear()
-	
 	if data.has("initial_walls"):
 		for pos_data in data["initial_walls"]:
-			var pos = Vector2i(pos_data["x"], pos_data["y"])
+			var pos := Vector2i(pos_data["x"], pos_data["y"])
 			initial_walls[pos] = true
-	
-	# Recalculate buildable area after loading
 	call_deferred("_recalculate_buildable_area")
 
 func has_initial_fortress() -> bool:
-	"""Check if initial fortress has been spawned"""
-	return initial_walls.size() > 0
+	return not initial_walls.is_empty()
