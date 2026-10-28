@@ -1,6 +1,6 @@
 [gd_scene load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://Scripts/monster_target.gd" id="1_target"]
+[ext_resource type="Script" uid="uid://25ohrgvx7o58" path="res://Scripts/MiniGame 1/monster_target.gd" id="1_target"]
 
 [node name="MonsterTarget" type="Node2D"]
 script = ExtResource("1_target")

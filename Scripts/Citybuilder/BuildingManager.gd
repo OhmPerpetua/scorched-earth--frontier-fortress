@@ -12,8 +12,8 @@ signal placement_started(building_id: String)
 
 const BUILDINGS_DATA_PATH := "res://Data/buildings_data.json"
 
-const WALL_CORNER_SCENE := "res://Scenes/Buildings/WallCorner.tscn"
-const WALL_STRAIGHT_SCENE := "res://Scenes/Buildings/Wall.tscn"
+const WALL_CORNER_SCENE := "res://Scenes/city builder/Buildings/WallCorner.tscn"
+const WALL_STRAIGHT_SCENE := "res://Scenes/city builder/Buildings/Wall.tscn"
 
 # Building definitions loaded from JSON
 var building_definitions: Dictionary = {}

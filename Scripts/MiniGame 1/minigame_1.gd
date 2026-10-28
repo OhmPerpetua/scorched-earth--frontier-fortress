@@ -1,7 +1,7 @@
 extends Node2D
 
-const MAIN_WORLD_SCENE := "res://Scenes/MainWorld.tscn"
-const TARGET_SCENE := preload("res://Scenes/MonsterTarget.tscn")
+const MAIN_WORLD_SCENE := "res://Scenes/city builder/MainWorld.tscn"
+const TARGET_SCENE := preload("res://Scenes/Minigame 1/MonsterTarget.tscn")
 
 const MAX_ESCAPED := 5
 const HORIZON_RATIO := 0.55

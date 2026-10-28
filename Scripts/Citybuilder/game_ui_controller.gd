@@ -1655,7 +1655,7 @@ func _on_main_button_pressed(button_name: String):
 			_toggle_panel("settings_menu")
 
 func _open_minigame():
-	var minigame_scene_path = "res://Scenes/Minigame1.tscn"
+	var minigame_scene_path = "res://Scenes/Minigame 1/Minigame1.tscn"
 	if ResourceLoader.exists(minigame_scene_path):
 		get_tree().change_scene_to_file(minigame_scene_path)
 	else:

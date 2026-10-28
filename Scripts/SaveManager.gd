@@ -9,20 +9,22 @@ signal offline_production_calculated(resources_gained: Dictionary, time_away: fl
 
 const SAVE_PATH := "user://game_save.json"
 const TEMP_SAVE_PATH := "user://game_save.tmp"
-const MAX_OFFLINE_HOURS := 24.0  # Maximum hours of offline production (prevent abuse)
+const MAX_OFFLINE_HOURS := 24.0
 
-# 60s to rozsądny kompromis: nie pisze za często na dysk, a max 60s postępu
-# zostanie utracone, jeśli system zabije aplikację bez ostrzeżenia.
 @export var autosave_interval: float = 60.0
-
-# [MOBILE-FIX] Czy autosave jest aktywny (można wyłączyć w menu opcji)
 var autosave_enabled: bool = true
 
-# [MOBILE-FIX] Timer do autosave
 var _autosave_timer: Timer = null
-
-# [MOBILE-FIX] Flaga blokująca zapis, gdy gra jest w trakcie zapisu
 var _is_saving: bool = false
+
+# Cache of last known-good buildings data.
+# Used to prevent an invalid-state autosave from wiping the buildings list.
+var _cached_buildings_data: Array = []
+
+# True after the initial disk load has completed. On subsequent
+# main_world._ready() calls (scene re-entry), we can keep the autoload
+# resource state in memory instead of re-reading disk.
+var _initial_load_done: bool = false
 
 # Save data structure
 var save_data: Dictionary = {
@@ -33,16 +35,9 @@ var save_data: Dictionary = {
 }
 
 func _ready():
-	# [MOBILE-FIX] Skonfiguruj Timer autosave
 	_setup_autosave_timer()
-	
-	# [MOBILE-FIX] WAŻNE: Wyłącz automatyczne wyjście przy NOTIFICATION_WM_GO_BACK_REQUEST.
-	# Dzięki temu możemy zapisać grę ZANIM system ją zamknie.
-	# Bez tego Godot domyślnie kończy działanie przyciskiem Back na Androidzie.
+	# Don't auto-quit on Android Back — we need to save first.
 	get_tree().set_auto_accept_quit(false)
-	
-	# Wczytaj ustawienie autosave (opcjonalnie, jeśli masz system opcji)
-	# autosave_enabled = _load_autosave_setting()
 
 func _setup_autosave_timer():
 	_autosave_timer = Timer.new()
@@ -58,101 +53,104 @@ func _on_autosave_timeout():
 		return
 	if _is_saving:
 		return
-	# [MOBILE-FIX] Zapisuj tylko jeśli BuildingManager jest gotowy
-	if not BuildingManager or not BuildingManager.has_method("get_save_data"):
-		return
-	print("SaveManager: Autosave triggered")
+	# [SCENE-SAFETY] Only save when we can write valid building data,
+	# OR when at least resources can be saved. save_game() handles the
+	# partial-write internally.
 	save_game()
 
 # ============================================
-# NOTIFICATIONS - Mobile-safe saving
+# VALIDITY GUARDS
+# ============================================
+
+func _can_save_buildings() -> bool:
+	"""True only when the main world is loaded and its container is valid."""
+	if not is_instance_valid(BuildingManager):
+		return false
+	if BuildingManager.buildings_container == null:
+		return false
+	if not is_instance_valid(BuildingManager.buildings_container):
+		return false
+	return true
+
+# ============================================
+# NOTIFICATIONS
 # ============================================
 
 func _notification(what: int):
-	# [MOBILE-FIX] Android/iOS: zapisuj gdy aplikacja wychodzi w tło.
-	# To jest GŁÓWNY punkt zapisu na mobile. Nawet jeśli system zabije
-	# aplikację później, mamy świeży save.
 	if what == NOTIFICATION_APPLICATION_PAUSED:
-		print("SaveManager: App paused - saving...")
 		if not _is_saving:
 			save_game()
-	
-	# [MOBILE-FIX] Dodatkowe zabezpieczenie: focus out (np. gdy gracz
-	# przełącza się na inne okno na tablecie w trybie multi-window).
+
 	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 		if not _is_saving:
 			save_game()
-	
-	# [MOBILE-FIX] Android: przycisk Back. Domyślnie Godot zamyka aplikację,
-	# ale my wyłączyliśmy auto_accept_quit, więc musimy sami zadbać o save
-	# i ostatecznie o quit.
+
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		print("SaveManager: Back button pressed - saving and quitting...")
 		if not _is_saving:
 			save_game()
-		# Po zapisie zamykamy aplikację
 		get_tree().quit()
-	
-	# Desktop: klasyczny close request (X w oknie)
+
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
-		print("SaveManager: WM close request - saving...")
 		if not _is_saving:
 			save_game()
 		get_tree().quit()
 
 # ============================================
-# SAVE GAME - Atomic write
+# SAVE
 # ============================================
 
 func save_game():
-	"""Save entire game state using atomic write (temp file + rename)"""
+	"""Save game state atomically. Resources always saved; buildings only
+	if the main world is currently loaded (otherwise the cached last-known-good
+	building data is preserved)."""
 	if _is_saving:
 		return
 	_is_saving = true
-	
+
 	save_data["version"] = 1
 	save_data["last_save_timestamp"] = Time.get_unix_time_from_system()
-	
-	# Save resources
 	save_data["resources"] = ResourceManager.resources.duplicate()
-	
-	# Save buildings
-	save_data["buildings"] = BuildingManager.get_save_data()
-	
-	# Save wall system state
-	save_data["wall_system"] = WallManager.get_save_data()
-	
-	# [MOBILE-FIX] Atomic write: najpierw zapisujemy do pliku tymczasowego,
-	# potem podmieniamy. Dzięki temu jeśli proces zostanie zabity w trakcie
-	# zapisu, stary save pozostaje nietknięty.
-	var json_text = JSON.stringify(save_data, "\t")
-	
-	# Krok 1: zapis do pliku tymczasowego
-	var temp_file = FileAccess.open(TEMP_SAVE_PATH, FileAccess.WRITE)
+
+	if _can_save_buildings():
+		var buildings_data := BuildingManager.get_save_data()
+		var wall_data := WallManager.get_save_data()
+		save_data["buildings"] = buildings_data
+		save_data["wall_system"] = wall_data
+		_cached_buildings_data = buildings_data
+	else:
+		# Main world not active (e.g., we're in a minigame scene).
+		# Do NOT overwrite the buildings/wall data — keep the previous snapshot
+		# so autosaves during minigame cannot wipe placed buildings.
+		if save_data.has("buildings") and save_data["buildings"].is_empty():
+			save_data["buildings"] = _cached_buildings_data
+		# wall_system is left untouched.
+		print("SaveManager: Main world inactive — preserving previous building data")
+
+	var json_text := JSON.stringify(save_data, "\t")
+
+	# Atomic write: temp file, verify, then rename.
+	var temp_file := FileAccess.open(TEMP_SAVE_PATH, FileAccess.WRITE)
 	if not temp_file:
 		push_error("SaveManager: Could not open temp save file!")
 		_is_saving = false
 		return
-	
+
 	temp_file.store_string(json_text)
 	temp_file.close()
-	
-	# Krok 2: weryfikacja, że plik tymczasowy istnieje i ma sens
+
 	if not FileAccess.file_exists(TEMP_SAVE_PATH):
 		push_error("SaveManager: Temp save file was not created!")
 		_is_saving = false
 		return
-	
-	# Krok 3: usuń stary save i przemianuj temp na właściwy
+
 	if FileAccess.file_exists(SAVE_PATH):
 		DirAccess.remove_absolute(SAVE_PATH)
-	
-	var err = DirAccess.rename_absolute(TEMP_SAVE_PATH, SAVE_PATH)
+
+	var err := DirAccess.rename_absolute(TEMP_SAVE_PATH, SAVE_PATH)
 	if err != OK:
-		# Fallback: jeśli rename się nie uda, kopiujemy przez odczyt/zapis
 		push_warning("SaveManager: Rename failed, falling back to copy")
-		var src = FileAccess.open(TEMP_SAVE_PATH, FileAccess.READ)
-		var dst = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+		var src := FileAccess.open(TEMP_SAVE_PATH, FileAccess.READ)
+		var dst := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 		if src and dst:
 			dst.store_string(src.get_as_text())
 			dst.close()
@@ -162,128 +160,144 @@ func save_game():
 			push_error("SaveManager: Could not finalize save file!")
 			_is_saving = false
 			return
-	
+
 	print("SaveManager: Game saved at ", Time.get_datetime_string_from_system())
 	_is_saving = false
 	game_saved.emit()
 
 # ============================================
-# LOAD GAME
+# LOAD
 # ============================================
 
 func load_game():
-	"""Load game and calculate offline production"""
-	# [MOBILE-FIX] Jeśli istnieje plik tymczasowy (np. proces został zabity
-	# w trakcie zapisu), spróbuj go najpierw odzyskać.
+	"""Load game and calculate offline production."""
+
+	# Recover interrupted write.
 	if FileAccess.file_exists(TEMP_SAVE_PATH):
 		print("SaveManager: Temp save file found - recovering...")
 		if FileAccess.file_exists(SAVE_PATH):
 			DirAccess.remove_absolute(SAVE_PATH)
 		DirAccess.rename_absolute(TEMP_SAVE_PATH, SAVE_PATH)
-	
+
 	if not FileAccess.file_exists(SAVE_PATH):
 		print("SaveManager: No save file found, starting fresh")
+		_initial_load_done = true
 		game_loaded.emit()
 		return
-	
-	var file = FileAccess.open(SAVE_PATH, FileAccess.READ)
+
+	var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
 	if not file:
 		push_error("SaveManager: Could not open save file")
+		_initial_load_done = true
 		game_loaded.emit()
 		return
-	
-	var json_text = file.get_as_text()
+
+	var json_text := file.get_as_text()
 	file.close()
-	
-	var json = JSON.new()
-	var error = json.parse(json_text)
-	if error != OK:
+
+	var json := JSON.new()
+	if json.parse(json_text) != OK:
 		push_error("SaveManager: Failed to parse save file")
+		_initial_load_done = true
 		game_loaded.emit()
 		return
-	
+
 	save_data = json.get_data()
-	
-	# Load resources first
+
+	# [SCENE-REENTRY] On second and subsequent main_world._ready() calls
+	# (i.e., returning from a minigame), only rebuild building NODES.
+	# Do NOT overwrite runtime resources — they may have been modified
+	# during the minigame (rewards, costs) and the autoload state is
+	# already the source of truth.
+	if _initial_load_done:
+		print("SaveManager: Scene re-entry — rebuilding building nodes only")
+		if save_data.has("buildings"):
+			BuildingManager.load_save_data(save_data["buildings"])
+		if save_data.has("wall_system"):
+			WallManager.load_save_data(save_data["wall_system"])
+		game_loaded.emit()
+		return
+
+	_initial_load_done = true
+
+	# Load resources.
 	if save_data.has("resources"):
-		for res_id in save_data["resources"].keys():
+		for res_id in save_data["resources"]:
 			ResourceManager.resources[res_id] = save_data["resources"][res_id]
 		ResourceManager.resources_loaded.emit()
-	
-	# Load buildings
+
+	# Load buildings (recreates nodes).
 	if save_data.has("buildings"):
+		_cached_buildings_data = save_data["buildings"]
 		BuildingManager.load_save_data(save_data["buildings"])
-	
-	# Load wall system state
+
+	# Load wall system.
 	if save_data.has("wall_system"):
 		WallManager.load_save_data(save_data["wall_system"])
-	
-	# Calculate offline production
+
 	_calculate_offline_production()
-	
+
 	print("SaveManager: Game loaded")
 	game_loaded.emit()
 
 # ============================================
-# OFFLINE PRODUCTION (bez zmian)
+# OFFLINE PRODUCTION (unchanged behaviour)
 # ============================================
 
 func _calculate_offline_production():
-	"""Calculate resources earned while game was closed"""
 	if not save_data.has("last_save_timestamp"):
 		return
-	
+
 	var last_timestamp: float = save_data["last_save_timestamp"]
 	var current_timestamp: float = Time.get_unix_time_from_system()
 	var seconds_away: float = current_timestamp - last_timestamp
-	
+
 	if seconds_away <= 0:
 		return
-	
-	var max_offline_seconds = MAX_OFFLINE_HOURS * 3600.0
+
+	var max_offline_seconds := MAX_OFFLINE_HOURS * 3600.0
 	seconds_away = min(seconds_away, max_offline_seconds)
-	
+
 	if seconds_away < 10:
 		return
-	
+
 	var resources_gained: Dictionary = {}
-	
-	var buildings = BuildingManager.get_all_buildings()
-	for building in buildings:
+
+	for building in BuildingManager.get_all_buildings():
 		if not is_instance_valid(building):
 			continue
-		
-		var produces_resource = ""
-		var production_amount = 0
-		var production_interval = 1.0
-		
+
+		var produces_resource := ""
+		var production_amount := 0
+		var production_interval := 1.0
+
 		if "produces_resource" in building:
 			produces_resource = building.produces_resource
 		if "production_amount" in building:
 			production_amount = building.production_amount
 		if "production_interval" in building:
 			production_interval = building.production_interval
-		
+
 		if produces_resource == "" or production_amount <= 0:
 			continue
 		if "state" in building and building.state != Building.BuildingState.ACTIVE:
 			continue
-		
-		var ticks = floor(seconds_away / production_interval)
-		var total_produced = int(ticks * production_amount)
-		
+
+		var ticks := floorf(seconds_away / production_interval)
+		var total_produced := int(ticks * production_amount)
+
 		if total_produced > 0:
 			if not resources_gained.has(produces_resource):
 				resources_gained[produces_resource] = 0
 			resources_gained[produces_resource] += total_produced
-	
-	for res_id in resources_gained.keys():
-		var amount = resources_gained[res_id]
+
+	for res_id in resources_gained:
+		var amount: int = resources_gained[res_id]
 		ResourceManager.add_amount(res_id, amount)
 		print("SaveManager: Offline production - ", res_id, ": +", amount)
-	
+
 	if resources_gained.size() > 0:
-		var hours_away = seconds_away / 3600.0
+		var hours_away := seconds_away / 3600.0
 		offline_production_calculated.emit(resources_gained, seconds_away)
 		print("SaveManager: You were away for ", snapped(hours_away, 0.1), " hours")
 
@@ -292,28 +306,26 @@ func _calculate_offline_production():
 # ============================================
 
 func get_time_since_last_save() -> float:
-	"""Returns seconds since last save"""
 	if not save_data.has("last_save_timestamp"):
 		return 0.0
 	return Time.get_unix_time_from_system() - save_data["last_save_timestamp"]
 
 func delete_save():
-	"""Delete save file (for new game)"""
 	if FileAccess.file_exists(SAVE_PATH):
 		DirAccess.remove_absolute(SAVE_PATH)
 		print("SaveManager: Save deleted")
 	if FileAccess.file_exists(TEMP_SAVE_PATH):
 		DirAccess.remove_absolute(TEMP_SAVE_PATH)
+	# Reset session state so the next load is a fresh, full load.
+	_initial_load_done = false
+	_cached_buildings_data = []
 
 func has_save() -> bool:
-	"""Check if save file exists"""
 	return FileAccess.file_exists(SAVE_PATH)
 
 func force_save():
-	"""Force an immediate save (call from menu, etc)"""
 	save_game()
 
-# [MOBILE-FIX] Publiczne API do sterowania autosave z menu opcji
 func set_autosave_enabled(enabled: bool):
 	autosave_enabled = enabled
 	if _autosave_timer:
@@ -323,6 +335,6 @@ func set_autosave_enabled(enabled: bool):
 			_autosave_timer.stop()
 
 func set_autosave_interval(seconds: float):
-	autosave_interval = max(10.0, seconds)  # Minimum 10s, żeby nie zabić wydajności
+	autosave_interval = max(10.0, seconds)
 	if _autosave_timer:
 		_autosave_timer.wait_time = autosave_interval

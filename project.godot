@@ -18,9 +18,9 @@ config/icon="res://icon.svg"
 [autoload]
 
 ResourceManager="*res://Scripts/ResourceManager.gd"
-BuildingManager="*res://Scripts/BuildingManager.gd"
+BuildingManager="*res://Scripts/Citybuilder/BuildingManager.gd"
 SaveManager="*res://Scripts/SaveManager.gd"
-WallManager="*res://Scripts/WallManager.gd"
+WallManager="*res://Scripts/Citybuilder/WallManager.gd"
 
 [display]
 

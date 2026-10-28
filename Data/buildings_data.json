@@ -3,7 +3,7 @@
 		"farm": {
 			"name": "Farm",
 			"description": "Produces gold over time",
-			"scene_path": "res://Scenes/Buildings/Farm.tscn",
+			"scene_path": "res://Scenes/city builder/Buildings/Farm.tscn",
 			"icon_path": "res://Textures/icons/building_farm.png",
 			"category": "production",
 			"size": [1, 1],
@@ -24,7 +24,7 @@
 		"house": {
 			"name": "House",
 			"description": "Increases population capacity",
-			"scene_path": "res://Scenes/Buildings/House.tscn",
+			"scene_path": "res://Scenes/city builder/Buildings/House.tscn",
 			"icon_path": "res://Textures/icons/building_house.png",
 			"category": "housing",
 			"size": [1, 1],
@@ -39,7 +39,7 @@
 		"barracks": {
 			"name": "Barracks",
 			"description": "Train military units",
-			"scene_path": "res://Scenes/Buildings/Barracks.tscn",
+			"scene_path": "res://Scenes/city builder/Buildings/Barracks.tscn",
 			"icon_path": "res://Textures/icons/building_barracks.png",
 			"category": "military",
 			"size": [2, 2],
@@ -54,7 +54,7 @@
 		"mine": {
 			"name": "Mine",
 			"description": "Extracts iron ore",
-			"scene_path": "res://Scenes/Buildings/Mine.tscn",
+			"scene_path": "res://Scenes/city builder/Buildings/Mine.tscn",
 			"icon_path": "res://Textures/icons/building_mine.png",
 			"category": "production",
 			"size": [1, 1],
@@ -72,7 +72,7 @@
 		"tower": {
 			"name": "Tower",
 			"description": "Defensive structure",
-			"scene_path": "res://Scenes/Buildings/Tower.tscn",
+			"scene_path": "res://Scenes/city builder/Buildings/Tower.tscn",
 			"icon_path": "res://Textures/icons/building_tower.png",
 			"category": "defense",
 			"size": [1, 1],
@@ -86,7 +86,7 @@
 		"wall": {
 			"name": "Wall",
 			"description": "Basic defensive wall",
-			"scene_path": "res://Scenes/Buildings/WallCorner.tscn",
+			"scene_path": "res://Scenes/city builder/Buildings/WallCorner.tscn",
 			"icon_path": "res://Textures/icons/building_wall.png",
 			"category": "defense",
 			"size": [1, 1],
@@ -119,7 +119,7 @@
 		"farm2": {
 			"name": "Farm Lv.2",
 			"description": "Improved farm - produces more gold",
-			"scene_path": "res://Scenes/Buildings/Farm2.tscn",
+			"scene_path": "res://Scenes/city builder/Buildings/Farm2.tscn",
 			"icon_path": "res://Textures/icons/building_farm2.png",
 			"category": "production",
 			"size": [1, 1],

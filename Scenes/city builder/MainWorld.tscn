@@ -1,13 +1,13 @@
 [gd_scene load_steps=8 format=3 uid="uid://l0rausijnc8l"]
 
-[ext_resource type="Script" uid="uid://bgwx6bid70p0d" path="res://Scripts/main_world.gd" id="1_7u2t8"]
-[ext_resource type="Script" uid="uid://cu4c7m7pkwy4q" path="res://Scripts/camera_3d.gd" id="1_fqhjb"]
-[ext_resource type="PackedScene" uid="uid://ppdac1qbq26f" path="res://Scenes/GameUIController.tscn" id="2_j7nbv"]
-[ext_resource type="Shader" uid="uid://co340nnnu4xxx" path="res://Shaders/grass_wind.gdshader" id="4_grass"]
+[ext_resource type="Script" uid="uid://bgwx6bid70p0d" path="res://Scripts/Citybuilder/main_world.gd" id="1_xxdxq"]
+[ext_resource type="PackedScene" uid="uid://ppdac1qbq26f" path="res://Scenes/city builder/GameUIController.tscn" id="2_x4118"]
+[ext_resource type="Script" uid="uid://cu4c7m7pkwy4q" path="res://Scripts/Citybuilder/camera_3d.gd" id="3_6hjfi"]
+[ext_resource type="Shader" uid="uid://co340nnnu4xxx" path="res://Shaders/grass_wind.gdshader" id="4_eu75g"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_grass"]
 render_priority = 0
-shader = ExtResource("4_grass")
+shader = ExtResource("4_eu75g")
 shader_parameter/grass_color = Color(0.15, 0.45, 0.15, 1)
 shader_parameter/arch_color = Color(0.75, 0.85, 0.65, 1)
 shader_parameter/move_speed = 2.0
@@ -28,9 +28,9 @@ material = SubResource("ShaderMaterial_grass")
 [sub_resource type="BoxMesh" id="BoxMesh_fqhjb"]
 
 [node name="root" type="Node3D"]
-script = ExtResource("1_7u2t8")
+script = ExtResource("1_xxdxq")
 
-[node name="GameUIController" parent="." instance=ExtResource("2_j7nbv")]
+[node name="GameUIController" parent="." instance=ExtResource("2_x4118")]
 position = Vector2(355.23773, 109.99545)
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
@@ -38,7 +38,7 @@ transform = Transform3D(0.9154239, 0.18838727, -0.35568157, 0.40249115, -0.42846
 
 [node name="Camera3D" type="Camera3D" parent="."]
 transform = Transform3D(0.70710677, -0.49999997, 0.49999997, 0, 0.70710677, 0.70710677, -0.70710677, -0.49999997, 0.49999997, 0, 11.029477, 9.508266)
-script = ExtResource("1_fqhjb")
+script = ExtResource("3_6hjfi")
 
 [node name="Grass ground" type="MeshInstance3D" parent="."]
 transform = Transform3D(148.42139, 0, 0, 0, 0.8577416, 0, 0, 0, 169.6925, 0, 0, 0)

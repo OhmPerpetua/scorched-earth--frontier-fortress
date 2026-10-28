@@ -1,7 +1,7 @@
 extends Area2D
 
 # Set the path to your target scene in the Inspector
-@export var target_scene: String = "res://Scenes/MainWorld.tscn"
+@export var target_scene: String = "res://Scenes/city builder/MainWorld.tscn"
 
 func _ready():
 	# Enable input processing for this area

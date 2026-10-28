@@ -1,8 +1,8 @@
 [gd_scene load_steps=11 format=3 uid="uid://bpugc51ou7yo"]
 
-[ext_resource type="Script" uid="uid://ccsdbli0bpeab" path="res://Scripts/minigame_1.gd" id="1_minigame"]
-[ext_resource type="Script" uid="uid://ccc1q6bs35fu8" path="res://Scripts/turret_3d.gd" id="2_turret"]
-[ext_resource type="Script" uid="uid://b44rtjwkj31dm" path="res://Scripts/scenery.gd" id="3_scenery"]
+[ext_resource type="Script" uid="uid://ccsdbli0bpeab" path="res://Scripts/MiniGame 1/minigame_1.gd" id="1_minigame"]
+[ext_resource type="Script" uid="uid://ccc1q6bs35fu8" path="res://Scripts/MiniGame 1/turret_3d.gd" id="2_turret"]
+[ext_resource type="Script" uid="uid://b44rtjwkj31dm" path="res://Scripts/MiniGame 1/scenery.gd" id="3_scenery"]
 
 [sub_resource type="Environment" id="Env"]
 background_mode = 1

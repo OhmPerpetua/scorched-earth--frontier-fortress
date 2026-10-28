@@ -3,7 +3,7 @@ extends Node3D
 # Main World Controller
 # Sets up BuildingManager references and handles global game logic
 
-const BuildableGroundManagerScript = preload("res://Scripts/BuildableGroundManager.gd")
+const BuildableGroundManagerScript = preload("res://Scripts/Citybuilder/BuildableGroundManager.gd")
 
 @onready var grid_map: GridMap = $GridMap
 @onready var buildings_container: Node3D = $Budynki
