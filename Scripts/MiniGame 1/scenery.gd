@@ -2,8 +2,12 @@ extends Node2D
 
 # Draws a simple sky + ground backdrop with a horizon line.
 # Placed inside Game, before targets, so it renders behind everything.
+#
+# NOTE: HORIZON_RATIO is duplicated in minigame_1.gd. If you change it
+# here, change it there too — otherwise targets will spawn either
+# floating in the sky or already halfway down the ground.
 
-const HORIZON_RATIO := 0.55
+const HORIZON_RATIO := 0.15
 const SKY_COLOR := Color(0.42, 0.55, 0.72)
 const GROUND_COLOR := Color(0.30, 0.26, 0.20)
 const HORIZON_GLOW := Color(0.55, 0.60, 0.68)

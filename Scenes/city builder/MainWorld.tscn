@@ -51,5 +51,5 @@ collision_mask = 8
 [node name="Budynki" type="Node3D" parent="."]
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Budynki"]
-transform = Transform3D(4.3442864, 0, 0, 0, 6.6777277, 0, 0, 0, 6.5346212, 0, -4.312064, 0)
+transform = Transform3D(4.3442864, 0, 0, 0, 6.6777277, 0, 0, 0, 6.5346212, 0, -44.31532, 0)
 mesh = SubResource("BoxMesh_fqhjb")

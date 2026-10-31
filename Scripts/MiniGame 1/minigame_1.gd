@@ -4,7 +4,7 @@ const MAIN_WORLD_SCENE := "res://Scenes/city builder/MainWorld.tscn"
 const TARGET_SCENE := preload("res://Scenes/Minigame 1/MonsterTarget.tscn")
 
 const MAX_ESCAPED := 5
-const HORIZON_RATIO := 0.55
+const HORIZON_RATIO := 0.15
 const POINTS_PER_HIT := 10
 const SPAWN_INTERVAL_MIN := 0.8
 const SPAWN_INTERVAL_MAX := 2.0
@@ -14,6 +14,8 @@ const FAR_SPEED := 90.0
 const NEAR_SPEED := 200.0
 const FAR_MARGIN_BELOW_HORIZON := 40.0
 const NEAR_MARGIN_ABOVE_BOTTOM := 200.0
+const SPAWN_X_MARGIN := 80.0
+const ESCAPE_Y_PADDING := 100.0
 
 @onready var menu: Control = $Menu
 @onready var game: Node2D = $Game
@@ -86,11 +88,48 @@ func _process(delta):
 	crosshair.position = mouse_pos
 	turret.aim_screen_pos = mouse_pos
 
+	_update_targets()
+
 	spawn_timer += delta
 	if spawn_timer >= next_spawn_time:
 		spawn_timer = 0.0
 		_spawn_target()
 		_roll_next_spawn_time()
+
+# ============================================
+# TARGET LIFECYCLE (perspective approximation)
+# ============================================
+
+func _update_targets():
+	# Monsters spawn at the horizon and walk toward the player (down the
+	# screen). As their global Y increases they grow toward NEAR_SCALE and
+	# speed up toward NEAR_SPEED, giving a cheap but convincing perspective
+	# effect. Once past the bottom edge, they count as escaped.
+	var vp := get_viewport_rect().size
+	var horizon_y := vp.y * HORIZON_RATIO
+	var far_y := horizon_y + FAR_MARGIN_BELOW_HORIZON
+	var near_y := vp.y - NEAR_MARGIN_ABOVE_BOTTOM
+	var escape_y := vp.y + ESCAPE_Y_PADDING
+	var y_range := maxf(near_y - far_y, 1.0)
+
+	var difficulty: float = 1.0 + score / 150.0
+	var speed_mult := minf(difficulty, 3.0)
+
+	for target in targets_container.get_children():
+		if not is_instance_valid(target) or not target.alive:
+			continue
+
+		var t: float = clampf((target.global_position.y - far_y) / y_range, 0.0, 1.0)
+		target.scale = Vector2.ONE * lerpf(FAR_SCALE, NEAR_SCALE, t)
+		target.speed = lerpf(FAR_SPEED, NEAR_SPEED, t) * speed_mult
+
+		if target.global_position.y > escape_y:
+			# Meta flag prevents a double-emit in case the target scene
+			# also runs its own bounds check.
+			if not target.has_meta("escaped"):
+				target.set_meta("escaped", true)
+				target.escaped.emit(target)
+			target.queue_free()
 
 func _roll_next_spawn_time():
 	var difficulty: float = 1.0 + score / 200.0
@@ -102,28 +141,28 @@ func _roll_next_spawn_time():
 func _spawn_target():
 	var vp := get_viewport_rect().size
 	var horizon_y := vp.y * HORIZON_RATIO
-	var far_y := horizon_y + FAR_MARGIN_BELOW_HORIZON
-	var near_y := vp.y - NEAR_MARGIN_ABOVE_BOTTOM
+	var spawn_y := horizon_y + FAR_MARGIN_BELOW_HORIZON
 
-	var target_y := rng.randf_range(far_y, near_y)
-	var t: float = (target_y - far_y) / (near_y - far_y)
-	var depth_scale: float = lerpf(FAR_SCALE, NEAR_SCALE, t)
+	# Random horizontal lane, with margins so monsters aren't cut by
+	# the screen edge at full NEAR_SCALE.
+	var spawn_x := rng.randf_range(SPAWN_X_MARGIN, vp.x - SPAWN_X_MARGIN)
 
 	var target = TARGET_SCENE.instantiate()
 	targets_container.add_child(target)
 
-	var from_left := rng.randf() < 0.5
-	var spawn_x: float = -50.0 if from_left else vp.x + 50.0
-	target.position = Vector2(spawn_x, target_y)
-	target.scale = Vector2.ONE * depth_scale
-	target.direction = Vector2.RIGHT if from_left else Vector2.LEFT
+	target.global_position = Vector2(spawn_x, spawn_y)
+	target.scale = Vector2.ONE * FAR_SCALE
+	target.direction = Vector2.DOWN
 
 	var difficulty: float = 1.0 + score / 150.0
-	var base_speed: float = lerpf(FAR_SPEED, NEAR_SPEED, t)
-	target.speed = base_speed * minf(difficulty, 3.0)
+	target.speed = FAR_SPEED * minf(difficulty, 3.0)
 
 	target.escaped.connect(_on_target_escaped)
 	target.hit.connect(_on_target_hit)
+
+# ============================================
+# SCORE / HUD
+# ============================================
 
 func _on_target_escaped(_target):
 	escaped_count += 1
@@ -142,6 +181,10 @@ func _update_hud():
 func _clear_targets():
 	for child in targets_container.get_children():
 		child.queue_free()
+
+# ============================================
+# INPUT
+# ============================================
 
 func _unhandled_input(event: InputEvent):
 	if not playing:
