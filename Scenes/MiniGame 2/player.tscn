@@ -1,4 +1,4 @@
-[gd_scene load_steps=4 format=3 uid="uid://dp530ldxqsqro"]
+[gd_scene load_steps=5 format=3 uid="uid://dp530ldxqsqro"]
 
 [ext_resource type="Script" uid="uid://o3bh4i2hgmty" path="res://Scripts/MiniGame 2/player.gd" id="1_player"]
 [ext_resource type="PackedScene" uid="uid://tm0w7hwqwo8q" path="res://Scenes/MiniGame 2/character_rig.tscn" id="2_5l0q0"]
@@ -7,21 +7,52 @@
 radius = 22.0
 height = 180.0
 
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_5l0q0"]
+radius = 24.0
+height = 160.0
+
 [node name="Player" type="CharacterBody2D"]
-position = Vector2(643, 439)
+collision_mask = 0
 script = ExtResource("1_player")
+move_speed = null
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(0, -90)
 shape = SubResource("CapsuleShape2D_djwdn")
 
 [node name="Rig" parent="." instance=ExtResource("2_5l0q0")]
+hip_height = 80.0
+torso_rest_y = null
+head_rest_y = null
+stride = null
+step_height = null
+cycle_speed = null
+walk_blend_speed = null
+bob_amount = null
+idle_breath_speed = null
+idle_breath_amount = null
+arm_rest_swing = null
+arm_walk_swing = null
+arm_walk_lift = null
 
 [node name="WeaponHolder" type="Node2D" parent="Rig/Body/ArmR/Upper/Lower/Hand" index="0"]
 
 [node name="Blade" type="Polygon2D" parent="Rig/Body/ArmR/Upper/Lower/Hand/WeaponHolder"]
 
 [node name="Polygon2D" type="Polygon2D" parent="Rig/Body/ArmR/Upper/Lower/Hand/WeaponHolder"]
+
+[node name="Hurtbox" type="Area2D" parent="."]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+position = Vector2(0, -90)
+shape = SubResource("CapsuleShape2D_5l0q0")
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(0, -90)
+rotation_smoothing_enabled = true
+
+[node name="InvulnTimer" type="Timer" parent="."]
+one_shot = true
 
 [editable path="Rig"]
 [editable path="Rig/Body/ArmR"]

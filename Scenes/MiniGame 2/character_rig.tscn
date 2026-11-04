@@ -5,19 +5,6 @@
 
 [node name="CharacterRig" type="Node2D"]
 script = ExtResource("1_c1is0")
-hip_height = null
-torso_rest_y = null
-head_rest_y = null
-stride = null
-step_height = null
-cycle_speed = null
-walk_blend_speed = null
-bob_amount = null
-idle_breath_speed = null
-idle_breath_amount = null
-arm_rest_swing = null
-arm_walk_swing = null
-arm_walk_lift = null
 
 [node name="Body" type="Node2D" parent="."]
 
@@ -26,9 +13,13 @@ arm_walk_lift = null
 [node name="Torso" type="Sprite2D" parent="Body"]
 
 [node name="LegL" parent="Body" instance=ExtResource("2_c1is0")]
+bend_direction = -1
 
 [node name="LegR" parent="Body" instance=ExtResource("2_c1is0")]
+bend_direction = -1
 
 [node name="ArmL" parent="Body" instance=ExtResource("2_c1is0")]
+position = Vector2(0, -60)
 
 [node name="ArmR" parent="Body" instance=ExtResource("2_c1is0")]
+position = Vector2(0, -60)

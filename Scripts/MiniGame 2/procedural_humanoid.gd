@@ -53,10 +53,10 @@ func _ready() -> void:
 		head.scale = Vector2(40, 40) # Match your Head size
 
 func _process(delta: float) -> void:
-	_phase      += walk_speed * cycle_speed * delta
+	_phase += walk_speed * cycle_speed * delta
 	_idle_phase += idle_breath_speed * delta
-	_walk_weight = move_toward(_walk_weight, 1.0 if walk_speed > 5.0 else 0.0,
-							   delta * walk_blend_speed)
+	var target := 1.0 if absf(walk_speed) > 5.0 else 0.0
+	_walk_weight = move_toward(_walk_weight, target, delta * walk_blend_speed)
 
 	_apply_body()
 	_apply_legs()
@@ -74,18 +74,21 @@ func _apply_body() -> void:
 func _apply_legs() -> void:
 	for i in 2:
 		var leg: LimbIK = leg_l if i == 0 else leg_r
+		# fmod can return negative if _phase is negative, so we wrap it
 		var p := fmod(_phase + 0.5 * i, 1.0)
-
+		if p < 0.0:
+			p += 1.0
+			
 		var foot_forward: float
 		var foot_lift: float
 		if p < 0.5:
 			var t := p * 2.0                             # stance
-			foot_forward = lerpf(stride * 0.5, -stride * 0.5, t) * _walk_weight
+			foot_forward = lerpf(stride * 0.5, -stride * 0.5, t) * absf(_walk_weight)
 			foot_lift = 0.0
 		else:
 			var t := (p - 0.5) * 2.0                     # swing
-			foot_forward = lerpf(-stride * 0.5, stride * 0.5, t) * _walk_weight
-			foot_lift = sin(t * PI) * step_height * _walk_weight
+			foot_forward = lerpf(-stride * 0.5, stride * 0.5, t) * absf(_walk_weight)
+			foot_lift = sin(t * PI) * step_height * absf(_walk_weight)
 
 		var hip_world := leg.global_position
 		var foot_world := Vector2(hip_world.x + foot_forward * facing,

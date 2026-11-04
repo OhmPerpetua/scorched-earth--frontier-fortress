@@ -1,9 +1,49 @@
-[gd_scene load_steps=2 format=3 uid="uid://cja1a8pagdich"]
+[gd_scene load_steps=5 format=3 uid="uid://cja1a8pagdich"]
 
 [ext_resource type="Script" uid="uid://beury7226mse4" path="res://Scripts/MiniGame 2/minigame_2.gd" id="1_3enx5"]
+[ext_resource type="PackedScene" uid="uid://dp530ldxqsqro" path="res://Scenes/Minigame 2/Player.tscn" id="2_player"]
+
+[sub_resource type="Gradient" id="Gradient_sky"]
+colors = PackedColorArray(0.1, 0.15, 0.25, 1, 0.25, 0.3, 0.4, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_sky"]
+gradient = SubResource("Gradient_sky")
+width = 1280
+height = 720
+fill_to = Vector2(0, 1)
 
 [node name="Minigame2" type="Node2D"]
 script = ExtResource("1_3enx5")
+
+[node name="World" type="Node2D" parent="."]
+visible = false
+
+[node name="SkyParallax" type="Parallax2D" parent="World"]
+scroll_scale = Vector2(0.1, 0.1)
+repeat_size = Vector2(1280, 0)
+
+[node name="SkySprite" type="Sprite2D" parent="World/SkyParallax"]
+texture = SubResource("GradientTexture2D_sky")
+centered = false
+
+[node name="GroundParallax" type="Parallax2D" parent="World"]
+repeat_size = Vector2(1280, 0)
+
+[node name="GroundLine" type="ColorRect" parent="World/GroundParallax"]
+offset_right = 1280.0
+offset_bottom = 250.0
+color = Color(0.15, 0.18, 0.15, 1)
+
+[node name="GroundEdge" type="ColorRect" parent="World/GroundParallax"]
+offset_right = 1280.0
+offset_bottom = 4.0
+color = Color(0.4, 0.8, 0.4, 1)
+
+[node name="Player" parent="World" instance=ExtResource("2_player")]
+
+[node name="Enemies" type="Node2D" parent="World"]
+
+[node name="Pickups" type="Node2D" parent="World"]
 
 [node name="UILayer" type="CanvasLayer" parent="."]
 
