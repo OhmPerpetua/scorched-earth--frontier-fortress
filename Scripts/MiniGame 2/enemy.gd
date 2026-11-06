@@ -22,6 +22,8 @@ extends CharacterBody2D
 
 var health: int
 var is_dead: bool = false
+var _attack_tween: Tween = null
+
 var player: Player = null
 var is_attacking: bool = false
 var _cooldown_timer: float = 0.0
@@ -77,28 +79,29 @@ func _attack() -> void:
 	_cooldown_timer = attack_cooldown_time
 	
 	var facing := rig.facing
-	var tween := create_tween()
+	_attack_tween = create_tween() 
 	
 	var ready_pos := Vector2(-30 * facing, -40)
 	rig.set_hand_target("right", ready_pos)
-	tween.tween_interval(0.2)
+	_attack_tween.tween_interval(0.2)
 	
 	var swing_pos := Vector2(70 * facing, -20)
-	tween.tween_method(func(pos): rig.set_hand_target("right", pos), ready_pos, swing_pos, 0.1)
+	_attack_tween.tween_method(func(pos): rig.set_hand_target("right", pos), ready_pos, swing_pos, 0.1)
 	
-	tween.tween_callback(_check_hit)
+	_attack_tween.tween_callback(_check_hit)
 	
-	tween.tween_interval(0.3)
-	tween.tween_callback(_finish_attack)
+	_attack_tween.tween_interval(0.3)
+	_attack_tween.tween_callback(_finish_attack)
 
 func _finish_attack() -> void:
 	rig.clear_hand_target("right")
 	is_attacking = false
 
 func _check_hit() -> void:
+	if is_dead: return
+	
 	for area in attack_hitbox.get_overlapping_areas():
 		if area.get_parent() is Player:
-			# Pass the enemy's position so the player knows where the hit came from!
 			area.get_parent().take_damage(1, global_position)
 
 func _roll_appearance() -> void:
@@ -117,7 +120,7 @@ func _apply_random(sprite: Sprite2D, pool: Array[Texture2D]) -> void:
 	if not pool.is_empty():
 		sprite.texture = pool.pick_random()
 
-func take_damage(amount: int) -> void:
+func take_damage(amount: int, weapon_type: String = "") -> void:
 	if is_dead or hit_flash.time_left > 0: return
 	
 	health -= amount
@@ -125,12 +128,17 @@ func take_damage(amount: int) -> void:
 	rig.modulate = Color(1.0, 0.3, 0.3)
 	
 	if health <= 0:
-		die()
+		die(weapon_type)
 
-func die() -> void:
+func die(weapon_type: String = "") -> void:
 	if is_dead: return
 	is_dead = true
 	velocity = Vector2.ZERO
+	
+	if _attack_tween and _attack_tween.is_valid():
+		_attack_tween.kill()
+		
+	_handle_ammo_drop(weapon_type)
 	
 	var knockback_dir := 1.0
 	if is_instance_valid(player):
@@ -138,7 +146,6 @@ func die() -> void:
 		
 	rig.play_death(knockback_dir)
 	
-	# INSTANTLY remove from physics layers so pellets pass through
 	collision_layer = 0
 	collision_mask = 0
 	$CollisionShape2D.set_deferred("disabled", true)
@@ -151,6 +158,22 @@ func die() -> void:
 	if has_node("AttackHitbox"):
 		$AttackHitbox.collision_layer = 0
 		$AttackHitbox.set_deferred("monitoring", false)
+
+func _handle_ammo_drop(weapon_type: String) -> void:
+	var drop_chance := 0.0
+	if weapon_type == "knife":
+		drop_chance = 0.5
+	elif weapon_type == "shotgun":
+		drop_chance = 0.05
+		
+	if randf() < drop_chance:
+		# Load and spawn the pickup
+		var pickup_scene = load("res://Scenes/MiniGame 2/AmmoPickup.tscn")
+		if pickup_scene:
+			var pickup = pickup_scene.instantiate()
+			# Add to the world, at the enemy's feet
+			get_parent().add_child(pickup)
+			pickup.global_position = global_position + Vector2(0, -20)
 	
 func _on_hit_flash_timeout() -> void:
 	rig.modulate = Color(1.0, 1.0, 1.0)

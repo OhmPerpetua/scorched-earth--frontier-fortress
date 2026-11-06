@@ -46,8 +46,6 @@ color = Color(0.4, 0.8, 0.4, 1)
 
 [node name="EnemySpawner" parent="World" instance=ExtResource("3_r33h8")]
 
-[node name="Pickups" type="Node2D" parent="World"]
-
 [node name="PhysicsFloor" type="StaticBody2D" parent="World"]
 collision_mask = 0
 

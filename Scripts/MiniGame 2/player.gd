@@ -1,9 +1,15 @@
 class_name Player
 extends CharacterBody2D
 
+signal ammo_changed(current: int, max: int) # Used for UI
+
 enum Weapon { SHOTGUN, KNIFE }
 
 @export var move_speed: float = 300.0
+
+# --- NEW AMMO VARIABLES ---
+@export var max_ammo: int = 8
+var current_ammo: int = 8
 
 @onready var rig: ProceduralHumanoid = $Rig
 @onready var invuln_timer: Timer = $InvulnTimer
@@ -24,6 +30,9 @@ func _ready() -> void:
 	invuln_timer.timeout.connect(_on_invuln_timer_timeout)
 	_equip_weapon(Weapon.SHOTGUN)
 	rig.set_facing(1)
+	
+	# Initialize UI
+	ammo_changed.emit(current_ammo, max_ammo)
 
 func _physics_process(_delta: float) -> void:
 	if health <= 0: return
@@ -36,8 +45,6 @@ func _physics_process(_delta: float) -> void:
 		
 	velocity = Vector2(input_x * move_speed, 0)
 	move_and_slide()
-	
-	# Pass negative values for backwards walking
 	rig.walk_speed = velocity.x 
 
 	if Input.is_key_pressed(KEY_1) and current_weapon != Weapon.SHOTGUN:
@@ -65,6 +72,16 @@ func _equip_weapon(weapon: Weapon) -> void:
 		shotgun.visible = false
 		knife.visible = true
 
+# --- Ammo Logic ---
+func add_ammo(amount: int) -> bool:
+	if current_ammo >= max_ammo:
+		return false # Cannot pick up if full
+		
+	current_ammo = mini(current_ammo + amount, max_ammo)
+	ammo_changed.emit(current_ammo, max_ammo)
+	return true
+
+# --- Attack Logic ---
 func _unhandled_input(event: InputEvent) -> void:
 	if health <= 0: return
 
@@ -79,6 +96,13 @@ func _attack() -> void:
 	elif current_weapon == Weapon.KNIFE: _swing_knife()
 
 func _fire_shotgun() -> void:
+	if current_ammo <= 0:
+		print("CLICK... out of ammo!")
+		return # Can't fire without ammo
+		
+	current_ammo -= 1
+	ammo_changed.emit(current_ammo, max_ammo)
+	
 	is_attacking = true
 	print("BANG!") 
 	
@@ -98,7 +122,6 @@ func _fire_shotgun_pellets() -> void:
 	var facing_dir = 1.0 if rig.facing == 1 else -1.0
 	
 	for i in range(6):
-		# FIX: 5 degree total spread, randomized
 		var angle_offset = deg_to_rad(randf_range(-2.5, 2.5))
 		var dir = Vector2.RIGHT.rotated(angle_offset) * facing_dir
 		var max_dist = 1500.0
@@ -117,21 +140,19 @@ func _fire_shotgun_pellets() -> void:
 			var collider = result.collider
 			var enemy = collider if collider.has_method("take_damage") else collider.get_parent()
 			if enemy and enemy.has_method("take_damage"):
-				enemy.take_damage(1)
+				enemy.take_damage(1, "shotgun") # Pass weapon type
 		
-		# FIX: Spawn a physical pellet instead of a line
 		_spawn_pellet(origin, hit_pos)
 
 func _spawn_pellet(start_pos: Vector2, end_pos: Vector2) -> void:
 	var pellet = ColorRect.new()
-	pellet.size = Vector2(12, 4) # Small rectangle
-	pellet.color = Color(1.0, 0.8, 0.3) # Yellow
+	pellet.size = Vector2(12, 4) 
+	pellet.color = Color(1.0, 0.8, 0.3) 
 	pellet.top_level = true
 	
 	var angle = (end_pos - start_pos).angle()
 	pellet.rotation = angle
 	
-	# Offset so the center of the rectangle aligns with the line
 	var half_size_rotated = (pellet.size / 2.0).rotated(angle)
 	pellet.position = start_pos - half_size_rotated
 	
@@ -140,13 +161,12 @@ func _spawn_pellet(start_pos: Vector2, end_pos: Vector2) -> void:
 	var target_pos = end_pos - half_size_rotated
 	var dist = start_pos.distance_to(end_pos)
 	
-	# CONSTANT SPEED: All pellets travel at the exact same velocity
-	var speed = 8000.0
+	var speed = 4000.0
 	var duration = dist / speed 
 	
 	var tween = pellet.create_tween()
 	tween.tween_property(pellet, "position", target_pos, duration)
-	tween.tween_callback(pellet.queue_free) # Disappears exactly when it hits
+	tween.tween_callback(pellet.queue_free)
 
 func _swing_knife() -> void:
 	is_attacking = true
@@ -178,10 +198,10 @@ func _check_knife_hit() -> void:
 	var params = PhysicsShapeQueryParameters2D.new()
 	params.shape = shape
 	params.transform = Transform2D(0, global_position + Vector2(60 * facing_dir, -90))
-	params.collision_mask = 1 # Mask 1 (Default Layer for Enemy)
+	params.collision_mask = 1 
 	params.collide_with_areas = true
 	params.collide_with_bodies = true
-	params.exclude = [self] # Prevents hitting the player!
+	params.exclude = [self]
 	
 	var results = space_state.intersect_shape(params, 32)
 	var hit_enemies = []
@@ -192,8 +212,7 @@ func _check_knife_hit() -> void:
 		
 		if enemy and enemy.has_method("take_damage") and not hit_enemies.has(enemy):
 			hit_enemies.append(enemy)
-			enemy.take_damage(3)
-			print("Knife hit: ", enemy.name)
+			enemy.take_damage(3, "knife") # Pass weapon type
 
 func _set_hand_target_x(x: float) -> void:
 	var current_target = rig._aim_override_r
