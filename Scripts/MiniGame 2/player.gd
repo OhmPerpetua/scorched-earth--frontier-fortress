@@ -9,9 +9,9 @@ enum Weapon { SHOTGUN, KNIFE }
 @onready var invuln_timer: Timer = $InvulnTimer
 @onready var hurtbox: Area2D = $Hurtbox
 
-# Weapon Nodes
 @onready var shotgun: Polygon2D = $Rig/Body/ArmR/Upper/Lower/Hand/WeaponHolder/Shotgun
 @onready var knife: Polygon2D = $Rig/Body/ArmR/Upper/Lower/Hand/WeaponHolder/Knife
+@onready var weapon_holder: Node2D = $Rig/Body/ArmR/Upper/Lower/Hand/WeaponHolder
 
 var health: int = 3
 var is_invulnerable: bool = false
@@ -23,7 +23,6 @@ var is_attacking: bool = false
 func _ready() -> void:
 	invuln_timer.timeout.connect(_on_invuln_timer_timeout)
 	_equip_weapon(Weapon.SHOTGUN)
-	# LOCK ROTATION: Player permanently faces right
 	rig.set_facing(1)
 
 func _physics_process(_delta: float) -> void:
@@ -37,7 +36,8 @@ func _physics_process(_delta: float) -> void:
 		
 	velocity = Vector2(input_x * move_speed, 0)
 	move_and_slide()
-
+	
+	# Pass negative values for backwards walking
 	rig.walk_speed = velocity.x 
 
 	if Input.is_key_pressed(KEY_1) and current_weapon != Weapon.SHOTGUN:
@@ -65,7 +65,6 @@ func _equip_weapon(weapon: Weapon) -> void:
 		shotgun.visible = false
 		knife.visible = true
 
-# --- Attack Logic ---
 func _unhandled_input(event: InputEvent) -> void:
 	if health <= 0: return
 
@@ -76,15 +75,14 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _attack() -> void:
 	if is_attacking or health <= 0: return
-	
-	if current_weapon == Weapon.SHOTGUN:
-		_fire_shotgun()
-	elif current_weapon == Weapon.KNIFE:
-		_swing_knife()
+	if current_weapon == Weapon.SHOTGUN: _fire_shotgun()
+	elif current_weapon == Weapon.KNIFE: _swing_knife()
 
 func _fire_shotgun() -> void:
 	is_attacking = true
 	print("BANG!") 
+	
+	_fire_shotgun_pellets()
 	
 	var tween := create_tween()
 	tween.tween_method(_set_hand_target_x, 45.0, 30.0, 0.05)
@@ -93,6 +91,62 @@ func _fire_shotgun() -> void:
 	await get_tree().create_timer(0.2).timeout
 	is_attacking = false
 	_update_idle_pose()
+
+func _fire_shotgun_pellets() -> void:
+	var space_state = get_world_2d().direct_space_state
+	var origin = weapon_holder.global_position
+	var facing_dir = 1.0 if rig.facing == 1 else -1.0
+	
+	for i in range(6):
+		# FIX: 5 degree total spread, randomized
+		var angle_offset = deg_to_rad(randf_range(-2.5, 2.5))
+		var dir = Vector2.RIGHT.rotated(angle_offset) * facing_dir
+		var max_dist = 1500.0
+		var end_pos = origin + dir * max_dist
+		
+		var query = PhysicsRayQueryParameters2D.create(origin, end_pos, 1) 
+		query.collide_with_areas = true
+		query.collide_with_bodies = true
+		query.exclude = [self]
+		
+		var result = space_state.intersect_ray(query)
+		var hit_pos = end_pos
+		
+		if result:
+			hit_pos = result.position
+			var collider = result.collider
+			var enemy = collider if collider.has_method("take_damage") else collider.get_parent()
+			if enemy and enemy.has_method("take_damage"):
+				enemy.take_damage(1)
+		
+		# FIX: Spawn a physical pellet instead of a line
+		_spawn_pellet(origin, hit_pos)
+
+func _spawn_pellet(start_pos: Vector2, end_pos: Vector2) -> void:
+	var pellet = ColorRect.new()
+	pellet.size = Vector2(12, 4) # Small rectangle
+	pellet.color = Color(1.0, 0.8, 0.3) # Yellow
+	pellet.top_level = true
+	
+	var angle = (end_pos - start_pos).angle()
+	pellet.rotation = angle
+	
+	# Offset so the center of the rectangle aligns with the line
+	var half_size_rotated = (pellet.size / 2.0).rotated(angle)
+	pellet.position = start_pos - half_size_rotated
+	
+	get_tree().current_scene.add_child(pellet)
+	
+	var target_pos = end_pos - half_size_rotated
+	var dist = start_pos.distance_to(end_pos)
+	
+	# CONSTANT SPEED: All pellets travel at the exact same velocity
+	var speed = 8000.0
+	var duration = dist / speed 
+	
+	var tween = pellet.create_tween()
+	tween.tween_property(pellet, "position", target_pos, duration)
+	tween.tween_callback(pellet.queue_free) # Disappears exactly when it hits
 
 func _swing_knife() -> void:
 	is_attacking = true
@@ -103,35 +157,58 @@ func _swing_knife() -> void:
 	var strike_pos := Vector2(80, 10)
 	
 	var start_pos = rig._aim_override_r
-	if start_pos == Vector2.INF:
-		start_pos = Vector2(20, 40)
+	if start_pos == Vector2.INF: start_pos = Vector2(20, 40)
 	
 	tween.tween_method(func(pos): rig.set_hand_target("right", pos), start_pos, windup_pos, 0.1)
 	tween.tween_method(func(pos): rig.set_hand_target("right", pos), windup_pos, strike_pos, 0.1)
+	
+	tween.tween_callback(_check_knife_hit)
 	
 	tween.tween_callback(_update_idle_pose)
 	tween.tween_interval(0.1)
 	tween.tween_callback(func(): is_attacking = false)
 
+func _check_knife_hit() -> void:
+	var space_state = get_world_2d().direct_space_state
+	var facing_dir = 1.0 if rig.facing == 1 else -1.0
+	
+	var shape = RectangleShape2D.new()
+	shape.size = Vector2(150, 100) 
+	
+	var params = PhysicsShapeQueryParameters2D.new()
+	params.shape = shape
+	params.transform = Transform2D(0, global_position + Vector2(60 * facing_dir, -90))
+	params.collision_mask = 1 # Mask 1 (Default Layer for Enemy)
+	params.collide_with_areas = true
+	params.collide_with_bodies = true
+	params.exclude = [self] # Prevents hitting the player!
+	
+	var results = space_state.intersect_shape(params, 32)
+	var hit_enemies = []
+	
+	for res in results:
+		var collider = res.collider
+		var enemy = collider if collider.has_method("take_damage") else collider.get_parent()
+		
+		if enemy and enemy.has_method("take_damage") and not hit_enemies.has(enemy):
+			hit_enemies.append(enemy)
+			enemy.take_damage(3)
+			print("Knife hit: ", enemy.name)
+
 func _set_hand_target_x(x: float) -> void:
 	var current_target = rig._aim_override_r
-	if current_target == Vector2.INF:
-		current_target = Vector2(45, 20)
+	if current_target == Vector2.INF: current_target = Vector2(45, 20)
 	current_target.x = x
 	rig.set_hand_target("right", current_target)
 
-# --- Damage Logic ---
 func take_damage(amount: int = 1, source_pos: Vector2 = Vector2.ZERO) -> void:
-	if is_invulnerable or health <= 0:
-		return
+	if is_invulnerable or health <= 0: return
 		
 	health -= amount
 	is_invulnerable = true
 	invuln_timer.start()
 	
-	if _hit_tween and _hit_tween.is_valid():
-		_hit_tween.kill()
-		
+	if _hit_tween and _hit_tween.is_valid(): _hit_tween.kill()
 	rig.modulate.a = 1.0 
 	
 	_hit_tween = create_tween()
@@ -140,7 +217,6 @@ func take_damage(amount: int = 1, source_pos: Vector2 = Vector2.ZERO) -> void:
 	_hit_tween.tween_property(rig, "modulate:a", 1.0, 0.1)
 	
 	if health <= 0:
-		# Calculate knockback direction based on where the hit came from
 		var knockback_dir := -1.0
 		if source_pos != Vector2.ZERO:
 			knockback_dir = signf(global_position.x - source_pos.x)
@@ -151,8 +227,6 @@ func die(knockback_dir: float) -> void:
 	set_physics_process(false)
 	hurtbox.set_deferred("monitoring", false)
 	$CollisionShape2D.set_deferred("disabled", true)
-	
-	# Trigger the physics ragdoll
 	rig.play_death(knockback_dir)
 
 func _on_invuln_timer_timeout() -> void:

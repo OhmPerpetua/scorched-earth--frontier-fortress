@@ -132,18 +132,25 @@ func die() -> void:
 	is_dead = true
 	velocity = Vector2.ZERO
 	
-	# Calculate knockback direction (away from player)
 	var knockback_dir := 1.0
 	if is_instance_valid(player):
 		knockback_dir = signf(global_position.x - player.global_position.x)
 		
-	# Trigger the physics ragdoll
 	rig.play_death(knockback_dir)
 	
-	# Disable hitboxes immediately
+	# INSTANTLY remove from physics layers so pellets pass through
+	collision_layer = 0
+	collision_mask = 0
 	$CollisionShape2D.set_deferred("disabled", true)
-	$Hurtbox.set_deferred("monitoring", false)
-	attack_hitbox.set_deferred("monitoring", false)
+	
+	if has_node("Hurtbox"):
+		$Hurtbox.collision_layer = 0
+		$Hurtbox.set_deferred("monitoring", false)
+		$Hurtbox/CollisionShape2D.set_deferred("disabled", true)
+		
+	if has_node("AttackHitbox"):
+		$AttackHitbox.collision_layer = 0
+		$AttackHitbox.set_deferred("monitoring", false)
 	
 func _on_hit_flash_timeout() -> void:
 	rig.modulate = Color(1.0, 1.0, 1.0)
