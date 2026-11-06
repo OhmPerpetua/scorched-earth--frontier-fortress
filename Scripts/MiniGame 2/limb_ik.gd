@@ -39,6 +39,10 @@ func _ensure_texture(sprite: Sprite2D, length: float, thickness: float) -> void:
 		sprite.scale = Vector2(length, thickness)
 
 func solve() -> void:
+	# SAFETY CHECK: If the target becomes NaN, stop solving immediately
+	if is_nan(target_position.x) or is_nan(target_position.y):
+		return
+		
 	var to_target := target_position
 	var raw := to_target.length()
 	var max_reach := upper_length + lower_length - 0.01

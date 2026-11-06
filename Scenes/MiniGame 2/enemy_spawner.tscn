@@ -1,0 +1,11 @@
+[gd_scene load_steps=3 format=3 uid="uid://dvla3rq2o6w4r"]
+
+[ext_resource type="PackedScene" uid="uid://bmla2rm54dp56" path="res://Scenes/MiniGame 2/enemy.tscn" id="1_cuqdv"]
+[ext_resource type="Script" uid="uid://d20vp73wcmwlv" path="res://Scripts/MiniGame 2/enemy_spawner.gd" id="1_gqo1h"]
+
+[node name="EnemySpawner" type="Node2D"]
+script = ExtResource("1_gqo1h")
+enemy_scene = ExtResource("1_cuqdv")
+
+[node name="SpawnTimer" type="Timer" parent="."]
+wait_time = 5.0

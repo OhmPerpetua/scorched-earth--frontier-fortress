@@ -37,6 +37,9 @@ var _walk_weight: float = 0.0
 var _aim_override_l: Vector2 = Vector2.INF   # optional pose overrides (attacks, etc.)
 var _aim_override_r: Vector2 = Vector2.INF
 
+var is_dead: bool = false
+
+
 func _ready() -> void:
 	# Check Torso
 	if torso.texture == null:
@@ -53,6 +56,10 @@ func _ready() -> void:
 		head.scale = Vector2(40, 40) # Match your Head size
 
 func _process(delta: float) -> void:
+	if is_dead:
+		_solve_all() # Keep solving IK, but stop the walking math
+		return
+	
 	_phase += walk_speed * cycle_speed * delta
 	_idle_phase += idle_breath_speed * delta
 	var target := 1.0 if absf(walk_speed) > 5.0 else 0.0
@@ -136,3 +143,86 @@ func set_hand_target(side: StringName, local_target: Vector2) -> void:
 func clear_hand_target(side: StringName) -> void:
 	if side == &"left":  _aim_override_l = Vector2.INF
 	elif side == &"right": _aim_override_r = Vector2.INF
+
+func play_death(knockback_dir: float) -> void:
+	if is_dead: return
+	is_dead = true
+	
+	# Hide the procedural rig visuals
+	for child in get_children():
+		child.visible = false
+		
+	var parent = get_parent()
+	var ragdoll_bodies = {}
+	
+	# Local helper to generate a physics body from a bone node
+	var create_body = func(bone_node: Node2D, sprite: Sprite2D, body_name: String, parent_name: String = ""):
+		var rb = RigidBody2D.new()
+		rb.global_position = bone_node.global_position
+		rb.global_rotation = bone_node.global_rotation
+		
+		# Layer 7 (Ragdoll), Mask 1 (Ground only, so they don't push living enemies)
+		rb.collision_layer = 64 
+		rb.collision_mask = 1
+		
+		var mat = PhysicsMaterial.new()
+		mat.friction = 1.0
+		mat.bounce = 0.05
+		rb.physics_material_override = mat
+		
+		# Copy Texture
+		var spr = Sprite2D.new()
+		spr.texture = sprite.texture
+		spr.scale = sprite.scale
+		spr.modulate = sprite.modulate
+		spr.position = sprite.position
+		rb.add_child(spr)
+		
+		# Create Collision Box based on texture size
+		var col = CollisionShape2D.new()
+		var shape = RectangleShape2D.new()
+		var tex_size = sprite.texture.get_size() if sprite.texture else Vector2(10, 30)
+		shape.size = tex_size * sprite.scale
+		col.shape = shape
+		col.position = sprite.position
+		rb.add_child(col)
+		
+		parent.add_child(rb)
+		ragdoll_bodies[body_name] = rb
+		
+		# Connect to parent with a PinJoint
+		if parent_name != "" and ragdoll_bodies.has(parent_name):
+			var joint = PinJoint2D.new()
+			parent.add_child(joint)
+			joint.global_position = rb.global_position
+			joint.node_a = ragdoll_bodies[parent_name].get_path()
+			joint.node_b = rb.get_path()
+			
+		return rb
+	
+	# Build the ragdoll hierarchy
+	var torso_rb = create_body.call(torso, torso, "Torso")
+	create_body.call(head, head, "Head", "Torso")
+	
+	create_body.call(arm_r.upper, arm_r.upper_sprite, "ArmR_U", "Torso")
+	create_body.call(arm_r.lower, arm_r.lower_sprite, "ArmR_L", "ArmR_U")
+	
+	create_body.call(arm_l.upper, arm_l.upper_sprite, "ArmL_U", "Torso")
+	create_body.call(arm_l.lower, arm_l.lower_sprite, "ArmL_L", "ArmL_U")
+	
+	create_body.call(leg_r.upper, leg_r.upper_sprite, "LegR_U", "Torso")
+	create_body.call(leg_r.lower, leg_r.lower_sprite, "LegR_L", "LegR_U")
+	
+	create_body.call(leg_l.upper, leg_l.upper_sprite, "LegL_U", "Torso")
+	create_body.call(leg_l.lower, leg_l.lower_sprite, "LegL_L", "LegL_U")
+	
+	# Apply random knockback impulse to the torso
+	var impulse = Vector2(knockback_dir * randf_range(150.0, 250.0), -200.0)
+	torso_rb.apply_central_impulse(impulse)
+	
+	# Fade out and clean up after 4 seconds
+	var tween = parent.create_tween()
+	tween.tween_interval(4.0)
+	for rb in ragdoll_bodies.values():
+		tween.parallel().tween_property(rb, "modulate:a", 0.0, 1.0)
+	tween.tween_callback(parent.queue_free)

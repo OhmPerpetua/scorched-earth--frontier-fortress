@@ -1,22 +1,149 @@
-@export var upper_arm_tex: Array[Texture2D]
-@export var lower_arm_tex: Array[Texture2D]
-@export var upper_leg_tex: Array[Texture2D]
-@export var lower_leg_tex: Array[Texture2D]
-@export var torso_tex:     Array[Texture2D]
-@export var head_tex:      Array[Texture2D]
+class_name Enemy
+extends CharacterBody2D
+
+@export var move_speed: float = 100.0
+@export var attack_range: float = 90.0
+@export var gravity: float = 2000.0
+@export var attack_cooldown_time: float = 1.2
+
+@export_group("Appearance")
+@export var head_textures: Array[Texture2D] = []
+@export var torso_textures: Array[Texture2D] = []
+@export var upper_arm_textures: Array[Texture2D] = []
+@export var lower_arm_textures: Array[Texture2D] = []
+@export var upper_leg_textures: Array[Texture2D] = []
+@export var lower_leg_textures: Array[Texture2D] = []
+
+@onready var rig: ProceduralHumanoid = $Rig
+@onready var attack_hitbox: Area2D = $AttackHitbox
+@onready var hit_flash: Timer = $HitFlash
+
+@export var max_health: int = 1
+
+var health: int
+var is_dead: bool = false
+var player: Player = null
+var is_attacking: bool = false
+var _cooldown_timer: float = 0.0
+
+func _ready() -> void:
+	player = get_tree().get_first_node_in_group("player")
+	_roll_appearance()
+	hit_flash.timeout.connect(_on_hit_flash_timeout)
+	health = max_health
+
+func _physics_process(delta: float) -> void:
+	if is_dead: return # Stop AI if dead
+
+	if not is_instance_valid(player) or player.health <= 0:
+		velocity.x = 0.0
+		rig.walk_speed = 0.0
+		is_attacking = false
+		return
+
+	if _cooldown_timer > 0.0:
+		_cooldown_timer -= delta
+
+	var distance_x := player.global_position.x - global_position.x
+	var abs_x := absf(distance_x)
+
+	if abs_x > 10.0:
+		var dir := signi(distance_x)
+		rig.set_facing(dir)
+		# FLIP THE HITBOX TO MATCH THE RIG!
+		attack_hitbox.scale.x = dir 
+
+	# Move or Attack
+	if abs_x > attack_range and not is_attacking:
+		velocity.x = signf(distance_x) * move_speed
+		rig.walk_speed = move_speed
+	else:
+		velocity.x = 0.0
+		rig.walk_speed = 0.0
+		if _cooldown_timer <= 0.0 and not is_attacking:
+			_attack()
+
+	# Gravity
+	if global_position.y < player.global_position.y:
+		velocity.y += gravity * delta
+	else:
+		global_position.y = player.global_position.y
+		velocity.y = 0.0
+
+	move_and_slide()
+
+func _attack() -> void:
+	is_attacking = true
+	_cooldown_timer = attack_cooldown_time
+	
+	var facing := rig.facing
+	var tween := create_tween()
+	
+	var ready_pos := Vector2(-30 * facing, -40)
+	rig.set_hand_target("right", ready_pos)
+	tween.tween_interval(0.2)
+	
+	var swing_pos := Vector2(70 * facing, -20)
+	tween.tween_method(func(pos): rig.set_hand_target("right", pos), ready_pos, swing_pos, 0.1)
+	
+	tween.tween_callback(_check_hit)
+	
+	tween.tween_interval(0.3)
+	tween.tween_callback(_finish_attack)
+
+func _finish_attack() -> void:
+	rig.clear_hand_target("right")
+	is_attacking = false
+
+func _check_hit() -> void:
+	for area in attack_hitbox.get_overlapping_areas():
+		if area.get_parent() is Player:
+			# Pass the enemy's position so the player knows where the hit came from!
+			area.get_parent().take_damage(1, global_position)
 
 func _roll_appearance() -> void:
-    var r := $Rig
-    _apply_random(r.arm_l.upper_sprite,  upper_arm_tex)
-    _apply_random(r.arm_l.lower_sprite,  lower_arm_tex)
-    _apply_random(r.arm_r.upper_sprite,  upper_arm_tex)
-    _apply_random(r.arm_r.lower_sprite,  lower_arm_tex)
-    _apply_random(r.leg_l.upper_sprite,  upper_leg_tex)
-    # ... etc
-    _apply_random(r.torso, torso_tex)
-    _apply_random(r.head,  head_tex)
-    # Optional hue tint for extra variety
+	_apply_random(rig.head, head_textures)
+	_apply_random(rig.torso, torso_textures)
+	_apply_random(rig.arm_l.upper_sprite, upper_arm_textures)
+	_apply_random(rig.arm_r.upper_sprite, upper_arm_textures)
+	_apply_random(rig.arm_l.lower_sprite, lower_arm_textures)
+	_apply_random(rig.arm_r.lower_sprite, lower_arm_textures)
+	_apply_random(rig.leg_l.upper_sprite, upper_leg_textures)
+	_apply_random(rig.leg_r.upper_sprite, upper_leg_textures)
+	_apply_random(rig.leg_l.lower_sprite, lower_leg_textures)
+	_apply_random(rig.leg_r.lower_sprite, lower_leg_textures)
 
 func _apply_random(sprite: Sprite2D, pool: Array[Texture2D]) -> void:
-    if not pool.is_empty():
-        sprite.texture = pool.pick_random()
+	if not pool.is_empty():
+		sprite.texture = pool.pick_random()
+
+func take_damage(amount: int) -> void:
+	if is_dead or hit_flash.time_left > 0: return
+	
+	health -= amount
+	hit_flash.start()
+	rig.modulate = Color(1.0, 0.3, 0.3)
+	
+	if health <= 0:
+		die()
+
+func die() -> void:
+	if is_dead: return
+	is_dead = true
+	velocity = Vector2.ZERO
+	
+	# Calculate knockback direction (away from player)
+	var knockback_dir := 1.0
+	if is_instance_valid(player):
+		knockback_dir = signf(global_position.x - player.global_position.x)
+		
+	# Trigger the physics ragdoll
+	rig.play_death(knockback_dir)
+	
+	# Disable hitboxes immediately
+	$CollisionShape2D.set_deferred("disabled", true)
+	$Hurtbox.set_deferred("monitoring", false)
+	attack_hitbox.set_deferred("monitoring", false)
+	
+func _on_hit_flash_timeout() -> void:
+	rig.modulate = Color(1.0, 1.0, 1.0)

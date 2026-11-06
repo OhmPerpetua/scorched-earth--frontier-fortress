@@ -1,0 +1,50 @@
+[gd_scene load_steps=6 format=3 uid="uid://bmla2rm54dp56"]
+
+[ext_resource type="Script" uid="uid://ctm2ajfv42mbg" path="res://Scripts/MiniGame 2/enemy.gd" id="1_ii5cj"]
+[ext_resource type="PackedScene" uid="uid://tm0w7hwqwo8q" path="res://Scenes/MiniGame 2/character_rig.tscn" id="2_5l0q0"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_djwdn"]
+radius = 22.0
+height = 180.0
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_5l0q0"]
+radius = 24.0
+height = 160.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_ii5cj"]
+radius = 70.0
+
+[node name="Enemy" type="CharacterBody2D"]
+collision_mask = 0
+script = ExtResource("1_ii5cj")
+move_speed = 300.0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -90)
+shape = SubResource("CapsuleShape2D_djwdn")
+
+[node name="Rig" parent="." instance=ExtResource("2_5l0q0")]
+hip_height = 85.0
+cycle_speed = 0.005
+
+[node name="Hurtbox" type="Area2D" parent="."]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+position = Vector2(0, -90)
+shape = SubResource("CapsuleShape2D_5l0q0")
+
+[node name="AttackHitbox" type="Area2D" parent="."]
+position = Vector2(-81, 1)
+collision_layer = 4
+collision_mask = 4
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="AttackHitbox"]
+position = Vector2(38, -89)
+shape = SubResource("CircleShape2D_ii5cj")
+
+[node name="HitFlash" type="Timer" parent="."]
+wait_time = 0.15
+one_shot = true
+
+[editable path="Rig"]
+[editable path="Rig/Body/ArmR"]
