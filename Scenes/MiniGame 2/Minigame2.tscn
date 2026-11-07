@@ -1,8 +1,9 @@
-[gd_scene load_steps=7 format=3 uid="uid://cja1a8pagdich"]
+[gd_scene load_steps=8 format=3 uid="uid://cja1a8pagdich"]
 
 [ext_resource type="Script" uid="uid://beury7226mse4" path="res://Scripts/MiniGame 2/minigame_2.gd" id="1_3enx5"]
 [ext_resource type="PackedScene" uid="uid://dp530ldxqsqro" path="res://Scenes/MiniGame 2/player.tscn" id="2_player"]
 [ext_resource type="PackedScene" uid="uid://dvla3rq2o6w4r" path="res://Scenes/MiniGame 2/enemy_spawner.tscn" id="3_r33h8"]
+[ext_resource type="PackedScene" uid="uid://b83byxqfr2483" path="res://Scenes/MiniGame 2/HUD.tscn" id="4_jnmlf"]
 
 [sub_resource type="Gradient" id="Gradient_sky"]
 colors = PackedColorArray(0.1, 0.15, 0.25, 1, 0.25, 0.3, 0.4, 1)
@@ -43,6 +44,8 @@ offset_bottom = 4.0
 color = Color(0.4, 0.8, 0.4, 1)
 
 [node name="Player" parent="World" instance=ExtResource("2_player")]
+move_speed = null
+max_ammo = null
 
 [node name="EnemySpawner" parent="World" instance=ExtResource("3_r33h8")]
 
@@ -53,6 +56,8 @@ collision_mask = 0
 shape = SubResource("WorldBoundaryShape2D_r33h8")
 
 [node name="UILayer" type="CanvasLayer" parent="."]
+
+[node name="Hud" parent="UILayer" instance=ExtResource("4_jnmlf")]
 
 [node name="MainMenu" type="Control" parent="UILayer"]
 layout_mode = 3

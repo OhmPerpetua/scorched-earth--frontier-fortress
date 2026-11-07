@@ -2,6 +2,7 @@ class_name Player
 extends CharacterBody2D
 
 signal ammo_changed(current: int, max: int) # Used for UI
+signal health_changed(current: int, max: int)
 
 enum Weapon { SHOTGUN, KNIFE }
 
@@ -33,6 +34,7 @@ func _ready() -> void:
 	
 	# Initialize UI
 	ammo_changed.emit(current_ammo, max_ammo)
+	health_changed.emit(health, 3)
 
 func _physics_process(_delta: float) -> void:
 	if health <= 0: return
@@ -224,6 +226,7 @@ func take_damage(amount: int = 1, source_pos: Vector2 = Vector2.ZERO) -> void:
 	if is_invulnerable or health <= 0: return
 		
 	health -= amount
+	health_changed.emit(health, 3)
 	is_invulnerable = true
 	invuln_timer.start()
 	
@@ -246,6 +249,21 @@ func die(knockback_dir: float) -> void:
 	set_physics_process(false)
 	hurtbox.set_deferred("monitoring", false)
 	$CollisionShape2D.set_deferred("disabled", true)
+	
+	var camera = get_node_or_null("Camera2D")
+	if camera:
+		# Save current global position
+		var cam_global_pos = camera.global_position
+		
+		# Reparent
+		remove_child(camera)
+		get_parent().add_child(camera)
+		
+		# Restore position and lock it in place
+		camera.global_position = cam_global_pos
+		camera.position_smoothing_enabled = false 
+		camera.reset_smoothing()
+	
 	rig.play_death(knockback_dir)
 
 func _on_invuln_timer_timeout() -> void:

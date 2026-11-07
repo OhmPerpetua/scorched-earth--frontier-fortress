@@ -1,0 +1,54 @@
+[gd_scene load_steps=2 format=3 uid="uid://b83byxqfr2483"]
+
+[ext_resource type="Script" uid="uid://bnkq3m1xuaswg" path="res://Scripts/MiniGame 2/hud.gd" id="1_iklob"]
+
+[node name="Hud" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_iklob")
+
+[node name="HealthUI" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 40.0
+offset_top = -120.0
+offset_right = 80.0
+offset_bottom = -80.0
+grow_vertical = 0
+theme_override_constants/separation = 10
+
+[node name="AmmoUI" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -345.0
+offset_top = -116.0
+offset_right = -305.0
+offset_bottom = -76.0
+grow_horizontal = 0
+grow_vertical = 0
+
+[node name="ShotgunBody" type="ColorRect" parent="AmmoUI"]
+layout_mode = 0
+offset_right = 300.0
+offset_bottom = 60.0
+rotation = -0.2617994
+color = Color(0, 0, 0, 1)
+
+[node name="Magazine" type="HBoxContainer" parent="AmmoUI"]
+layout_mode = 0
+offset_left = 9.000001
+offset_top = 33.000004
+offset_right = 309.0
+offset_bottom = 58.000004
+rotation = -0.2617994
+theme_override_constants/separation = 6
