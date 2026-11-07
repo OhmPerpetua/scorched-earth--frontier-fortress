@@ -3,6 +3,10 @@ extends CharacterBody2D
 
 signal ammo_changed(current: int, max: int) # Used for UI
 signal health_changed(current: int, max: int)
+signal score_changed(new_score: int) 
+signal died
+
+var score: int = 0                   
 
 enum Weapon { SHOTGUN, KNIFE }
 
@@ -36,6 +40,10 @@ func _ready() -> void:
 	ammo_changed.emit(current_ammo, max_ammo)
 	health_changed.emit(health, 3)
 
+func _add_score(amount: int) -> void:
+	score += amount
+	score_changed.emit(score)
+	
 func _physics_process(_delta: float) -> void:
 	if health <= 0: return
 
@@ -142,7 +150,9 @@ func _fire_shotgun_pellets() -> void:
 			var collider = result.collider
 			var enemy = collider if collider.has_method("take_damage") else collider.get_parent()
 			if enemy and enemy.has_method("take_damage"):
-				enemy.take_damage(1, "shotgun") # Pass weapon type
+				# If take_damage returns true, the enemy died. Award 10 points.
+				if enemy.take_damage(1, "shotgun"): 
+					_add_score(10)
 		
 		_spawn_pellet(origin, hit_pos)
 
@@ -214,7 +224,9 @@ func _check_knife_hit() -> void:
 		
 		if enemy and enemy.has_method("take_damage") and not hit_enemies.has(enemy):
 			hit_enemies.append(enemy)
-			enemy.take_damage(3, "knife") # Pass weapon type
+			# If take_damage returns true, the enemy died. Award 25 points.
+			if enemy.take_damage(3, "knife"): 
+				_add_score(25)
 
 func _set_hand_target_x(x: float) -> void:
 	var current_target = rig._aim_override_r
@@ -265,7 +277,8 @@ func die(knockback_dir: float) -> void:
 		camera.reset_smoothing()
 	
 	rig.play_death(knockback_dir)
-
+	died.emit()
+	
 func _on_invuln_timer_timeout() -> void:
 	is_invulnerable = false
 	rig.modulate.a = 1.0

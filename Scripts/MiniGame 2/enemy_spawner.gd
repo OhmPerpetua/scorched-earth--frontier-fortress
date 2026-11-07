@@ -8,14 +8,17 @@ extends Node2D
 func _ready() -> void:
 	timer.wait_time = spawn_interval
 	timer.timeout.connect(_on_spawn_timer_timeout)
+
+func start_spawning() -> void:
 	timer.start()
+
+func stop_spawning() -> void:
+	timer.stop()
 
 func _on_spawn_timer_timeout() -> void:
 	var player := get_tree().get_first_node_in_group("player") as Player
-	if not is_instance_valid(player):
-		return
-		
-	# If the player is dead, stop the spawner completely to prevent memory overload
+	if not is_instance_valid(player): return
+	
 	if player.health <= 0:
 		timer.stop()
 		return

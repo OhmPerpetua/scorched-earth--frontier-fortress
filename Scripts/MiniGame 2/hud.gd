@@ -23,9 +23,11 @@ func _ready() -> void:
 	if player:
 		player.health_changed.connect(_on_health_changed)
 		player.ammo_changed.connect(_on_ammo_changed)
-		
+		player.score_changed.connect(_on_score_changed)
+
 		_on_health_changed(player.health, 3)
 		_on_ammo_changed(player.current_ammo, player.max_ammo)
+		_on_score_changed(player.score)
 
 func _on_health_changed(current: int, _max: int) -> void:
 	for child in health_ui.get_children():
@@ -37,6 +39,9 @@ func _on_health_changed(current: int, _max: int) -> void:
 		heart.color = heart_color
 		health_ui.add_child(heart)
 
+func _on_score_changed(new_score: int) -> void:
+	$ScoreLabel.text = "Score: %d" % new_score
+	
 func _on_ammo_changed(current: int, max_ammo: int) -> void:
 	var current_shells = magazine.get_child_count()
 	

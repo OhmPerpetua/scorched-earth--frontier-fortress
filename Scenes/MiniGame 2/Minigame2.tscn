@@ -44,10 +44,9 @@ offset_bottom = 4.0
 color = Color(0.4, 0.8, 0.4, 1)
 
 [node name="Player" parent="World" instance=ExtResource("2_player")]
-move_speed = null
-max_ammo = null
 
 [node name="EnemySpawner" parent="World" instance=ExtResource("3_r33h8")]
+spawn_interval = 0.1
 
 [node name="PhysicsFloor" type="StaticBody2D" parent="World"]
 collision_mask = 0
@@ -57,7 +56,7 @@ shape = SubResource("WorldBoundaryShape2D_r33h8")
 
 [node name="UILayer" type="CanvasLayer" parent="."]
 
-[node name="Hud" parent="UILayer" instance=ExtResource("4_jnmlf")]
+[node name="HUD" parent="UILayer" instance=ExtResource("4_jnmlf")]
 
 [node name="MainMenu" type="Control" parent="UILayer"]
 layout_mode = 3
@@ -117,4 +116,59 @@ text = "Play"
 custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
+text = "Exit"
+
+[node name="GameOver" type="Control" parent="UILayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Dim" type="ColorRect" parent="UILayer/GameOver"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.70000005)
+
+[node name="VBoxContainer" type="VBoxContainer" parent="UILayer/GameOver"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -20.0
+offset_top = -20.0
+offset_right = 20.0
+offset_bottom = 20.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 20
+
+[node name="TitleLabel" type="Label" parent="UILayer/GameOver/VBoxContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 64
+text = "GAME OVER"
+horizontal_alignment = 1
+
+[node name="FinalScoreLabel" type="Label" parent="UILayer/GameOver/VBoxContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
+text = "Final Score: 0"
+horizontal_alignment = 1
+
+[node name="PlayAgainButton" type="Button" parent="UILayer/GameOver/VBoxContainer"]
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+text = "Play Again"
+
+[node name="ExitButton" type="Button" parent="UILayer/GameOver/VBoxContainer"]
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
 text = "Exit"

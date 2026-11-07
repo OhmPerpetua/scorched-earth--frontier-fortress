@@ -120,8 +120,8 @@ func _apply_random(sprite: Sprite2D, pool: Array[Texture2D]) -> void:
 	if not pool.is_empty():
 		sprite.texture = pool.pick_random()
 
-func take_damage(amount: int, weapon_type: String = "") -> void:
-	if is_dead or hit_flash.time_left > 0: return
+func take_damage(amount: int, weapon_type: String = "") -> bool:
+	if is_dead or hit_flash.time_left > 0: return false # <-- Return false if already dead
 	
 	health -= amount
 	hit_flash.start()
@@ -129,6 +129,9 @@ func take_damage(amount: int, weapon_type: String = "") -> void:
 	
 	if health <= 0:
 		die(weapon_type)
+		return true # <-- Return true if they died from this hit
+		
+	return false # <-- Return false if they survived
 
 func die(weapon_type: String = "") -> void:
 	if is_dead: return
