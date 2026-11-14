@@ -12,6 +12,7 @@ signal hit
 signal died
 signal health_changed(hp: int, max_hp: int)
 signal fired(pos: Vector2, dir: Vector2, speed: float, damage: float)
+signal xp_collected(amount: int)
 
 const RADIUS := 15.0
 const START_HP := 3
@@ -41,6 +42,7 @@ const STEP_RATE := 0.04            # walk-cycle revolutions per pixel travelled
 @export var bullet_speed := 800.0
 @export var bullet_damage := 1.0
 @export var turn_smoothing := 20.0 ## higher = torso snaps to targets faster
+@export var pickup_radius := 90.0  ## exp gems inside this radius get pulled in
 ## Diameter of the white ring. Enemies inside it get targeted.
 @export var range_diameter := 420.0:
 	set(value):
@@ -59,6 +61,9 @@ var alive := true
 var invuln := 0.0
 var target: MG3Enemy = null
 
+var weapons := {}                  # weapon id -> MG3Weapon, collected from Torso/Weapons in Player.tscn
+
+var _base := {}                    # starting stats, restored on reset()
 var _fire_cd := 0.0
 var _retarget_cd := 0.0
 var _recoil := 0.0
@@ -71,12 +76,18 @@ var _gait := 0.0                   # 0 = standing, 1 = full walk blend
 @onready var _torso: Node2D = $Torso
 @onready var _sprite: Sprite2D = $Torso/Sprite
 @onready var _muzzle: Marker2D = $Torso/Muzzle
+@onready var _weapon_layer: Node2D = $Torso/Weapons
 @onready var _leg_polys: Array[Polygon2D] = [$Legs/LegL, $Legs/LegR]
 @onready var _foot_polys: Array[Polygon2D] = [$Legs/FootL, $Legs/FootR]
 
 
 func _ready() -> void:
 	range_ring.diameter = range_diameter
+	_collect_weapons()
+	_base = {
+		"move_speed": move_speed, "fire_rate": fire_rate, "bullet_speed": bullet_speed,
+		"bullet_damage": bullet_damage, "range_diameter": range_diameter, "pickup_radius": pickup_radius,
+	}
 	if leg_texture:
 		for leg in _leg_polys:
 			leg.texture = leg_texture
@@ -85,6 +96,14 @@ func _ready() -> void:
 
 ## Called by the minigame at the start of every run.
 func reset() -> void:
+	move_speed = float(_base["move_speed"])
+	fire_rate = float(_base["fire_rate"])
+	bullet_speed = float(_base["bullet_speed"])
+	bullet_damage = float(_base["bullet_damage"])
+	range_diameter = float(_base["range_diameter"])
+	pickup_radius = float(_base["pickup_radius"])
+	for w in weapons.values():
+		(w as MG3Weapon).lock()
 	hp = START_HP
 	max_hp = START_HP
 	velocity = Vector2.ZERO
@@ -286,3 +305,63 @@ func collect_heart() -> void:
 		max_hp += 1
 		hp += 1
 	health_changed.emit(hp, max_hp)
+
+
+func add_max_hp(amount: int) -> void:
+	max_hp = mini(max_hp + amount, MAX_HP_CAP)
+	hp = mini(hp + amount, max_hp)
+	health_changed.emit(hp, max_hp)
+
+
+func heal(amount: int) -> void:
+	hp = mini(hp + amount, max_hp)
+	health_changed.emit(hp, max_hp)
+
+
+# =================================================================== xp
+func collect_xp(amount: int) -> void:
+	xp_collected.emit(amount)
+
+
+# =================================================================== weapons
+## Weapons share this so upgrades to fire rate speed them all up.
+func cooldown_scale() -> float:
+	return float(_base["fire_rate"]) / fire_rate
+
+
+func fire_bullet(pos: Vector2, dir: Vector2, speed: float, damage: float) -> void:
+	fired.emit(pos, dir, speed, damage)
+
+
+func has_weapon(id: String) -> bool:
+	return weapons.has(id)
+
+
+func weapon_level(id: String) -> int:
+	if weapons.has(id):
+		return (weapons[id] as MG3Weapon).level
+	return 0
+
+
+## Weapons are nodes placed under Torso/Weapons in Player.tscn; this indexes them by weapon_id.
+func _collect_weapons() -> void:
+	for c in _weapon_layer.get_children():
+		var w := c as MG3Weapon
+		if w == null:
+			continue
+		if w.weapon_id == "":
+			push_warning("Weapon node '%s' has no weapon_id and was ignored." % w.name)
+			continue
+		w.player = self
+		weapons[w.weapon_id] = w
+
+
+## Mounts (reveals) a placed weapon at level 1.
+func unlock_weapon(id: String) -> void:
+	if weapons.has(id):
+		(weapons[id] as MG3Weapon).unlock()
+
+
+func upgrade_weapon(id: String) -> void:
+	if weapons.has(id):
+		(weapons[id] as MG3Weapon).level_up()

@@ -1,7 +1,7 @@
 extends Node2D
 ## Minigame 3 - top-down mech survivor. Root script of Minigame3.tscn.
-## Everything visible lives in scenes; this script just runs the match:
-## spawning, difficulty, scoring, pause / game over flow.
+## Everything visible lives in scenes; this script runs the match:
+## spawning, difficulty, exp / level-ups, scoring, pause / game over flow.
 
 const MAIN_WORLD_SCENE := "res://Scenes/city builder/MainWorld.tscn"
 
@@ -10,6 +10,7 @@ const MAIN_WORLD_SCENE := "res://Scenes/city builder/MainWorld.tscn"
 @export var player_bullet_scene: PackedScene
 @export var enemy_bullet_scene: PackedScene
 @export var heart_scene: PackedScene
+@export var exp_gem_scene: PackedScene
 
 @export_group("Difficulty")
 @export var boss_interval := 600.0          ## seconds between bosses (10 min)
@@ -23,32 +24,54 @@ const MAIN_WORLD_SCENE := "res://Scenes/city builder/MainWorld.tscn"
 @export var hit_clear_radius := 240.0       ## on player hit: shove enemies / clear bullets within this
 
 const GRID_CELL := 64.0                     # spatial hash cell size
+const MAX_PICKUPS := 350                    # above this, new gems give their exp instantly
 
 # Enemy tiers, ordered by unlock time ("t" = seconds survived before the tier can spawn).
-# "shoot" = chance an individual spawn is a shooter. "points" = score for a kill.
+# "shoot" = chance an individual spawn is a shooter. "points" = score per kill. "xp" = exp dropped.
 var tier_defs := [
-	{"label": "1", "t": 0.0,   "hp": 1.0,  "spd": 75.0,  "size": 22.0, "color": Color(0.49, 0.78, 0.89), "shoot": 0.0,  "points": 10},
-	{"label": "2", "t": 45.0,  "hp": 2.0,  "spd": 90.0,  "size": 24.0, "color": Color(0.56, 0.89, 0.53), "shoot": 0.0,  "points": 15},
-	{"label": "3", "t": 120.0, "hp": 3.0,  "spd": 100.0, "size": 26.0, "color": Color(0.95, 0.91, 0.43), "shoot": 0.15, "interval": 3.5, "bspeed": 240.0, "points": 25},
-	{"label": "4", "t": 210.0, "hp": 5.0,  "spd": 110.0, "size": 28.0, "color": Color(0.96, 0.64, 0.35), "shoot": 0.25, "interval": 3.0, "bspeed": 250.0, "points": 40},
-	{"label": "5", "t": 330.0, "hp": 8.0,  "spd": 120.0, "size": 30.0, "color": Color(0.94, 0.44, 0.42), "shoot": 0.30, "interval": 2.6, "bspeed": 260.0, "points": 60},
-	{"label": "6", "t": 450.0, "hp": 12.0, "spd": 130.0, "size": 32.0, "color": Color(0.78, 0.49, 1.0),  "shoot": 0.35, "interval": 2.2, "bspeed": 270.0, "points": 90},
-	{"label": "7", "t": 600.0, "hp": 18.0, "spd": 140.0, "size": 34.0, "color": Color(1.0, 0.30, 0.55),  "shoot": 0.40, "interval": 2.0, "bspeed": 280.0, "points": 130},
-	{"label": "8", "t": 780.0, "hp": 26.0, "spd": 150.0, "size": 36.0, "color": Color(0.95, 0.95, 0.95), "shoot": 0.45, "interval": 1.8, "bspeed": 300.0, "points": 200},
+	{"label": "1", "t": 0.0,   "hp": 1.0,  "spd": 75.0,  "size": 22.0, "color": Color(0.49, 0.78, 0.89), "shoot": 0.0,  "points": 10,  "xp": 1},
+	{"label": "2", "t": 45.0,  "hp": 2.0,  "spd": 90.0,  "size": 24.0, "color": Color(0.56, 0.89, 0.53), "shoot": 0.0,  "points": 15,  "xp": 1},
+	{"label": "3", "t": 120.0, "hp": 3.0,  "spd": 100.0, "size": 26.0, "color": Color(0.95, 0.91, 0.43), "shoot": 0.15, "interval": 3.5, "bspeed": 240.0, "points": 25,  "xp": 2},
+	{"label": "4", "t": 210.0, "hp": 5.0,  "spd": 110.0, "size": 28.0, "color": Color(0.96, 0.64, 0.35), "shoot": 0.25, "interval": 3.0, "bspeed": 250.0, "points": 40,  "xp": 3},
+	{"label": "5", "t": 330.0, "hp": 8.0,  "spd": 120.0, "size": 30.0, "color": Color(0.94, 0.44, 0.42), "shoot": 0.30, "interval": 2.6, "bspeed": 260.0, "points": 60,  "xp": 4},
+	{"label": "6", "t": 450.0, "hp": 12.0, "spd": 130.0, "size": 32.0, "color": Color(0.78, 0.49, 1.0),  "shoot": 0.35, "interval": 2.2, "bspeed": 270.0, "points": 90,  "xp": 6},
+	{"label": "7", "t": 600.0, "hp": 18.0, "spd": 140.0, "size": 34.0, "color": Color(1.0, 0.30, 0.55),  "shoot": 0.40, "interval": 2.0, "bspeed": 280.0, "points": 130, "xp": 8},
+	{"label": "8", "t": 780.0, "hp": 26.0, "spd": 150.0, "size": 36.0, "color": Color(0.95, 0.95, 0.95), "shoot": 0.45, "interval": 1.8, "bspeed": 300.0, "points": 200, "xp": 12},
 ]
 
 var boss_def := {
 	"label": "B", "hp": 250.0, "spd": 55.0, "size": 72.0, "color": Color(0.85, 0.12, 0.2),
-	"shoot": 1.0, "interval": 2.0, "bspeed": 300.0, "points": 0, "boss": true,
+	"shoot": 1.0, "interval": 2.0, "bspeed": 300.0, "points": 0, "xp": 40, "boss": true,
 }
 
-enum State { MENU, PLAYING, PAUSED, GAME_OVER }
+# Stat upgrades. "max" = how many times each can be picked in one run.
+var upgrade_pool := [
+	{"id": "fire_rate", "name": "Overclock",        "desc": "+15% fire rate on every weapon.",         "max": 8},
+	{"id": "damage",    "name": "Heavy Rounds",     "desc": "+25% damage on every weapon.",            "max": 8},
+	{"id": "range",     "name": "Long-Range Radar", "desc": "Attack range ring grows by 15%.",         "max": 6},
+	{"id": "speed",     "name": "Servo Boost",      "desc": "+10% movement speed.",                    "max": 5},
+	{"id": "magnet",    "name": "Salvage Magnet",   "desc": "+40% exp pickup radius.",                 "max": 5},
+	{"id": "armor",     "name": "Armor Plating",    "desc": "+1 max health and heal 1.",               "max": 3},
+	{"id": "repair",    "name": "Repair Kit",       "desc": "Restore 1 health.",                       "max": 999},
+]
+
+# Weapons are not listed here: every MG3Weapon node under Player > Torso > Weapons
+# is offered automatically (first pick mounts it, later picks level it up).
+
+enum State { MENU, PLAYING, PAUSED, LEVEL_UP, GAME_OVER }
 var state: State = State.MENU
 
 var stats := MG3RunStats.new()
 var enemies: Array[MG3Enemy] = []
 var grid := {}
 var boss: MG3Enemy = null
+
+var xp := 0
+var level := 1
+var xp_needed := 6
+var upgrade_counts := {}
+var _pending_levels := 0
+var _current_options: Array = []
 
 var _spawn_accum := 0.0
 var _next_boss_time := 0.0
@@ -65,6 +88,7 @@ var _shake := 0.0
 @onready var menu_exit_button: Button = $UILayer/MainMenu/CenterContainer/MenuBox/ExitButton
 @onready var hud: MG3Hud = $UILayer/Hud
 @onready var pause_menu: MG3PauseMenu = $UILayer/PauseMenu
+@onready var level_up: MG3LevelUp = $UILayer/LevelUp
 @onready var game_over: MG3GameOver = $UILayer/GameOver
 
 
@@ -78,10 +102,12 @@ func _ready() -> void:
 	player.hit.connect(_on_player_hit)
 	player.died.connect(_on_player_died)
 	player.health_changed.connect(_on_player_health_changed)
+	player.xp_collected.connect(_on_xp_collected)
 
 	pause_menu.resume_pressed.connect(_resume)
 	pause_menu.menu_pressed.connect(_return_to_menu)
 	pause_menu.exit_pressed.connect(_exit_to_main_world)
+	level_up.chosen.connect(_on_upgrade_chosen)
 	game_over.retry_pressed.connect(_start_game)
 	game_over.menu_pressed.connect(_return_to_menu)
 	game_over.exit_pressed.connect(_exit_to_main_world)
@@ -96,6 +122,7 @@ func _show_menu() -> void:
 	menu.visible = true
 	hud.visible = false
 	pause_menu.visible = false
+	level_up.visible = false
 	game_over.visible = false
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 
@@ -103,6 +130,7 @@ func _show_menu() -> void:
 func _start_game() -> void:
 	menu.visible = false
 	pause_menu.visible = false
+	level_up.visible = false
 	game_over.visible = false
 	_reset_run()
 	world.visible = true
@@ -122,9 +150,16 @@ func _reset_run() -> void:
 	_spawn_accum = 0.0
 	_next_boss_time = boss_interval
 	_shake = 0.0
+	xp = 0
+	level = 1
+	xp_needed = _xp_for_level(1)
+	upgrade_counts.clear()
+	_pending_levels = 0
+	_current_options = []
 	stats.reset(MG3Player.START_HP)
 	hud.hide_boss()
 	player.reset()
+	_refresh_xp_hud()
 
 
 func _clear_container(node: Node) -> void:
@@ -192,9 +227,118 @@ func _unhandled_input(event: InputEvent) -> void:
 				_spawn_boss()
 			elif key.keycode == KEY_F2:
 				stats.time += 60.0
+			elif key.keycode == KEY_F3:
+				_on_xp_collected(xp_needed)   # instant level-up
 
 
-## Call this whenever the player picks an upgrade; it feeds the final score.
+# =================================================================== exp + level ups
+func _xp_for_level(l: int) -> int:
+	return int(6.0 + 5.0 * float(l - 1) + 0.8 * pow(float(l - 1), 2.0))
+
+
+func _refresh_xp_hud() -> void:
+	hud.set_xp(xp, xp_needed, level)
+
+
+func _spawn_gem(pos: Vector2, value: int) -> void:
+	if exp_gem_scene == null or pickups_node.get_child_count() >= MAX_PICKUPS:
+		_on_xp_collected(value)
+		return
+	var g := exp_gem_scene.instantiate() as MG3ExpGem
+	g.value = value
+	g.position = pos + Vector2(randf_range(-8.0, 8.0), randf_range(-8.0, 8.0))
+	pickups_node.add_child(g)
+
+
+func _on_xp_collected(amount: int) -> void:
+	xp += amount
+	while xp >= xp_needed:
+		xp -= xp_needed
+		level += 1
+		xp_needed = _xp_for_level(level)
+		_pending_levels += 1
+	_refresh_xp_hud()
+	if _pending_levels > 0 and state == State.PLAYING:
+		_open_level_up()
+
+
+func _open_level_up() -> void:
+	var options := _roll_options()
+	if options.is_empty():
+		_pending_levels = 0
+		return
+	_current_options = options
+	state = State.LEVEL_UP
+	_set_world_active(false)
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+	level_up.open(options, level - _pending_levels + 1)
+
+
+func _close_level_up() -> void:
+	level_up.visible = false
+	state = State.PLAYING
+	_set_world_active(true)
+	Input.set_mouse_mode(Input.MOUSE_MODE_HIDDEN)
+
+
+func _on_upgrade_chosen(index: int) -> void:
+	if state != State.LEVEL_UP or index >= _current_options.size():
+		return
+	_apply_upgrade(_current_options[index])
+	_pending_levels -= 1
+	if _pending_levels > 0:
+		_open_level_up()   # several levels gained at once: offer the next choice
+	if _pending_levels <= 0:
+		_close_level_up()
+
+
+## Builds up to 3 random, distinct choices from everything still available.
+func _roll_options() -> Array:
+	var candidates: Array = []
+	for u in upgrade_pool:
+		var id: String = u["id"]
+		var count: int = upgrade_counts.get(id, 0)
+		if count >= int(u["max"]):
+			continue
+		if id == "repair" and player.hp >= player.max_hp:
+			continue
+		if id == "armor" and player.max_hp >= MG3Player.MAX_HP_CAP:
+			continue
+		var tag := "UPGRADE" if count == 0 else "UPGRADE  (taken x%d)" % count
+		candidates.append({"id": id, "name": u["name"], "desc": u["desc"], "tag": tag})
+	for node in player.weapons.values():
+		var weapon: MG3Weapon = node
+		if weapon.level >= weapon.max_level:
+			continue
+		if weapon.level == 0:
+			candidates.append({"id": weapon.weapon_id, "name": weapon.display_name, "desc": weapon.desc_new, "tag": "NEW WEAPON"})
+		else:
+			candidates.append({"id": weapon.weapon_id, "name": weapon.display_name, "desc": weapon.desc_up,
+				"tag": "WEAPON  Lv %d -> %d" % [weapon.level, weapon.level + 1]})
+	candidates.shuffle()
+	return candidates.slice(0, 3)
+
+
+func _apply_upgrade(opt: Dictionary) -> void:
+	var id: String = opt["id"]
+	upgrade_counts[id] = int(upgrade_counts.get(id, 0)) + 1
+	match id:
+		"fire_rate": player.fire_rate *= 1.15
+		"damage": player.bullet_damage *= 1.25
+		"range": player.range_diameter *= 1.15
+		"speed": player.move_speed *= 1.10
+		"magnet": player.pickup_radius *= 1.4
+		"armor": player.add_max_hp(1)
+		"repair": player.heal(1)
+		_:
+			if player.weapon_level(id) == 0:
+				player.unlock_weapon(id)
+			else:
+				player.upgrade_weapon(id)
+	register_upgrade()
+
+
+## Counts toward the final score.
 func register_upgrade() -> void:
 	stats.upgrades += 1
 
@@ -306,15 +450,15 @@ func get_nearby_enemies(pos: Vector2) -> Array:
 	return out
 
 
-## Used by player bullets. Damages the first enemy overlapping the point.
+## Used by player bullets. Damages the first enemy overlapping the point
+## (circle test, so rotated squares hit consistently).
 func hit_enemy_at(pos: Vector2, radius: float, damage: float) -> bool:
 	for e in get_nearby_enemies(pos):
 		var enemy: MG3Enemy = e
 		if enemy.dead:
 			continue
-		var half := enemy.size * 0.5 + radius
-		var d: Vector2 = (pos - enemy.position).abs()
-		if d.x < half and d.y < half:
+		var reach := enemy.size * 0.55 + radius
+		if pos.distance_squared_to(enemy.position) < reach * reach:
 			enemy.take_damage(damage)
 			return true
 	return false
@@ -324,12 +468,19 @@ func hit_enemy_at(pos: Vector2, radius: float, damage: float) -> bool:
 func on_enemy_killed(e: MG3Enemy) -> void:
 	enemies.erase(e)
 	stats.add_kill(e.data)
+	var xp_value := int(e.data.get("xp", 1))
 	if e.is_boss:
 		var heart := heart_scene.instantiate() as MG3Heart
 		heart.position = e.position
 		pickups_node.add_child(heart)
 		if boss == e:
 			boss = null
+		# Bosses burst into a ring of gems.
+		var per_gem := maxi(1, floori(xp_value / 8.0))
+		for i in 8:
+			_spawn_gem(e.position + Vector2.from_angle(TAU * float(i) / 8.0) * 30.0, per_gem)
+	else:
+		_spawn_gem(e.position, xp_value)
 
 
 func _on_player_health_changed(hp: int, max_hp: int) -> void:

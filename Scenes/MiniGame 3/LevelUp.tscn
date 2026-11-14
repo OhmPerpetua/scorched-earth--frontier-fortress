@@ -1,0 +1,62 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Scripts/MiniGame 3/mg3_level_up.gd" id="1_lvl"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 3/UpgradeCard.tscn" id="2_card"]
+
+[node name="LevelUp" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_lvl")
+
+[node name="Dim" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.7)
+
+[node name="CenterContainer" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="CenterContainer"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="TitleLabel" type="Label" parent="CenterContainer/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.45, 1)
+theme_override_font_sizes/font_size = 52
+text = "LEVEL UP!"
+horizontal_alignment = 1
+
+[node name="SubLabel" type="Label" parent="CenterContainer/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "Choose an upgrade"
+horizontal_alignment = 1
+
+[node name="Cards" type="HBoxContainer" parent="CenterContainer/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="Card1" parent="CenterContainer/VBox/Cards" instance=ExtResource("2_card")]
+layout_mode = 2
+
+[node name="Card2" parent="CenterContainer/VBox/Cards" instance=ExtResource("2_card")]
+layout_mode = 2
+
+[node name="Card3" parent="CenterContainer/VBox/Cards" instance=ExtResource("2_card")]
+layout_mode = 2

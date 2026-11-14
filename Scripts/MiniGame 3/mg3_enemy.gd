@@ -1,6 +1,7 @@
 class_name MG3Enemy
 extends Node2D
 ## Placeholder enemy (see Enemy.tscn): a numbered square that walks at the player.
+## The Body node (square + nose) rotates to face the player; the number stays upright.
 ## Shooters get a red outline for a moment before firing so hits feel fair.
 ## Visuals come from a tier dictionary (see tier_defs in minigame_3.gd). Keep the Enemies container at (0,0).
 
@@ -9,6 +10,7 @@ signal died(enemy: MG3Enemy)
 
 const SHOOT_RANGE := 700.0
 const TELEGRAPH_TIME := 0.4
+const TURN_SMOOTHING := 10.0
 const OUTLINE_NORMAL := Color(0.05, 0.05, 0.08)
 const OUTLINE_TELEGRAPH := Color(1.0, 0.15, 0.15)
 
@@ -30,9 +32,11 @@ var _boss_shots := 0
 var _flash := 0.0
 var _telegraph := false
 
-@onready var _outline: ColorRect = $Outline
-@onready var _fill: ColorRect = $Outline/Fill
-@onready var _label: Label = $Outline/Fill/NumberLabel
+@onready var _body: Node2D = $Body
+@onready var _outline: ColorRect = $Body/Outline
+@onready var _fill: ColorRect = $Body/Outline/Fill
+@onready var _nose: Polygon2D = $Body/Nose
+@onready var _label: Label = $NumberLabel
 
 
 ## Call BEFORE add_child.
@@ -51,12 +55,19 @@ func setup(p_game, p_target: MG3Player, p_data: Dictionary, hp_mult: float, spee
 
 func _ready() -> void:
 	z_index = 2 if is_boss else 0
+	var h := size * 0.5
 	_outline.size = Vector2(size, size)
-	_outline.position = Vector2(-size, -size) * 0.5
+	_outline.position = Vector2(-h, -h)
+	# Small "beak" on the front edge so the facing direction is readable.
+	_nose.polygon = PackedVector2Array([Vector2(h, -h * 0.35), Vector2(h + h * 0.4, 0.0), Vector2(h, h * 0.35)])
+	_label.size = Vector2(size, size)
+	_label.position = Vector2(-h, -h)
 	_label.text = str(data["label"])
 	_label.add_theme_font_size_override("font_size", int(size * 0.6))
 	if is_boss:
 		_label.add_theme_color_override("font_color", Color.WHITE)
+	if target != null:
+		_body.rotation = (target.global_position - position).angle()
 	_update_colors()
 
 
@@ -69,6 +80,7 @@ func _process(delta: float) -> void:
 	var dir := Vector2.ZERO
 	if dist > 0.001:
 		dir = to_player / dist
+		_body.rotation = lerp_angle(_body.rotation, to_player.angle(), 1.0 - exp(-TURN_SMOOTHING * delta))
 
 	knock = knock.move_toward(Vector2.ZERO, 1400.0 * delta)
 	position += (dir * speed + knock) * delta
@@ -87,7 +99,9 @@ func _process(delta: float) -> void:
 func _update_colors() -> void:
 	var base: Color = data["color"]
 	_fill.color = base.lerp(Color.WHITE, _flash)
-	_outline.color = OUTLINE_TELEGRAPH if _telegraph else OUTLINE_NORMAL
+	var edge := OUTLINE_TELEGRAPH if _telegraph else OUTLINE_NORMAL
+	_outline.color = edge
+	_nose.color = edge
 
 
 ## Soft push so enemies don't stack into a single square.

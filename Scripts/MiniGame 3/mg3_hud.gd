@@ -7,6 +7,8 @@ extends Control
 @onready var _score_label: Label = %ScoreLabel
 @onready var _kills_label: Label = %KillsLabel
 @onready var _boss_bar: ProgressBar = %BossBar
+@onready var _exp_bar: ProgressBar = %ExpBar
+@onready var _level_label: Label = %LevelLabel
 
 
 func set_health(hp: int, max_hp: int) -> void:
@@ -23,6 +25,12 @@ func set_score(points: int) -> void:
 
 func set_kills(kills: int) -> void:
 	_kills_label.text = "Kills  %d" % kills
+
+
+func set_xp(xp: int, needed: int, level: int) -> void:
+	_exp_bar.max_value = needed
+	_exp_bar.value = xp
+	_level_label.text = "LV %d" % level
 
 
 func set_boss(hp: float, max_hp: float) -> void:

@@ -1,8 +1,14 @@
-[gd_scene load_steps=4 format=3 uid="uid://g2ik33oqgqt3"]
+[gd_scene load_steps=11 format=3 uid="uid://g2ik33oqgqt3"]
 
 [ext_resource type="Script" uid="uid://datvuao5ov2du" path="res://Scripts/MiniGame 3/mg3_player.gd" id="1_player"]
 [ext_resource type="Script" uid="uid://cnwlmkq7igcfx" path="res://Scripts/MiniGame 3/mg3_range_ring.gd" id="2_ring"]
-[ext_resource type="Texture2D" uid="uid://cih4wrkfpvfwc" path="res://Textures/Minigame 3/mech_torso.png" id="3_ckb4o"]
+[ext_resource type="Texture2D" uid="uid://cih4wrkfpvfwc" path="res://Textures/Minigame 3/mech_torso.png" id="3_torso"]
+[ext_resource type="Script" uid="uid://b5snjwwa3nnii" path="res://Scripts/MiniGame 3/mg3_gun_weapon.gd" id="4_gun"]
+[ext_resource type="Script" uid="uid://6vtra888ih6l" path="res://Scripts/MiniGame 3/mg3_pulse_emitter.gd" id="5_pulse"]
+[ext_resource type="Texture2D" uid="uid://b2olos2rga264" path="res://Textures/Minigame 3/weapon_side_cannons.png" id="6_side"]
+[ext_resource type="Texture2D" uid="uid://bpv4kxohttyc7" path="res://Textures/Minigame 3/weapon_scatter_pod.png" id="7_pod"]
+[ext_resource type="Texture2D" uid="uid://bax35dm17qgif" path="res://Textures/Minigame 3/weapon_pulse_emitter.png" id="8_pulse"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 3/PulseRing.tscn" id="9_ring"]
 
 [node name="Player" type="Node2D" groups=["mg3_player"]]
 z_index = 3
@@ -31,7 +37,68 @@ polygon = PackedVector2Array(-6, -5, 7, -4, 7, 4, -6, 5)
 [node name="Torso" type="Node2D" parent="."]
 
 [node name="Sprite" type="Sprite2D" parent="Torso"]
-texture = ExtResource("3_ckb4o")
+texture = ExtResource("3_torso")
+
+[node name="Weapons" type="Node2D" parent="Torso"]
+
+[node name="SideCannons" type="Node2D" parent="Torso/Weapons"]
+script = ExtResource("4_gun")
+weapon_id = "side_cannons"
+display_name = "Side Cannons"
+desc_new = "Twin shoulder cannons fire at the nearest enemy."
+desc_up = "Faster, harder-hitting side cannons."
+base_damage = 0.6
+bullet_speed = 750.0
+base_cooldown = 0.75
+cooldown_per_level = 0.09
+damage_per_level = 0.2
+pellets_base = 1
+pellets_per_level = 0
+spread = 0.0
+aim_jitter = 0.04
+
+[node name="Sprite" type="Sprite2D" parent="Torso/Weapons/SideCannons"]
+texture = ExtResource("6_side")
+
+[node name="MuzzleL" type="Marker2D" parent="Torso/Weapons/SideCannons"]
+position = Vector2(21, -17)
+
+[node name="MuzzleR" type="Marker2D" parent="Torso/Weapons/SideCannons"]
+position = Vector2(21, 17)
+
+[node name="ScatterPod" type="Node2D" parent="Torso/Weapons"]
+script = ExtResource("4_gun")
+weapon_id = "scatter_pod"
+display_name = "Scatter Pod"
+desc_new = "Back-mounted pod fires a fan of pellets."
+desc_up = "More pellets and a faster reload."
+base_damage = 0.8
+bullet_speed = 690.0
+speed_jitter = 70.0
+base_cooldown = 2.5
+cooldown_per_level = 0.28
+damage_per_level = 0.0
+pellets_base = 3
+pellets_per_level = 2
+spread = 0.55
+aim_jitter = 0.03
+
+[node name="Sprite" type="Sprite2D" parent="Torso/Weapons/ScatterPod"]
+texture = ExtResource("7_pod")
+
+[node name="Muzzle" type="Marker2D" parent="Torso/Weapons/ScatterPod"]
+position = Vector2(-8, 0)
+
+[node name="PulseEmitter" type="Node2D" parent="Torso/Weapons"]
+script = ExtResource("5_pulse")
+weapon_id = "pulse_emitter"
+display_name = "Pulse Emitter"
+desc_new = "Shockwave damages and shoves nearby enemies."
+desc_up = "Bigger, stronger, faster pulses."
+ring_scene = ExtResource("9_ring")
+
+[node name="Sprite" type="Sprite2D" parent="Torso/Weapons/PulseEmitter"]
+texture = ExtResource("8_pulse")
 
 [node name="Muzzle" type="Marker2D" parent="Torso"]
 position = Vector2(30, 0)

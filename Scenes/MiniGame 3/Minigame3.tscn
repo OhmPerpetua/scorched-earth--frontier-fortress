@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3 uid="uid://pqynm4sj14sn"]
+[gd_scene load_steps=13 format=3 uid="uid://pqynm4sj14sn"]
 
 [ext_resource type="Script" uid="uid://6k0dlbnpwjrb" path="res://Scripts/MiniGame 3/minigame_3.gd" id="1_fo0bp"]
 [ext_resource type="PackedScene" path="res://Scenes/MiniGame 3/Ground.tscn" id="ground"]
@@ -10,6 +10,8 @@
 [ext_resource type="PackedScene" path="res://Scenes/MiniGame 3/PlayerBullet.tscn" id="pbullet"]
 [ext_resource type="PackedScene" path="res://Scenes/MiniGame 3/EnemyBullet.tscn" id="ebullet"]
 [ext_resource type="PackedScene" path="res://Scenes/MiniGame 3/HeartPickup.tscn" id="heart"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 3/ExpGem.tscn" id="gem"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 3/LevelUp.tscn" id="levelup"]
 
 [node name="Minigame3" type="Node2D"]
 script = ExtResource("1_fo0bp")
@@ -17,6 +19,7 @@ enemy_scene = ExtResource("enemy")
 player_bullet_scene = ExtResource("pbullet")
 enemy_bullet_scene = ExtResource("ebullet")
 heart_scene = ExtResource("heart")
+exp_gem_scene = ExtResource("gem")
 
 [node name="UILayer" type="CanvasLayer" parent="."]
 
@@ -84,6 +87,9 @@ text = "Exit"
 visible = false
 
 [node name="PauseMenu" parent="UILayer" instance=ExtResource("pause")]
+visible = false
+
+[node name="LevelUp" parent="UILayer" instance=ExtResource("levelup")]
 visible = false
 
 [node name="GameOver" parent="UILayer" instance=ExtResource("over")]
