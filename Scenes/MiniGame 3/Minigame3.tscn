@@ -1,9 +1,22 @@
-[gd_scene load_steps=2 format=3 uid="uid://pqynm4sj14sn"]
+[gd_scene load_steps=11 format=3 uid="uid://pqynm4sj14sn"]
 
 [ext_resource type="Script" uid="uid://6k0dlbnpwjrb" path="res://Scripts/MiniGame 3/minigame_3.gd" id="1_fo0bp"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 3/Ground.tscn" id="ground"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 3/Player.tscn" id="player"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 3/Hud.tscn" id="hud"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 3/PauseMenu.tscn" id="pause"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 3/GameOver.tscn" id="over"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 3/Enemy.tscn" id="enemy"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 3/PlayerBullet.tscn" id="pbullet"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 3/EnemyBullet.tscn" id="ebullet"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 3/HeartPickup.tscn" id="heart"]
 
 [node name="Minigame3" type="Node2D"]
 script = ExtResource("1_fo0bp")
+enemy_scene = ExtResource("enemy")
+player_bullet_scene = ExtResource("pbullet")
+enemy_bullet_scene = ExtResource("ebullet")
+heart_scene = ExtResource("heart")
 
 [node name="UILayer" type="CanvasLayer" parent="."]
 
@@ -66,3 +79,26 @@ custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
 text = "Exit"
+
+[node name="Hud" parent="UILayer" instance=ExtResource("hud")]
+visible = false
+
+[node name="PauseMenu" parent="UILayer" instance=ExtResource("pause")]
+visible = false
+
+[node name="GameOver" parent="UILayer" instance=ExtResource("over")]
+visible = false
+
+[node name="World" type="Node2D" parent="."]
+visible = false
+process_mode = 4
+
+[node name="Ground" parent="World" instance=ExtResource("ground")]
+
+[node name="Player" parent="World" instance=ExtResource("player")]
+
+[node name="Pickups" type="Node2D" parent="World"]
+
+[node name="Enemies" type="Node2D" parent="World"]
+
+[node name="Projectiles" type="Node2D" parent="World"]

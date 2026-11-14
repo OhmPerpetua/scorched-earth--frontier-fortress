@@ -8,7 +8,7 @@ const BuildableGroundManagerScript = preload("res://Scripts/Citybuilder/Buildabl
 @onready var grid_map: GridMap = $GridMap
 @onready var buildings_container: Node3D = $Budynki
 @onready var camera: Camera3D = $Camera3D
-@onready var game_ui: Node2D = $GameUIController
+@onready var game_ui: CanvasLayer = $GameUIController
 
 var buildable_ground_manager: Node3D = null
 

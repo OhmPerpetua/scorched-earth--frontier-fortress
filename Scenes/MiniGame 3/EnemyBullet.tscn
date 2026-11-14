@@ -1,0 +1,20 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/MiniGame 3/mg3_projectile.gd" id="1_proj"]
+
+[node name="EnemyBullet" type="Node2D" groups=["mg3_enemy_bullets"]]
+z_index = 4
+script = ExtResource("1_proj")
+friendly = false
+radius = 6.0
+life = 4.0
+
+[node name="Shape" type="Polygon2D" parent="."]
+color = Color(1, 0.35, 0.2, 1)
+polygon = PackedVector2Array(5.54, 2.30, 2.30, 5.54, -2.30, 5.54, -5.54, 2.30, -5.54, -2.30, -2.30, -5.54, 2.30, -5.54, 5.54, -2.30)
+
+[node name="Rim" type="Line2D" parent="."]
+points = PackedVector2Array(5.54, 2.30, 2.30, 5.54, -2.30, 5.54, -5.54, 2.30, -5.54, -2.30, -2.30, -5.54, 2.30, -5.54, 5.54, -2.30)
+closed = true
+width = 1.5
+default_color = Color(1, 1, 1, 1)

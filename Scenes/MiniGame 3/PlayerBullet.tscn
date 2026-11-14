@@ -1,0 +1,14 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/MiniGame 3/mg3_projectile.gd" id="1_proj"]
+
+[node name="PlayerBullet" type="Node2D"]
+z_index = 4
+script = ExtResource("1_proj")
+friendly = true
+radius = 4.0
+life = 1.1
+
+[node name="Shape" type="Polygon2D" parent="."]
+color = Color(1, 0.92, 0.45, 1)
+polygon = PackedVector2Array(-12, -1.5, 3, -1.5, 5, 0, 3, 1.5, -12, 1.5)

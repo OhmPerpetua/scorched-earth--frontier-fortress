@@ -1,10 +1,12 @@
-[gd_scene load_steps=4 format=3 uid="uid://ppdac1qbq26f"]
+[gd_scene load_steps=18 format=3 uid="uid://ppdac1qbq26f"]
 
-[ext_resource type="Script" uid="uid://deumqfvbp7bjb" path="res://Scripts/Citybuilder/game_ui_controller.gd" id="1_controller"]
-[ext_resource type="Shader" uid="uid://3stjewdewwa1" path="res://Shaders/crt.gdshader" id="2_xi04i"]
+[ext_resource type="Script" uid="uid://deumqfvbp7bjb" path="res://Scripts/Citybuilder/game_ui_controller.gd" id="1_script"]
+[ext_resource type="Shader" uid="uid://3stjewdewwa1" path="res://Shaders/crt.gdshader" id="2_crt"]
+[ext_resource type="Texture2D" uid="uid://bj07dvaoqt761" path="res://Textures/Menu/Panels.png" id="3_panels"]
+[ext_resource type="Texture2D" uid="uid://sqi7he01vmr0" path="res://Textures/Menu/bar.png" id="4_bar"]
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_kvdot"]
-shader = ExtResource("2_xi04i")
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_crt"]
+shader = ExtResource("2_crt")
 shader_parameter/curvature = 0.0
 shader_parameter/corner_rounding = 0.0
 shader_parameter/aberration = 0.0
@@ -17,19 +19,157 @@ shader_parameter/noise_intensity = 0.0
 shader_parameter/flicker_intensity = 0.0
 shader_parameter/mask_color = Color(0, 0, 0, 1)
 
-[node name="GameUIController" type="Node2D"]
-script = ExtResource("1_controller")
-inventory_size = Vector2(600, 530)
-inventory_shown_y = 330.0
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_btn_disabled"]
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+texture = ExtResource("3_panels")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+modulate_color = Color(0.5, 0.5, 0.5, 1)
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_focus"]
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_btn_hover"]
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+texture = ExtResource("3_panels")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+modulate_color = Color(1.2, 1.2, 1.2, 1)
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_btn_normal"]
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+texture = ExtResource("3_panels")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_btn_pressed"]
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+texture = ExtResource("3_panels")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+modulate_color = Color(0.8, 0.8, 0.8, 1)
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_danger_hover"]
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+texture = ExtResource("3_panels")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+modulate_color = Color(1, 0.7, 0.7, 1)
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_danger_normal"]
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+texture = ExtResource("3_panels")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+modulate_color = Color(1, 0.55, 0.55, 1)
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_danger_pressed"]
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+texture = ExtResource("3_panels")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+modulate_color = Color(0.8, 0.4, 0.4, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_cell"]
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+bg_color = Color(0.2, 0.2, 0.2, 0.8)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_panel"]
+content_margin_left = 20.0
+content_margin_top = 20.0
+content_margin_right = 20.0
+content_margin_bottom = 20.0
+texture = ExtResource("3_panels")
+texture_margin_left = 16.0
+texture_margin_top = 16.0
+texture_margin_right = 16.0
+texture_margin_bottom = 16.0
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_bar"]
+content_margin_left = 20.0
+content_margin_top = 8.0
+content_margin_right = 20.0
+content_margin_bottom = 8.0
+texture = ExtResource("4_bar")
+texture_margin_left = 16.0
+texture_margin_top = 16.0
+texture_margin_right = 16.0
+texture_margin_bottom = 16.0
+
+[sub_resource type="Theme" id="Theme_ui"]
+default_font_size = 16
+Button/styles/disabled = SubResource("StyleBoxTexture_btn_disabled")
+Button/styles/focus = SubResource("StyleBoxEmpty_focus")
+Button/styles/hover = SubResource("StyleBoxTexture_btn_hover")
+Button/styles/normal = SubResource("StyleBoxTexture_btn_normal")
+Button/styles/pressed = SubResource("StyleBoxTexture_btn_pressed")
+DangerButton/base_type = &"Button"
+DangerButton/styles/hover = SubResource("StyleBoxTexture_danger_hover")
+DangerButton/styles/normal = SubResource("StyleBoxTexture_danger_normal")
+DangerButton/styles/pressed = SubResource("StyleBoxTexture_danger_pressed")
+ItemCell/base_type = &"PanelContainer"
+ItemCell/styles/panel = SubResource("StyleBoxFlat_cell")
+PanelContainer/styles/panel = SubResource("StyleBoxTexture_panel")
+ResourceBar/base_type = &"PanelContainer"
+ResourceBar/styles/panel = SubResource("StyleBoxTexture_bar")
+
+[node name="GameUIController" type="CanvasLayer"]
+script = ExtResource("1_script")
 
 [node name="Camera2D" type="Camera2D" parent="."]
 anchor_mode = 0
 
-[node name="CanvasLayer" type="CanvasLayer" parent="."]
+[node name="TouchHoldTimer" type="Timer" parent="."]
+unique_name_in_owner = true
+wait_time = 0.5
+one_shot = true
+
+[node name="CRTLayer" type="CanvasLayer" parent="."]
 layer = -1
 
-[node name="ColorRect" type="ColorRect" parent="CanvasLayer"]
-material = SubResource("ShaderMaterial_kvdot")
+[node name="ColorRect" type="ColorRect" parent="CRTLayer"]
+material = SubResource("ShaderMaterial_crt")
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -40,3 +180,612 @@ size_flags_vertical = 3
 mouse_filter = 2
 color = Color(1, 1, 1, 0.6039216)
 metadata/_edit_use_anchors_ = true
+
+[node name="UIRoot" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 0
+offset_right = 1920.0
+offset_bottom = 1080.0
+mouse_filter = 2
+theme = SubResource("Theme_ui")
+
+[node name="ResourceBar" type="PanelContainer" parent="UIRoot"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -350.0
+offset_top = 10.0
+offset_right = 350.0
+offset_bottom = 60.0
+grow_horizontal = 2
+theme_type_variation = &"ResourceBar"
+
+[node name="ResourceList" type="HBoxContainer" parent="UIRoot/ResourceBar"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 40
+alignment = 1
+
+[node name="SettingsButton" type="Button" parent="UIRoot"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -130.0
+offset_top = 10.0
+offset_right = -20.0
+offset_bottom = 60.0
+grow_horizontal = 0
+text = "Settings"
+
+[node name="CancelButton" type="Button" parent="UIRoot"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -130.0
+offset_top = 10.0
+offset_right = -20.0
+offset_bottom = 60.0
+grow_horizontal = 0
+theme_type_variation = &"DangerButton"
+text = "Cancel"
+
+[node name="InventoryPanel" type="PanelContainer" parent="UIRoot"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -300.0
+offset_top = 70.0
+offset_right = 300.0
+offset_bottom = 600.0
+grow_horizontal = 2
+
+[node name="VBox" type="VBoxContainer" parent="UIRoot/InventoryPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Header" type="HBoxContainer" parent="UIRoot/InventoryPanel/VBox"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="UIRoot/InventoryPanel/VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
+text = "Inventory"
+horizontal_alignment = 1
+
+[node name="CloseButton" type="Button" parent="UIRoot/InventoryPanel/VBox/Header"]
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+text = "X"
+
+[node name="InventoryScroll" type="ScrollContainer" parent="UIRoot/InventoryPanel/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 200)
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="InventoryContent" type="VBoxContainer" parent="UIRoot/InventoryPanel/VBox/InventoryScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="ButtonBar" type="HBoxContainer" parent="UIRoot"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -200.0
+offset_top = -100.0
+offset_right = 200.0
+offset_bottom = -20.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 20
+alignment = 1
+
+[node name="BuildButton" type="Button" parent="UIRoot/ButtonBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 70)
+layout_mode = 2
+text = "Build"
+
+[node name="ResearchButton" type="Button" parent="UIRoot/ButtonBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 70)
+layout_mode = 2
+text = "Research"
+
+[node name="DeploymentButton" type="Button" parent="UIRoot/ButtonBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 70)
+layout_mode = 2
+text = "Deployment"
+
+[node name="BuildBar" type="PanelContainer" parent="UIRoot"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 75.0
+offset_top = -170.0
+offset_right = -75.0
+offset_bottom = -20.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="BuildScroll" type="ScrollContainer" parent="UIRoot/BuildBar"]
+unique_name_in_owner = true
+layout_mode = 2
+vertical_scroll_mode = 0
+
+[node name="BuildingList" type="HBoxContainer" parent="UIRoot/BuildBar/BuildScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="BuildInfo" type="PanelContainer" parent="UIRoot"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 4
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 20.0
+offset_top = -150.0
+offset_right = 240.0
+offset_bottom = 150.0
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="UIRoot/BuildInfo"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="UIRoot/BuildInfo/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.8, 0.6, 1)
+theme_override_font_sizes/font_size = 14
+text = "Building Info"
+horizontal_alignment = 1
+
+[node name="BuildInfoName" type="Label" parent="UIRoot/BuildInfo/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Select a building"
+horizontal_alignment = 1
+
+[node name="BuildInfoDesc" type="Label" parent="UIRoot/BuildInfo/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+size_flags_vertical = 3
+autowrap_mode = 3
+
+[node name="BuildInfoCost" type="Label" parent="UIRoot/BuildInfo/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.4, 0.9, 0.4, 1)
+autowrap_mode = 3
+
+[node name="BuildingSelection" type="PanelContainer" parent="UIRoot"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 4
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 20.0
+offset_top = -130.0
+offset_right = 300.0
+offset_bottom = 130.0
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="UIRoot/BuildingSelection"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Header" type="HBoxContainer" parent="UIRoot/BuildingSelection/VBox"]
+layout_mode = 2
+
+[node name="BuildingNameLabel" type="Label" parent="UIRoot/BuildingSelection/VBox/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 18
+text = "Building Name"
+horizontal_alignment = 1
+
+[node name="CloseButton" type="Button" parent="UIRoot/BuildingSelection/VBox/Header"]
+custom_minimum_size = Vector2(35, 35)
+layout_mode = 2
+text = "X"
+
+[node name="LevelLabel" type="Label" parent="UIRoot/BuildingSelection/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.8, 0.6, 1)
+text = "Level 1"
+
+[node name="ProductionLabel" type="Label" parent="UIRoot/BuildingSelection/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6, 0.9, 0.6, 1)
+text = "Produces: ---"
+
+[node name="Separator" type="HSeparator" parent="UIRoot/BuildingSelection/VBox"]
+layout_mode = 2
+
+[node name="UpgradeCostLabel" type="Label" parent="UIRoot/BuildingSelection/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.8, 0.4, 1)
+theme_override_font_sizes/font_size = 12
+horizontal_alignment = 1
+
+[node name="UpgradeButton" type="Button" parent="UIRoot/BuildingSelection/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 35)
+layout_mode = 2
+text = "Upgrade"
+
+[node name="MoveButton" type="Button" parent="UIRoot/BuildingSelection/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 35)
+layout_mode = 2
+text = "Move"
+
+[node name="DestroyButton" type="Button" parent="UIRoot/BuildingSelection/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 35)
+layout_mode = 2
+theme_type_variation = &"DangerButton"
+text = "Destroy"
+
+[node name="SettingsMenu" type="PanelContainer" parent="UIRoot"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -420.0
+offset_top = -250.0
+offset_right = -20.0
+offset_bottom = 250.0
+grow_horizontal = 0
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="UIRoot/SettingsMenu"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Header" type="HBoxContainer" parent="UIRoot/SettingsMenu/VBox"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="UIRoot/SettingsMenu/VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
+text = "Settings"
+horizontal_alignment = 1
+
+[node name="CloseButton" type="Button" parent="UIRoot/SettingsMenu/VBox/Header"]
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+text = "X"
+
+[node name="Content" type="VBoxContainer" parent="UIRoot/SettingsMenu/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="VolumeLabel" type="Label" parent="UIRoot/SettingsMenu/VBox/Content"]
+layout_mode = 2
+text = "Master Volume"
+
+[node name="VolumeSlider" type="HSlider" parent="UIRoot/SettingsMenu/VBox/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+max_value = 1.0
+step = 0.01
+value = 1.0
+
+[node name="ResearchMenu" type="PanelContainer" parent="UIRoot"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -300.0
+offset_top = 70.0
+offset_right = 300.0
+offset_bottom = 470.0
+grow_horizontal = 2
+
+[node name="VBox" type="VBoxContainer" parent="UIRoot/ResearchMenu"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Header" type="HBoxContainer" parent="UIRoot/ResearchMenu/VBox"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="UIRoot/ResearchMenu/VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
+text = "Research"
+horizontal_alignment = 1
+
+[node name="CloseButton" type="Button" parent="UIRoot/ResearchMenu/VBox/Header"]
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+text = "X"
+
+[node name="Content" type="Label" parent="UIRoot/ResearchMenu/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+text = "Coming soon"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="DeploymentMenu" type="PanelContainer" parent="UIRoot"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -250.0
+offset_top = -175.0
+offset_right = 250.0
+offset_bottom = 175.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="UIRoot/DeploymentMenu"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Header" type="HBoxContainer" parent="UIRoot/DeploymentMenu/VBox"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="UIRoot/DeploymentMenu/VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
+text = "Choose a Minigame"
+horizontal_alignment = 1
+
+[node name="CloseButton" type="Button" parent="UIRoot/DeploymentMenu/VBox/Header"]
+custom_minimum_size = Vector2(35, 35)
+layout_mode = 2
+text = "X"
+
+[node name="MinigameList" type="VBoxContainer" parent="UIRoot/DeploymentMenu/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 6
+
+[node name="Minigame1" type="Button" parent="UIRoot/DeploymentMenu/VBox/MinigameList"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+text = "Minigame 1"
+
+[node name="Minigame2" type="Button" parent="UIRoot/DeploymentMenu/VBox/MinigameList"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+text = "Minigame 2"
+
+[node name="Minigame3" type="Button" parent="UIRoot/DeploymentMenu/VBox/MinigameList"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+text = "Minigame 3"
+
+[node name="Minigame4" type="Button" parent="UIRoot/DeploymentMenu/VBox/MinigameList"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+text = "Minigame 4"
+
+[node name="Minigame5" type="Button" parent="UIRoot/DeploymentMenu/VBox/MinigameList"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+text = "Minigame 5"
+
+[node name="Dimmer" type="ColorRect" parent="UIRoot"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.45)
+
+[node name="ConfirmDialog" type="PanelContainer" parent="UIRoot"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -150.0
+offset_top = -75.0
+offset_right = 150.0
+offset_bottom = 75.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="UIRoot/ConfirmDialog"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="ConfirmTitle" type="Label" parent="UIRoot/ConfirmDialog/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.4, 0.4, 1)
+theme_override_font_sizes/font_size = 18
+text = "Destroy Building?"
+horizontal_alignment = 1
+
+[node name="WarningLabel" type="Label" parent="UIRoot/ConfirmDialog/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/font_color = Color(0.8, 0.8, 0.8, 1)
+text = "This cannot be undone!"
+horizontal_alignment = 1
+
+[node name="Buttons" type="HBoxContainer" parent="UIRoot/ConfirmDialog/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 20
+alignment = 1
+
+[node name="ConfirmCancelButton" type="Button" parent="UIRoot/ConfirmDialog/VBox/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(100, 40)
+layout_mode = 2
+text = "Cancel"
+
+[node name="ConfirmOkButton" type="Button" parent="UIRoot/ConfirmDialog/VBox/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(100, 40)
+layout_mode = 2
+theme_type_variation = &"DangerButton"
+text = "Confirm"
+
+[node name="Tooltip" type="PanelContainer" parent="UIRoot"]
+unique_name_in_owner = true
+z_index = 100
+layout_mode = 0
+offset_right = 220.0
+offset_bottom = 80.0
+mouse_filter = 2
+
+[node name="VBox" type="VBoxContainer" parent="UIRoot/Tooltip"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="TooltipTitle" type="Label" parent="UIRoot/Tooltip/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.5, 1)
+theme_override_font_sizes/font_size = 14
+text = "Upgrade"
+
+[node name="TooltipDesc" type="Label" parent="UIRoot/Tooltip/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.9, 0.9, 1)
+theme_override_font_sizes/font_size = 12
+autowrap_mode = 3
+
+[node name="TooltipCost" type="Label" parent="UIRoot/Tooltip/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.4, 0.9, 0.4, 1)
+theme_override_font_sizes/font_size = 12
+
+[node name="Templates" type="Control" parent="UIRoot"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 0
+mouse_filter = 2
+
+[node name="ResourceItemTemplate" type="HBoxContainer" parent="UIRoot/Templates"]
+unique_name_in_owner = true
+layout_mode = 0
+theme_override_constants/separation = 8
+
+[node name="Icon" type="TextureRect" parent="UIRoot/Templates/ResourceItemTemplate"]
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+size_flags_vertical = 4
+expand_mode = 1
+stretch_mode = 5
+
+[node name="AmountLabel" type="Label" parent="UIRoot/Templates/ResourceItemTemplate"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "0"
+vertical_alignment = 1
+
+[node name="InventoryItemTemplate" type="PanelContainer" parent="UIRoot/Templates"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 64)
+layout_mode = 0
+size_flags_horizontal = 3
+theme_type_variation = &"ItemCell"
+
+[node name="HBox" type="HBoxContainer" parent="UIRoot/Templates/InventoryItemTemplate"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Icon" type="TextureRect" parent="UIRoot/Templates/InventoryItemTemplate/HBox"]
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+size_flags_vertical = 4
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Info" type="VBoxContainer" parent="UIRoot/Templates/InventoryItemTemplate/HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+
+[node name="NameLabel" type="Label" parent="UIRoot/Templates/InventoryItemTemplate/HBox/Info"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Resource"
+
+[node name="AmountLabel" type="Label" parent="UIRoot/Templates/InventoryItemTemplate/HBox/Info"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "0"
+
+[node name="CategoryHeaderTemplate" type="Label" parent="UIRoot/Templates"]
+unique_name_in_owner = true
+layout_mode = 0
+theme_override_colors/font_color = Color(0.8, 0.8, 0.6, 1)
+theme_override_font_sizes/font_size = 16
+text = "── Category ──"
+horizontal_alignment = 1
+
+[node name="CategoryGridTemplate" type="GridContainer" parent="UIRoot/Templates"]
+unique_name_in_owner = true
+layout_mode = 0
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+columns = 3
+
+[node name="BuildingButtonTemplate" type="Button" parent="UIRoot/Templates"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 90)
+layout_mode = 0
+theme_override_font_sizes/font_size = 14
+text = "Building"
+autowrap_mode = 3
