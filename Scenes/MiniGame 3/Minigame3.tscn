@@ -1,17 +1,17 @@
 [gd_scene load_steps=13 format=3 uid="uid://pqynm4sj14sn"]
 
-[ext_resource type="Script" uid="uid://6k0dlbnpwjrb" path="res://Scripts/MiniGame 3/minigame_3.gd" id="1_fo0bp"]
-[ext_resource type="PackedScene" path="res://Scenes/MiniGame 3/Ground.tscn" id="ground"]
-[ext_resource type="PackedScene" path="res://Scenes/MiniGame 3/Player.tscn" id="player"]
-[ext_resource type="PackedScene" path="res://Scenes/MiniGame 3/Hud.tscn" id="hud"]
-[ext_resource type="PackedScene" path="res://Scenes/MiniGame 3/PauseMenu.tscn" id="pause"]
-[ext_resource type="PackedScene" path="res://Scenes/MiniGame 3/GameOver.tscn" id="over"]
-[ext_resource type="PackedScene" path="res://Scenes/MiniGame 3/Enemy.tscn" id="enemy"]
-[ext_resource type="PackedScene" path="res://Scenes/MiniGame 3/PlayerBullet.tscn" id="pbullet"]
+[ext_resource type="Script" uid="uid://ds0k5lup5ftbs" path="res://Scripts/MiniGame 3/minigame_3.gd" id="1_fo0bp"]
 [ext_resource type="PackedScene" path="res://Scenes/MiniGame 3/EnemyBullet.tscn" id="ebullet"]
-[ext_resource type="PackedScene" path="res://Scenes/MiniGame 3/HeartPickup.tscn" id="heart"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 3/Enemy.tscn" id="enemy"]
 [ext_resource type="PackedScene" path="res://Scenes/MiniGame 3/ExpGem.tscn" id="gem"]
+[ext_resource type="PackedScene" uid="uid://cgd2dvcxh0cuc" path="res://Scenes/MiniGame 3/Ground.tscn" id="ground"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 3/HeartPickup.tscn" id="heart"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 3/Hud.tscn" id="hud"]
 [ext_resource type="PackedScene" path="res://Scenes/MiniGame 3/LevelUp.tscn" id="levelup"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 3/GameOver.tscn" id="over"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 3/PauseMenu.tscn" id="pause"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 3/PlayerBullet.tscn" id="pbullet"]
+[ext_resource type="PackedScene" uid="uid://g2ik33oqgqt3" path="res://Scenes/MiniGame 3/Player.tscn" id="player"]
 
 [node name="Minigame3" type="Node2D"]
 script = ExtResource("1_fo0bp")
@@ -20,6 +20,7 @@ player_bullet_scene = ExtResource("pbullet")
 enemy_bullet_scene = ExtResource("ebullet")
 heart_scene = ExtResource("heart")
 exp_gem_scene = ExtResource("gem")
+max_enemies = 100
 
 [node name="UILayer" type="CanvasLayer" parent="."]
 
@@ -96,8 +97,8 @@ visible = false
 visible = false
 
 [node name="World" type="Node2D" parent="."]
-visible = false
 process_mode = 4
+visible = false
 
 [node name="Ground" parent="World" instance=ExtResource("ground")]
 

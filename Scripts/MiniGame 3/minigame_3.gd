@@ -13,7 +13,9 @@ const MAIN_WORLD_SCENE := "res://Scenes/city builder/MainWorld.tscn"
 @export var exp_gem_scene: PackedScene
 
 @export_group("Difficulty")
-@export var boss_interval := 600.0          ## seconds between bosses (10 min)
+@export var boss_times: Array[float] = [600.0, 1200.0, 2400.0, 3600.0]  ## when bosses 1-4 are due (10, 20, 40, 60 min)
+@export var endless_boss_interval := 1200.0 ## after the listed bosses, another is due this often (endless mode)
+@export var victory_boss_count := 4         ## killing this many bosses shows the victory screen
 @export var max_enemies := 250
 @export var spawn_rate_base := 1.2          ## enemies / second at t = 0
 @export var spawn_rate_per_minute := 0.7    ## extra enemies / second per minute survived
@@ -21,6 +23,8 @@ const MAIN_WORLD_SCENE := "res://Scenes/city builder/MainWorld.tscn"
 @export var hp_growth_quad := 0.005
 @export var speed_growth_per_minute := 0.01
 @export var speed_growth_cap := 0.3
+@export var boss_slow_factor := 0.5         ## enemy speed multiplier right after a boss spawns
+@export var boss_slow_duration := 60.0      ## seconds for that slow-down to fade back to normal
 @export var hit_clear_radius := 240.0       ## on player hit: shove enemies / clear bullets within this
 
 const GRID_CELL := 64.0                     # spatial hash cell size
@@ -58,7 +62,7 @@ var upgrade_pool := [
 # Weapons are not listed here: every MG3Weapon node under Player > Torso > Weapons
 # is offered automatically (first pick mounts it, later picks level it up).
 
-enum State { MENU, PLAYING, PAUSED, LEVEL_UP, GAME_OVER }
+enum State { MENU, PLAYING, PAUSED, LEVEL_UP, VICTORY, GAME_OVER }
 var state: State = State.MENU
 
 var stats := MG3RunStats.new()
@@ -73,8 +77,15 @@ var upgrade_counts := {}
 var _pending_levels := 0
 var _current_options: Array = []
 
+## Live speed multiplier applied to every non-boss enemy each frame (see _update_enemy_speed).
+var enemy_speed_mult := 1.0
+
+var _speed_growth_start := 0.0     # time the speed growth counts from; resets when a boss spawns
+var _slow_t := 999.0               # seconds since the last boss spawned
 var _spawn_accum := 0.0
-var _next_boss_time := 0.0
+var _boss_index := 0              # how many bosses have come due so far
+var _bosses_due := 0               # due but waiting for the living boss to die
+var _victory_shown := false
 var _shake := 0.0
 
 @onready var world: Node2D = $World
@@ -109,6 +120,7 @@ func _ready() -> void:
 	pause_menu.exit_pressed.connect(_exit_to_main_world)
 	level_up.chosen.connect(_on_upgrade_chosen)
 	game_over.retry_pressed.connect(_start_game)
+	game_over.continue_pressed.connect(_continue_endless)
 	game_over.menu_pressed.connect(_return_to_menu)
 	game_over.exit_pressed.connect(_exit_to_main_world)
 
@@ -148,7 +160,12 @@ func _reset_run() -> void:
 	grid.clear()
 	boss = null
 	_spawn_accum = 0.0
-	_next_boss_time = boss_interval
+	_boss_index = 0
+	_bosses_due = 0
+	_victory_shown = false
+	_speed_growth_start = 0.0
+	_slow_t = 999.0
+	enemy_speed_mult = 1.0
 	_shake = 0.0
 	xp = 0
 	level = 1
@@ -207,6 +224,8 @@ func _process(delta: float) -> void:
 	if state != State.PLAYING:
 		return
 	stats.time += delta
+	_slow_t += delta
+	_update_enemy_speed()
 	_rebuild_grid()
 	_update_spawning(delta)
 	_update_hud(delta)
@@ -224,7 +243,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var key := event as InputEventKey
 		if key.pressed and not key.echo:
 			if key.keycode == KEY_F1:
-				_spawn_boss()
+				_bosses_due += 1
 			elif key.keycode == KEY_F2:
 				stats.time += 60.0
 			elif key.keycode == KEY_F3:
@@ -351,9 +370,31 @@ func _update_spawning(delta: float) -> void:
 		_spawn_accum -= 1.0
 		if enemies.size() < max_enemies:
 			_spawn_enemy(_pick_tier())
-	if stats.time >= _next_boss_time:
-		_next_boss_time += boss_interval
+	while stats.time >= _next_boss_time():
+		_boss_index += 1
+		_bosses_due += 1
+	# Only one boss at a time: a due boss waits until the living one is dead.
+	if _bosses_due > 0 and not _boss_alive():
+		_bosses_due -= 1
 		_spawn_boss()
+
+
+## Time (seconds) the next boss becomes due. After the listed ones, endless bosses
+## keep coming every endless_boss_interval.
+func _next_boss_time() -> float:
+	if _boss_index < boss_times.size():
+		return boss_times[_boss_index]
+	var last := 0.0
+	if not boss_times.is_empty():
+		last = boss_times[boss_times.size() - 1]
+	return last + endless_boss_interval * float(_boss_index - boss_times.size() + 1)
+
+
+func _boss_alive() -> bool:
+	for e in enemies:
+		if e.is_boss and not e.dead:
+			return true
+	return false
 
 
 func _hp_mult() -> float:
@@ -361,8 +402,16 @@ func _hp_mult() -> float:
 	return 1.0 + hp_growth_linear * m + hp_growth_quad * m * m
 
 
-func _speed_mult() -> float:
-	return 1.0 + minf(stats.time / 60.0 * speed_growth_per_minute, speed_growth_cap)
+## Speed growth restarts from 1.0 whenever a boss spawns, and a temporary slow-down
+## (boss_slow_factor) eases back to 1.0 over boss_slow_duration so enemies ramp up
+## gradually instead of snapping back to full speed.
+func _update_enemy_speed() -> void:
+	var growth_minutes := (stats.time - _speed_growth_start) / 60.0
+	var growth := 1.0 + minf(growth_minutes * speed_growth_per_minute, speed_growth_cap)
+	var slow := 1.0
+	if _slow_t < boss_slow_duration:
+		slow = lerpf(boss_slow_factor, 1.0, _slow_t / boss_slow_duration)
+	enemy_speed_mult = growth * slow
 
 
 func _pick_tier() -> Dictionary:
@@ -393,7 +442,7 @@ func _random_spawn_pos() -> Vector2:
 
 func _spawn_enemy(data: Dictionary) -> MG3Enemy:
 	var e := enemy_scene.instantiate() as MG3Enemy
-	e.setup(self, player, data, _hp_mult(), 1.0 if data.get("boss", false) else _speed_mult())
+	e.setup(self, player, data, _hp_mult(), 1.0)
 	e.position = _random_spawn_pos()
 	e.shot.connect(_on_enemy_shot)
 	e.died.connect(on_enemy_killed)
@@ -404,6 +453,10 @@ func _spawn_enemy(data: Dictionary) -> MG3Enemy:
 
 func _spawn_boss() -> void:
 	boss = _spawn_enemy(boss_def)
+	# Reset enemy speed scaling and start the temporary slow-down.
+	_speed_growth_start = stats.time
+	_slow_t = 0.0
+	_update_enemy_speed()
 
 
 func _on_player_fired(pos: Vector2, dir: Vector2, speed: float, damage: float) -> void:
@@ -479,6 +532,8 @@ func on_enemy_killed(e: MG3Enemy) -> void:
 		var per_gem := maxi(1, floori(xp_value / 8.0))
 		for i in 8:
 			_spawn_gem(e.position + Vector2.from_angle(TAU * float(i) / 8.0) * 30.0, per_gem)
+		if not _victory_shown and stats.bosses_killed >= victory_boss_count:
+			_on_victory()
 	else:
 		_spawn_gem(e.position, xp_value)
 
@@ -506,6 +561,33 @@ func _on_player_hit() -> void:
 		var bullet: Node2D = b
 		if bullet.position.distance_to(player.position) < hit_clear_radius:
 			bullet.queue_free()
+
+
+func _on_victory() -> void:
+	_victory_shown = true
+	state = State.VICTORY
+	# Brief beat so the boss's death (and its gem burst) is visible before the screen.
+	await get_tree().create_timer(1.0).timeout
+	if state != State.VICTORY:
+		return   # the player died during the beat
+	_set_world_active(false)
+	hud.visible = false
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+	game_over.show_victory(stats)
+
+
+## "Continue" on the victory screen: keep playing with everything intact (endless mode).
+func _continue_endless() -> void:
+	game_over.visible = false
+	hud.visible = true
+	for b in get_tree().get_nodes_in_group("mg3_enemy_bullets"):
+		b.queue_free()
+	player.invuln = maxf(player.invuln, 2.0)   # short grace period
+	state = State.PLAYING
+	_set_world_active(true)
+	Input.set_mouse_mode(Input.MOUSE_MODE_HIDDEN)
+	if _pending_levels > 0:
+		_open_level_up()   # level-ups earned during the victory beat
 
 
 func _on_player_died() -> void:

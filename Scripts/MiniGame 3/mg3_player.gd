@@ -34,7 +34,7 @@ const KNEE_FORWARD := true         # false = bird-style backwards knees
 const SEGMENTS := 10               # mesh resolution of each leg
 const LEG_WIDTH_HIP := 9.0
 const LEG_WIDTH_FOOT := 5.0
-const STEP_RATE := 0.04            # walk-cycle revolutions per pixel travelled
+const STEP_RATE := 0.004            # walk-cycle revolutions per pixel travelled
 
 @export_group("Stats (upgrade targets)")
 @export var move_speed := 230.0

@@ -83,7 +83,9 @@ func _process(delta: float) -> void:
 		_body.rotation = lerp_angle(_body.rotation, to_player.angle(), 1.0 - exp(-TURN_SMOOTHING * delta))
 
 	knock = knock.move_toward(Vector2.ZERO, 1400.0 * delta)
-	position += (dir * speed + knock) * delta
+	# Non-boss enemies follow the global speed multiplier (reset + slow-down on boss spawn).
+	var speed_mult := 1.0 if is_boss else float(game.enemy_speed_mult)
+	position += (dir * speed * speed_mult + knock) * delta
 	_separate(delta)
 
 	if dist < size * 0.5 + MG3Player.RADIUS * 0.8:
