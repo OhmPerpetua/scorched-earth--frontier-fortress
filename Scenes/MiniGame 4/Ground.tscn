@@ -1,0 +1,24 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" uid="uid://ddc6mbuvem5jo" path="res://Scripts/MiniGame 4/mg4_ground.gd" id="1_ground"]
+[ext_resource type="Texture2D" uid="uid://dglff62r27msx" path="res://Textures/MiniGame 4/grass_tile.png" id="2_grass"]
+
+[node name="Ground" type="Node2D"]
+z_index = -100
+script = ExtResource("1_ground")
+
+[node name="Base" type="Polygon2D" parent="."]
+color = Color(0.29, 0.55, 0.235, 1)
+polygon = PackedVector2Array(-2000, -2000, 2600, -2000, 2600, 2800, -2000, 2800)
+
+[node name="Grass" type="TextureRect" parent="."]
+texture_filter = 1
+layout_mode = 0
+offset_left = -1376.0
+offset_top = -1408.0
+offset_right = 1952.0
+offset_bottom = 1920.0
+mouse_filter = 2
+texture = ExtResource("2_grass")
+expand_mode = 1
+stretch_mode = 1

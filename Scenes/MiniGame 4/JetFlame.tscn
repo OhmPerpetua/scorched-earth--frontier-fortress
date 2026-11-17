@@ -1,0 +1,14 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/MiniGame 4/mg4_jet_flame.gd" id="1_jet"]
+
+[node name="JetFlame" type="Node2D"]
+script = ExtResource("1_jet")
+
+[node name="Outer" type="Polygon2D" parent="."]
+color = Color(1, 0.55, 0.1, 0.85)
+polygon = PackedVector2Array(-5, 0, 5, 0, 3.5, 12, 0, 26, -3.5, 12)
+
+[node name="Inner" type="Polygon2D" parent="."]
+color = Color(1, 0.92, 0.55, 0.95)
+polygon = PackedVector2Array(-2.5, 0, 2.5, 0, 1.8, 8, 0, 15, -1.8, 8)

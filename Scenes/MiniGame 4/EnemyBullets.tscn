@@ -1,0 +1,14 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://Scripts/MiniGame 4/mg4_bullet_field.gd" id="1_field"]
+[ext_resource type="Texture2D" path="res://Textures/MiniGame 4/bullet_small.png" id="2_small"]
+[ext_resource type="Texture2D" path="res://Textures/MiniGame 4/bullet_large.png" id="3_large"]
+[ext_resource type="Texture2D" path="res://Textures/MiniGame 4/bullet_pellet.png" id="4_pellet"]
+
+[node name="EnemyBullets" type="Node2D"]
+z_index = 5
+script = ExtResource("1_field")
+hostile = true
+type_textures = [ExtResource("2_small"), ExtResource("3_large"), ExtResource("4_pellet")]
+type_radii = PackedFloat32Array(4, 10, 4.5)
+type_rotates = PackedInt32Array(0, 0, 1)

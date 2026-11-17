@@ -1,0 +1,42 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://Scripts/MiniGame 4/mg4_player.gd" id="1_player"]
+[ext_resource type="Texture2D" path="res://Textures/MiniGame 4/mech_body.png" id="2_body"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 4/Leg.tscn" id="3_leg"]
+
+[node name="Player" type="Node2D" groups=["mg4_player"]]
+script = ExtResource("1_player")
+
+[node name="LegNW" parent="." instance=ExtResource("3_leg")]
+side = Vector2(-1, -1)
+
+[node name="LegNE" parent="." instance=ExtResource("3_leg")]
+side = Vector2(1, -1)
+
+[node name="LegSW" parent="." instance=ExtResource("3_leg")]
+side = Vector2(-1, 1)
+
+[node name="LegSE" parent="." instance=ExtResource("3_leg")]
+side = Vector2(1, 1)
+
+[node name="Body" type="Sprite2D" parent="."]
+scale = Vector2(0.75, 0.75)
+texture = ExtResource("2_body")
+
+[node name="MuzzleL" type="Marker2D" parent="."]
+position = Vector2(-8, -23)
+
+[node name="MuzzleR" type="Marker2D" parent="."]
+position = Vector2(8, -23)
+
+[node name="Hitbox" type="Node2D" parent="."]
+visible = false
+
+[node name="Dot" type="Polygon2D" parent="Hitbox"]
+polygon = PackedVector2Array(5.00, 0.00, 4.62, 1.91, 3.54, 3.54, 1.91, 4.62, 0.00, 5.00, -1.91, 4.62, -3.54, 3.54, -4.62, 1.91, -5.00, 0.00, -4.62, -1.91, -3.54, -3.54, -1.91, -4.62, -0.00, -5.00, 1.91, -4.62, 3.54, -3.54, 4.62, -1.91)
+
+[node name="Ring" type="Line2D" parent="Hitbox"]
+points = PackedVector2Array(5.00, 0.00, 4.62, 1.91, 3.54, 3.54, 1.91, 4.62, 0.00, 5.00, -1.91, 4.62, -3.54, 3.54, -4.62, 1.91, -5.00, 0.00, -4.62, -1.91, -3.54, -3.54, -1.91, -4.62, -0.00, -5.00, 1.91, -4.62, 3.54, -3.54, 4.62, -1.91)
+closed = true
+width = 1.5
+default_color = Color(1, 0.3, 0.3, 1)

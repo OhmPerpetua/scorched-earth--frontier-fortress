@@ -1,0 +1,422 @@
+[gd_scene load_steps=28 format=3]
+
+[ext_resource type="Script" path="res://Scripts/MiniGame 4/mg4_stage.gd" id="1_stage"]
+[ext_resource type="Script" path="res://Scripts/MiniGame 4/mg4_wave.gd" id="2_wave"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 4/Bosses/Boss1.tscn" id="3_boss"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 4/Enemies/Dart.tscn" id="en_Dart"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 4/Enemies/Scout.tscn" id="en_Scout"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 4/Enemies/Gunner.tscn" id="en_Gunner"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 4/Enemies/Spinner.tscn" id="en_Spinner"]
+
+[sub_resource type="Curve2D" id="Curve2D_w01"]
+_data = {
+"points": PackedVector2Array(0.00, 0.00, 0.00, 292.67, 150.00, -50.00, 0.00, -292.67, 0.00, 0.00, 150.00, 828.00)
+}
+point_count = 2
+
+[sub_resource type="Curve2D" id="Curve2D_w02"]
+_data = {
+"points": PackedVector2Array(0.00, 0.00, 0.00, 292.67, 426.00, -50.00, 0.00, -292.67, 0.00, 0.00, 426.00, 828.00)
+}
+point_count = 2
+
+[sub_resource type="Curve2D" id="Curve2D_w03"]
+_data = {
+"points": PackedVector2Array(0.00, 0.00, 35.33, 20.90, 288.00, -50.00, -27.62, -20.90, 27.62, 20.90, 393.99, 12.71, -7.86, -20.90, 7.86, 20.90, 453.74, 75.43, 15.33, -20.90, -15.33, 20.90, 441.16, 138.14, 31.83, -20.90, -31.83, 20.90, 361.76, 200.86, 34.45, -20.90, -34.45, 20.90, 250.17, 263.57, 22.03, -20.90, -22.03, 20.90, 155.09, 326.29, 0.00, -20.90, -0.00, 20.90, 118.00, 389.00, -22.03, -20.90, 22.03, 20.90, 155.09, 451.71, -34.45, -20.90, 34.45, 20.90, 250.17, 514.43, -31.83, -20.90, 31.83, 20.90, 361.76, 577.14, -15.33, -20.90, 15.33, 20.90, 441.16, 639.86, 7.86, -20.90, -7.86, 20.90, 453.74, 702.57, 27.62, -20.90, -27.62, 20.90, 393.99, 765.29, 35.33, -20.90, 0.00, 0.00, 288.00, 828.00)
+}
+point_count = 15
+
+[sub_resource type="Curve2D" id="Curve2D_w04"]
+_data = {
+"points": PackedVector2Array(0.00, 0.00, 3.33, 76.67, 60.00, -50.00, -21.67, -61.67, 21.67, 61.67, 70.00, 180.00, -51.67, -20.00, 51.67, 20.00, 190.00, 320.00, -51.67, -16.67, 51.67, 16.67, 380.00, 300.00, -23.33, -88.00, 23.33, 88.00, 500.00, 420.00, -6.67, -136.00, 0.00, 0.00, 520.00, 828.00)
+}
+point_count = 6
+
+[sub_resource type="Curve2D" id="Curve2D_w05"]
+_data = {
+"points": PackedVector2Array(0.00, 0.00, 70.00, 13.33, -50.00, 130.00, -58.33, -0.00, 58.33, 0.00, 160.00, 170.00, -46.67, -0.00, 46.67, 0.00, 300.00, 130.00, -54.33, -0.00, 54.33, 0.00, 440.00, 170.00, -62.00, 13.33, 0.00, 0.00, 626.00, 130.00)
+}
+point_count = 5
+
+[sub_resource type="Curve2D" id="Curve2D_w06"]
+_data = {
+"points": PackedVector2Array(0.00, 0.00, -70.00, 13.33, 626.00, 230.00, 58.33, -0.00, -58.33, 0.00, 416.00, 270.00, 46.67, -0.00, -46.67, 0.00, 276.00, 230.00, 54.33, -0.00, -54.33, 0.00, 136.00, 270.00, 62.00, 13.33, 0.00, 0.00, -50.00, 230.00)
+}
+point_count = 5
+
+[sub_resource type="Curve2D" id="Curve2D_w07"]
+_data = {
+"points": PackedVector2Array(0.00, 0.00, 0.00, 51.50, 160.00, -50.00, -0.00, -40.00, 0.00, 40.00, 160.00, 104.50, 0.00, -28.50, 0.00, 0.00, 160.00, 190.00)
+}
+point_count = 3
+
+[sub_resource type="Curve2D" id="Curve2D_w08"]
+_data = {
+"points": PackedVector2Array(0.00, 0.00, 0.00, 51.50, 416.00, -50.00, -0.00, -40.00, 0.00, 40.00, 416.00, 104.50, 0.00, -28.50, 0.00, 0.00, 416.00, 190.00)
+}
+point_count = 3
+
+[sub_resource type="Curve2D" id="Curve2D_w09"]
+_data = {
+"points": PackedVector2Array(0.00, 0.00, 133.33, 70.00, 90.00, -50.00, -0.00, -60.00, 0.00, 60.00, 490.00, 160.00, -0.00, -50.00, 0.00, 50.00, 90.00, 310.00, -0.00, -50.00, 0.00, 50.00, 490.00, 460.00, -0.00, -61.33, 0.00, 61.33, 90.00, 610.00, -133.33, -72.67, 0.00, 0.00, 490.00, 828.00)
+}
+point_count = 6
+
+[sub_resource type="Curve2D" id="Curve2D_w10"]
+_data = {
+"points": PackedVector2Array(0.00, 0.00, 10.00, 86.67, 70.00, -50.00, -21.67, -73.33, 21.67, 73.33, 100.00, 210.00, -38.33, -38.33, 38.33, 38.33, 200.00, 390.00, -41.67, 8.33, 41.67, -8.33, 330.00, 440.00, -25.00, 48.33, 25.00, -48.33, 450.00, 340.00, 1.67, 68.33, -1.67, -68.33, 480.00, 150.00, 13.33, 73.33, 0.00, 0.00, 440.00, -70.00)
+}
+point_count = 7
+
+[sub_resource type="Curve2D" id="Curve2D_w11"]
+_data = {
+"points": PackedVector2Array(0.00, 0.00, 0.00, 46.00, 288.00, -50.00, -0.00, -35.00, 0.00, 35.00, 288.00, 88.00, 0.00, -24.00, 0.00, 0.00, 288.00, 160.00)
+}
+point_count = 3
+
+[sub_resource type="Curve2D" id="Curve2D_w12"]
+_data = {
+"points": PackedVector2Array(0.00, 0.00, 0.00, 66.67, 120.00, -50.00, -55.00, -58.33, 55.00, 58.33, 120.00, 150.00, -0.00, -55.00, 0.00, 55.00, 450.00, 300.00, -0.00, -88.00, 0.00, 88.00, 120.00, 480.00, -110.00, -116.00, 0.00, 0.00, 450.00, 828.00)
+}
+point_count = 5
+
+[sub_resource type="Curve2D" id="Curve2D_w13"]
+_data = {
+"points": PackedVector2Array(0.00, 0.00, 0.00, 55.17, 288.00, -50.00, -0.00, -43.33, 0.00, 43.33, 288.00, 115.50, 0.00, -31.50, 0.00, 0.00, 288.00, 210.00)
+}
+point_count = 3
+
+[sub_resource type="Curve2D" id="Curve2D_w14"]
+_data = {
+"points": PackedVector2Array(0.00, 0.00, 52.12, 20.90, 288.00, -50.00, -32.50, -20.90, 32.50, 20.90, 444.37, 12.71, 11.60, -20.90, -11.60, 20.90, 482.99, 75.43, 46.96, -20.90, -46.96, 20.90, 374.78, 138.14, 46.96, -20.90, -46.96, 20.90, 201.22, 200.86, 11.60, -20.90, -11.60, 20.90, 93.01, 263.57, -32.50, -20.90, 32.50, 20.90, 131.63, 326.29, -52.12, -20.90, 52.12, 20.90, 288.00, 389.00, -32.50, -20.90, 32.50, 20.90, 444.37, 451.71, 11.60, -20.90, -11.60, 20.90, 482.99, 514.43, 46.96, -20.90, -46.96, 20.90, 374.78, 577.14, 46.96, -20.90, -46.96, 20.90, 201.22, 639.86, 11.60, -20.90, -11.60, 20.90, 93.01, 702.57, -32.50, -20.90, 32.50, 20.90, 131.63, 765.29, -52.12, -20.90, 0.00, 0.00, 288.00, 828.00)
+}
+point_count = 15
+
+[sub_resource type="Curve2D" id="Curve2D_w15"]
+_data = {
+"points": PackedVector2Array(0.00, 0.00, 0.00, 49.67, 130.00, -50.00, -0.00, -38.33, 0.00, 38.33, 130.00, 99.00, 0.00, -27.00, 0.00, 0.00, 130.00, 180.00)
+}
+point_count = 3
+
+[sub_resource type="Curve2D" id="Curve2D_w16"]
+_data = {
+"points": PackedVector2Array(0.00, 0.00, 0.00, 49.67, 446.00, -50.00, -0.00, -38.33, 0.00, 38.33, 446.00, 99.00, 0.00, -27.00, 0.00, 0.00, 446.00, 180.00)
+}
+point_count = 3
+
+[sub_resource type="Curve2D" id="Curve2D_w17"]
+_data = {
+"points": PackedVector2Array(0.00, 0.00, 3.33, 76.67, 60.00, -50.00, -21.67, -61.67, 21.67, 61.67, 70.00, 180.00, -51.67, -20.00, 51.67, 20.00, 190.00, 320.00, -51.67, -16.67, 51.67, 16.67, 380.00, 300.00, -23.33, -88.00, 23.33, 88.00, 500.00, 420.00, -6.67, -136.00, 0.00, 0.00, 520.00, 828.00)
+}
+point_count = 6
+
+[sub_resource type="Curve2D" id="Curve2D_w18"]
+_data = {
+"points": PackedVector2Array(0.00, 0.00, 0.00, 57.00, 170.00, -50.00, -0.00, -45.00, 0.00, 45.00, 170.00, 121.00, 0.00, -33.00, 0.00, 0.00, 170.00, 220.00)
+}
+point_count = 3
+
+[sub_resource type="Curve2D" id="Curve2D_w19"]
+_data = {
+"points": PackedVector2Array(0.00, 0.00, 0.00, 57.00, 406.00, -50.00, -0.00, -45.00, 0.00, 45.00, 406.00, 121.00, 0.00, -33.00, 0.00, 0.00, 406.00, 220.00)
+}
+point_count = 3
+
+[sub_resource type="Curve2D" id="Curve2D_w20"]
+_data = {
+"points": PackedVector2Array(0.00, 0.00, 133.33, 70.00, 90.00, -50.00, -0.00, -60.00, 0.00, 60.00, 490.00, 160.00, -0.00, -50.00, 0.00, 50.00, 90.00, 310.00, -0.00, -50.00, 0.00, 50.00, 490.00, 460.00, -0.00, -61.33, 0.00, 61.33, 90.00, 610.00, -133.33, -72.67, 0.00, 0.00, 490.00, 828.00)
+}
+point_count = 6
+
+[node name="Stage1" type="Node2D"]
+script = ExtResource("1_stage")
+stage_name = "Open Fields"
+duration = 180.0
+boss_scene = ExtResource("3_boss")
+scroll_speed = 130.0
+
+[node name="PlayfieldGuide" type="Line2D" parent="."]
+points = PackedVector2Array(0, 0, 576, 0, 576, 768, 0, 768)
+closed = true
+width = 3.0
+default_color = Color(0.3, 1, 0.4, 0.7)
+
+[node name="Wave01_Dart" type="Node2D" parent="."]
+script = ExtResource("2_wave")
+start_time = 2.0
+enemy_scene = ExtResource("en_Dart")
+count = 6
+spawn_interval = 0.55
+speed = 210.0
+mirror_mode = 0
+x_offset = 0.0
+hold_at_end = 0.0
+
+[node name="Path" type="Path2D" parent="Wave01_Dart"]
+curve = SubResource("Curve2D_w01")
+
+[node name="Wave02_Dart" type="Node2D" parent="."]
+script = ExtResource("2_wave")
+start_time = 2.0
+enemy_scene = ExtResource("en_Dart")
+count = 6
+spawn_interval = 0.55
+speed = 210.0
+mirror_mode = 0
+x_offset = 0.0
+hold_at_end = 0.0
+
+[node name="Path" type="Path2D" parent="Wave02_Dart"]
+curve = SubResource("Curve2D_w02")
+
+[node name="Wave03_Dart" type="Node2D" parent="."]
+script = ExtResource("2_wave")
+start_time = 14.0
+enemy_scene = ExtResource("en_Dart")
+count = 9
+spawn_interval = 0.4
+speed = 230.0
+mirror_mode = 0
+x_offset = 0.0
+hold_at_end = 0.0
+
+[node name="Path" type="Path2D" parent="Wave03_Dart"]
+curve = SubResource("Curve2D_w03")
+
+[node name="Wave04_Scout" type="Node2D" parent="."]
+script = ExtResource("2_wave")
+start_time = 26.0
+enemy_scene = ExtResource("en_Scout")
+count = 6
+spawn_interval = 0.8
+speed = 190.0
+mirror_mode = 2
+x_offset = 0.0
+hold_at_end = 0.0
+
+[node name="Path" type="Path2D" parent="Wave04_Scout"]
+curve = SubResource("Curve2D_w04")
+
+[node name="Wave05_Scout" type="Node2D" parent="."]
+script = ExtResource("2_wave")
+start_time = 40.0
+enemy_scene = ExtResource("en_Scout")
+count = 5
+spawn_interval = 0.8
+speed = 200.0
+mirror_mode = 0
+x_offset = 0.0
+hold_at_end = 0.0
+
+[node name="Path" type="Path2D" parent="Wave05_Scout"]
+curve = SubResource("Curve2D_w05")
+
+[node name="Wave06_Scout" type="Node2D" parent="."]
+script = ExtResource("2_wave")
+start_time = 46.0
+enemy_scene = ExtResource("en_Scout")
+count = 5
+spawn_interval = 0.8
+speed = 200.0
+mirror_mode = 0
+x_offset = 0.0
+hold_at_end = 0.0
+
+[node name="Path" type="Path2D" parent="Wave06_Scout"]
+curve = SubResource("Curve2D_w06")
+
+[node name="Wave07_Gunner" type="Node2D" parent="."]
+script = ExtResource("2_wave")
+start_time = 58.0
+enemy_scene = ExtResource("en_Gunner")
+count = 1
+spawn_interval = 1.0
+speed = 130.0
+mirror_mode = 0
+x_offset = 0.0
+hold_at_end = 9.0
+
+[node name="Path" type="Path2D" parent="Wave07_Gunner"]
+curve = SubResource("Curve2D_w07")
+
+[node name="Wave08_Gunner" type="Node2D" parent="."]
+script = ExtResource("2_wave")
+start_time = 60.0
+enemy_scene = ExtResource("en_Gunner")
+count = 1
+spawn_interval = 1.0
+speed = 130.0
+mirror_mode = 0
+x_offset = 0.0
+hold_at_end = 9.0
+
+[node name="Path" type="Path2D" parent="Wave08_Gunner"]
+curve = SubResource("Curve2D_w08")
+
+[node name="Wave09_Dart" type="Node2D" parent="."]
+script = ExtResource("2_wave")
+start_time = 74.0
+enemy_scene = ExtResource("en_Dart")
+count = 10
+spawn_interval = 0.3
+speed = 260.0
+mirror_mode = 2
+x_offset = 0.0
+hold_at_end = 0.0
+
+[node name="Path" type="Path2D" parent="Wave09_Dart"]
+curve = SubResource("Curve2D_w09")
+
+[node name="Wave10_Scout" type="Node2D" parent="."]
+script = ExtResource("2_wave")
+start_time = 86.0
+enemy_scene = ExtResource("en_Scout")
+count = 6
+spawn_interval = 0.8
+speed = 200.0
+mirror_mode = 2
+x_offset = 0.0
+hold_at_end = 0.0
+
+[node name="Path" type="Path2D" parent="Wave10_Scout"]
+curve = SubResource("Curve2D_w10")
+
+[node name="Wave11_Gunner" type="Node2D" parent="."]
+script = ExtResource("2_wave")
+start_time = 100.0
+enemy_scene = ExtResource("en_Gunner")
+count = 1
+spawn_interval = 1.0
+speed = 140.0
+mirror_mode = 0
+x_offset = 0.0
+hold_at_end = 9.0
+
+[node name="Path" type="Path2D" parent="Wave11_Gunner"]
+curve = SubResource("Curve2D_w11")
+
+[node name="Wave12_Scout" type="Node2D" parent="."]
+script = ExtResource("2_wave")
+start_time = 102.0
+enemy_scene = ExtResource("en_Scout")
+count = 8
+spawn_interval = 0.5
+speed = 220.0
+mirror_mode = 2
+x_offset = 0.0
+hold_at_end = 0.0
+
+[node name="Path" type="Path2D" parent="Wave12_Scout"]
+curve = SubResource("Curve2D_w12")
+
+[node name="Wave13_Spinner" type="Node2D" parent="."]
+script = ExtResource("2_wave")
+start_time = 116.0
+enemy_scene = ExtResource("en_Spinner")
+count = 1
+spawn_interval = 1.0
+speed = 110.0
+mirror_mode = 0
+x_offset = 0.0
+hold_at_end = 14.0
+
+[node name="Path" type="Path2D" parent="Wave13_Spinner"]
+curve = SubResource("Curve2D_w13")
+
+[node name="Wave14_Dart" type="Node2D" parent="."]
+script = ExtResource("2_wave")
+start_time = 122.0
+enemy_scene = ExtResource("en_Dart")
+count = 8
+spawn_interval = 0.35
+speed = 240.0
+mirror_mode = 2
+x_offset = 0.0
+hold_at_end = 0.0
+
+[node name="Path" type="Path2D" parent="Wave14_Dart"]
+curve = SubResource("Curve2D_w14")
+
+[node name="Wave15_Gunner" type="Node2D" parent="."]
+script = ExtResource("2_wave")
+start_time = 136.0
+enemy_scene = ExtResource("en_Gunner")
+count = 1
+spawn_interval = 1.0
+speed = 140.0
+mirror_mode = 0
+x_offset = 0.0
+hold_at_end = 10.0
+
+[node name="Path" type="Path2D" parent="Wave15_Gunner"]
+curve = SubResource("Curve2D_w15")
+
+[node name="Wave16_Gunner" type="Node2D" parent="."]
+script = ExtResource("2_wave")
+start_time = 136.0
+enemy_scene = ExtResource("en_Gunner")
+count = 1
+spawn_interval = 1.0
+speed = 140.0
+mirror_mode = 0
+x_offset = 0.0
+hold_at_end = 10.0
+
+[node name="Path" type="Path2D" parent="Wave16_Gunner"]
+curve = SubResource("Curve2D_w16")
+
+[node name="Wave17_Scout" type="Node2D" parent="."]
+script = ExtResource("2_wave")
+start_time = 146.0
+enemy_scene = ExtResource("en_Scout")
+count = 8
+spawn_interval = 0.55
+speed = 220.0
+mirror_mode = 2
+x_offset = 0.0
+hold_at_end = 0.0
+
+[node name="Path" type="Path2D" parent="Wave17_Scout"]
+curve = SubResource("Curve2D_w17")
+
+[node name="Wave18_Spinner" type="Node2D" parent="."]
+script = ExtResource("2_wave")
+start_time = 158.0
+enemy_scene = ExtResource("en_Spinner")
+count = 1
+spawn_interval = 1.0
+speed = 110.0
+mirror_mode = 0
+x_offset = 0.0
+hold_at_end = 12.0
+
+[node name="Path" type="Path2D" parent="Wave18_Spinner"]
+curve = SubResource("Curve2D_w18")
+
+[node name="Wave19_Spinner" type="Node2D" parent="."]
+script = ExtResource("2_wave")
+start_time = 158.0
+enemy_scene = ExtResource("en_Spinner")
+count = 1
+spawn_interval = 1.0
+speed = 110.0
+mirror_mode = 0
+x_offset = 0.0
+hold_at_end = 12.0
+
+[node name="Path" type="Path2D" parent="Wave19_Spinner"]
+curve = SubResource("Curve2D_w19")
+
+[node name="Wave20_Dart" type="Node2D" parent="."]
+script = ExtResource("2_wave")
+start_time = 170.0
+enemy_scene = ExtResource("en_Dart")
+count = 10
+spawn_interval = 0.3
+speed = 260.0
+mirror_mode = 2
+x_offset = 0.0
+hold_at_end = 0.0
+
+[node name="Path" type="Path2D" parent="Wave20_Dart"]
+curve = SubResource("Curve2D_w20")

@@ -110,6 +110,8 @@ func _update_colors() -> void:
 func _separate(delta: float) -> void:
 	var push := Vector2.ZERO
 	for o in game.get_nearby_enemies(position):
+		if not is_instance_valid(o):
+			continue
 		var other: MG3Enemy = o
 		if other == self or other.dead:
 			continue

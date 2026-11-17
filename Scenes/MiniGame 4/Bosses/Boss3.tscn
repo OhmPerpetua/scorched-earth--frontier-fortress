@@ -1,0 +1,226 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://Scripts/MiniGame 4/mg4_boss.gd" id="1_boss"]
+[ext_resource type="Script" path="res://Scripts/MiniGame 4/mg4_emitter.gd" id="2_em"]
+[ext_resource type="Texture2D" path="res://Textures/MiniGame 4/boss_3.png" id="3_tex"]
+[ext_resource type="Script" path="res://Scripts/MiniGame 4/mg4_boss_phase.gd" id="4_phase"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 4/Enemies/Drone.tscn" id="5_drone"]
+
+[node name="Boss3" type="Node2D"]
+script = ExtResource("1_boss")
+hp = 2000.0
+hit_radius = 62.0
+points = 0
+boss_name = "Overseer"
+
+[node name="Body" type="Sprite2D" parent="."]
+texture = ExtResource("3_tex")
+
+[node name="Phases" type="Node2D" parent="."]
+
+[node name="Phase1" type="Node2D" parent="Phases"]
+script = ExtResource("4_phase")
+phase_name = "Barrage"
+hp_threshold = 0.66
+anchor_position = Vector2(288, 150)
+move_speed = 330.0
+sway_x = 180.0
+sway_y = 0.0
+sway_frequency = 0.3
+
+[node name="Emitter1" type="Node2D" parent="Phases/Phase1"]
+script = ExtResource("2_em")
+bullet_type = 2
+bullet_speed = 300.0
+bullet_accel = 0.0
+start_delay = 1.0
+interval = 0.9
+volleys_per_burst = 0
+burst_pause = 2.0
+bullet_count = 9
+arc_degrees = 80.0
+layers = 1
+layer_speed_step = 40.0
+aim_at_player = true
+angle_degrees = 90.0
+spin_degrees = 0.0
+spin_flip_every = 0
+jitter_degrees = 0.0
+
+[node name="Emitter2" type="Node2D" parent="Phases/Phase1"]
+script = ExtResource("2_em")
+bullet_type = 1
+bullet_speed = 150.0
+bullet_accel = 0.0
+start_delay = 1.5
+interval = 2.0
+volleys_per_burst = 0
+burst_pause = 2.0
+bullet_count = 18
+arc_degrees = 360.0
+layers = 1
+layer_speed_step = 40.0
+aim_at_player = false
+angle_degrees = 90.0
+spin_degrees = 6.0
+spin_flip_every = 0
+jitter_degrees = 0.0
+
+[node name="Emitter3" type="Node2D" parent="Phases/Phase1"]
+script = ExtResource("2_em")
+bullet_type = 0
+bullet_speed = 200.0
+bullet_accel = 0.0
+start_delay = 2.0
+interval = 2.6
+volleys_per_burst = 0
+burst_pause = 2.0
+bullet_count = 24
+arc_degrees = 360.0
+layers = 1
+layer_speed_step = 40.0
+aim_at_player = false
+angle_degrees = 90.0
+spin_degrees = -6.0
+spin_flip_every = 0
+jitter_degrees = 0.0
+
+[node name="Phase2" type="Node2D" parent="Phases"]
+script = ExtResource("4_phase")
+phase_name = "Vortex"
+hp_threshold = 0.33
+anchor_position = Vector2(288, 170)
+move_speed = 330.0
+sway_x = 110.0
+sway_y = 25.0
+sway_frequency = 0.25
+minion_scene = ExtResource("5_drone")
+minion_interval = 3.5
+max_minions = 5
+
+[node name="Emitter1" type="Node2D" parent="Phases/Phase2"]
+script = ExtResource("2_em")
+bullet_type = 0
+bullet_speed = 190.0
+bullet_accel = 0.0
+start_delay = 0.8
+interval = 0.1
+volleys_per_burst = 0
+burst_pause = 2.0
+bullet_count = 5
+arc_degrees = 360.0
+layers = 1
+layer_speed_step = 40.0
+aim_at_player = false
+angle_degrees = 90.0
+spin_degrees = 11.0
+spin_flip_every = 60
+jitter_degrees = 0.0
+
+[node name="Emitter2" type="Node2D" parent="Phases/Phase2"]
+script = ExtResource("2_em")
+bullet_type = 2
+bullet_speed = 330.0
+bullet_accel = 0.0
+start_delay = 1.5
+interval = 1.0
+volleys_per_burst = 0
+burst_pause = 2.0
+bullet_count = 3
+arc_degrees = 20.0
+layers = 1
+layer_speed_step = 40.0
+aim_at_player = true
+angle_degrees = 90.0
+spin_degrees = 0.0
+spin_flip_every = 0
+jitter_degrees = 0.0
+
+[node name="Phase3" type="Node2D" parent="Phases"]
+script = ExtResource("4_phase")
+phase_name = "Oblivion"
+hp_threshold = 0.0
+anchor_position = Vector2(288, 140)
+move_speed = 330.0
+sway_x = 170.0
+sway_y = 0.0
+sway_frequency = 0.32
+minion_scene = ExtResource("5_drone")
+minion_interval = 4.5
+max_minions = 5
+
+[node name="Emitter1" type="Node2D" parent="Phases/Phase3"]
+script = ExtResource("2_em")
+bullet_type = 0
+bullet_speed = 110.0
+bullet_accel = 0.0
+start_delay = 1.0
+interval = 1.5
+volleys_per_burst = 0
+burst_pause = 2.0
+bullet_count = 28
+arc_degrees = 360.0
+layers = 4
+layer_speed_step = 40.0
+aim_at_player = false
+angle_degrees = 90.0
+spin_degrees = 6.0
+spin_flip_every = 0
+jitter_degrees = 0.0
+
+[node name="Emitter2" type="Node2D" parent="Phases/Phase3"]
+script = ExtResource("2_em")
+bullet_type = 0
+bullet_speed = 210.0
+bullet_accel = 0.0
+start_delay = 1.0
+interval = 0.09
+volleys_per_burst = 0
+burst_pause = 2.0
+bullet_count = 3
+arc_degrees = 360.0
+layers = 1
+layer_speed_step = 40.0
+aim_at_player = false
+angle_degrees = 90.0
+spin_degrees = 25.0
+spin_flip_every = 35
+jitter_degrees = 0.0
+
+[node name="Emitter3" type="Node2D" parent="Phases/Phase3"]
+script = ExtResource("2_em")
+bullet_type = 0
+bullet_speed = 160.0
+bullet_accel = 0.0
+start_delay = 1.0
+interval = 0.11
+volleys_per_burst = 0
+burst_pause = 2.0
+bullet_count = 3
+arc_degrees = 360.0
+layers = 1
+layer_speed_step = 40.0
+aim_at_player = false
+angle_degrees = 90.0
+spin_degrees = -19.0
+spin_flip_every = 0
+jitter_degrees = 0.0
+
+[node name="Emitter4" type="Node2D" parent="Phases/Phase3"]
+script = ExtResource("2_em")
+bullet_type = 2
+bullet_speed = 320.0
+bullet_accel = 0.0
+start_delay = 1.5
+interval = 1.1
+volleys_per_burst = 0
+burst_pause = 2.0
+bullet_count = 6
+arc_degrees = 36.0
+layers = 1
+layer_speed_step = 40.0
+aim_at_player = true
+angle_degrees = 90.0
+spin_degrees = 0.0
+spin_flip_every = 0
+jitter_degrees = 0.0

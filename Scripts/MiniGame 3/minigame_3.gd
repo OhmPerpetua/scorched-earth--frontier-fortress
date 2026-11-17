@@ -507,6 +507,8 @@ func get_nearby_enemies(pos: Vector2) -> Array:
 ## (circle test, so rotated squares hit consistently).
 func hit_enemy_at(pos: Vector2, radius: float, damage: float) -> bool:
 	for e in get_nearby_enemies(pos):
+		if not is_instance_valid(e):
+			continue
 		var enemy: MG3Enemy = e
 		if enemy.dead:
 			continue

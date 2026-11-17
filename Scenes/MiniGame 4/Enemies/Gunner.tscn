@@ -1,0 +1,35 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://Scripts/MiniGame 4/mg4_enemy.gd" id="1_enemy"]
+[ext_resource type="Script" path="res://Scripts/MiniGame 4/mg4_emitter.gd" id="2_em"]
+[ext_resource type="Texture2D" path="res://Textures/MiniGame 4/enemy_gunner.png" id="3_tex"]
+
+[node name="Gunner" type="Node2D"]
+script = ExtResource("1_enemy")
+hp = 10.0
+hit_radius = 18.0
+points = 250
+move_mode = 0
+speed = 130.0
+
+[node name="Body" type="Sprite2D" parent="."]
+texture = ExtResource("3_tex")
+
+[node name="Emitter1" type="Node2D" parent="."]
+script = ExtResource("2_em")
+bullet_type = 2
+bullet_speed = 250.0
+bullet_accel = 0.0
+start_delay = 1.0
+interval = 1.8
+volleys_per_burst = 0
+burst_pause = 2.0
+bullet_count = 3
+arc_degrees = 34.0
+layers = 1
+layer_speed_step = 40.0
+aim_at_player = true
+angle_degrees = 90.0
+spin_degrees = 0.0
+spin_flip_every = 0
+jitter_degrees = 0.0

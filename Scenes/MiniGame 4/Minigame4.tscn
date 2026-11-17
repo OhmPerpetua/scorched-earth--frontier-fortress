@@ -1,11 +1,80 @@
-[gd_scene load_steps=2 format=3 uid="uid://cp1eghcqmmbd6"]
+[gd_scene load_steps=13 format=3 uid="uid://cp1eghcqmmbd6"]
 
-[ext_resource type="Script" uid="uid://dngu76x7jgm58" path="res://Scripts/MiniGame 4/minigame_4.gd" id="1_hsm5l"]
+[ext_resource type="Script" uid="uid://cmewxqnpo5bq3" path="res://Scripts/MiniGame 4/minigame_4.gd" id="1_hsm5l"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 4/Ground.tscn" id="ground"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 4/Player.tscn" id="player"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 4/PlayerBullets.tscn" id="pbullets"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 4/EnemyBullets.tscn" id="ebullets"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 4/Burst.tscn" id="burst"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 4/Hud.tscn" id="hud"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 4/PauseMenu.tscn" id="pause"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 4/GameOver.tscn" id="over"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 4/Stages/Stage1.tscn" id="stage1"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 4/Stages/Stage2.tscn" id="stage2"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 4/Stages/Stage3.tscn" id="stage3"]
 
 [node name="Minigame4" type="Node2D"]
 script = ExtResource("1_hsm5l")
+stages = [ExtResource("stage1"), ExtResource("stage2"), ExtResource("stage3")]
+burst_scene = ExtResource("burst")
 
 [node name="UILayer" type="CanvasLayer" parent="."]
+
+[node name="Masks" type="Control" parent="UILayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="MaskTop" type="ColorRect" parent="UILayer/Masks"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+grow_horizontal = 2
+mouse_filter = 2
+color = Color(0.03, 0.05, 0.08, 0.97)
+
+[node name="MaskBottom" type="ColorRect" parent="UILayer/Masks"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.03, 0.05, 0.08, 0.97)
+
+[node name="MaskLeft" type="ColorRect" parent="UILayer/Masks"]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.03, 0.05, 0.08, 0.97)
+
+[node name="MaskRight" type="ColorRect" parent="UILayer/Masks"]
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.03, 0.05, 0.08, 0.97)
+
+[node name="Hud" parent="UILayer" instance=ExtResource("hud")]
+visible = false
+
+[node name="PauseMenu" parent="UILayer" instance=ExtResource("pause")]
+visible = false
+
+[node name="GameOver" parent="UILayer" instance=ExtResource("over")]
+visible = false
 
 [node name="MainMenu" type="Control" parent="UILayer"]
 layout_mode = 3
@@ -66,3 +135,24 @@ custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
 text = "Exit"
+
+[node name="World" type="Node2D" parent="."]
+visible = false
+process_mode = 4
+
+[node name="Ground" parent="World" instance=ExtResource("ground")]
+
+[node name="Camera2D" type="Camera2D" parent="World"]
+position = Vector2(288, 384)
+
+[node name="StageHolder" type="Node2D" parent="World"]
+
+[node name="Enemies" type="Node2D" parent="World"]
+
+[node name="Effects" type="Node2D" parent="World"]
+
+[node name="Player" parent="World" instance=ExtResource("player")]
+
+[node name="PlayerBullets" parent="World" instance=ExtResource("pbullets")]
+
+[node name="EnemyBullets" parent="World" instance=ExtResource("ebullets")]

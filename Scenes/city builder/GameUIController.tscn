@@ -156,6 +156,7 @@ ResourceBar/styles/panel = SubResource("StyleBoxTexture_bar")
 
 [node name="GameUIController" type="CanvasLayer"]
 script = ExtResource("1_script")
+minigame_scenes = Array[String](["res://Scenes/Minigame 1/Minigame1.tscn", "res://Scenes/MiniGame 2/Minigame2.tscn", "res://Scenes/MiniGame 3/Minigame3.tscn", "res://Scenes/MiniGame 4/Minigame4.tscn", "res://Scenes/MiniGame 5/Minigame5.tscn"])
 
 [node name="Camera2D" type="Camera2D" parent="."]
 anchor_mode = 0
