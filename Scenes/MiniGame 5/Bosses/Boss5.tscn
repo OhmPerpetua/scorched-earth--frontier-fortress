@@ -1,0 +1,202 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://Scripts/MiniGame 5/mg5_boss.gd" id="1_boss"]
+[ext_resource type="Script" path="res://Scripts/MiniGame 5/mg5_attack.gd" id="2_atk"]
+[ext_resource type="Texture2D" path="res://Textures/MiniGame 5/boss5_body.png" id="3_body"]
+[ext_resource type="Texture2D" path="res://Textures/MiniGame 5/boss5_face.png" id="4_face"]
+[ext_resource type="Texture2D" path="res://Textures/MiniGame 5/boss5_vine.png" id="5_vine"]
+[ext_resource type="Texture2D" path="res://Textures/MiniGame 5/shield_petal.png" id="6_shield"]
+[ext_resource type="Texture2D" path="res://Textures/MiniGame 5/weak_glow.png" id="7_glow"]
+
+[node name="Boss5" type="Node2D"]
+script = ExtResource("1_boss")
+boss_name = "The Hollow Orchid"
+max_hp = 1700.0
+idle_time = Vector2(0.5, 0.9)
+guard_chance = 0.3
+weak_change_time = 3.5
+stagger_threshold = 60.0
+
+[node name="Body" type="Sprite2D" parent="."]
+position = Vector2(640, 460)
+texture = ExtResource("3_body")
+
+[node name="VineL" type="Sprite2D" parent="."]
+position = Vector2(470, 380)
+centered = false
+offset = Vector2(-45, 0)
+texture = ExtResource("5_vine")
+
+[node name="VineR" type="Sprite2D" parent="."]
+position = Vector2(810, 380)
+centered = false
+offset = Vector2(-45, 0)
+texture = ExtResource("5_vine")
+
+[node name="Face" type="Sprite2D" parent="."]
+position = Vector2(640, 290)
+texture = ExtResource("4_face")
+
+[node name="ShieldTop" type="Sprite2D" parent="Face"]
+visible = false
+position = Vector2(0, -105)
+texture = ExtResource("6_shield")
+
+[node name="ShieldRight" type="Sprite2D" parent="Face"]
+visible = false
+position = Vector2(105, 0)
+rotation = 1.5708
+texture = ExtResource("6_shield")
+
+[node name="ShieldBottom" type="Sprite2D" parent="Face"]
+visible = false
+position = Vector2(0, 105)
+texture = ExtResource("6_shield")
+
+[node name="ShieldLeft" type="Sprite2D" parent="Face"]
+visible = false
+position = Vector2(-105, 0)
+rotation = 1.5708
+texture = ExtResource("6_shield")
+
+[node name="WeakGlow" type="Sprite2D" parent="Face"]
+visible = false
+texture = ExtResource("7_glow")
+
+[node name="Attacks" type="Node" parent="."]
+
+[node name="Atk01_VineLashL" type="Node" parent="Attacks"]
+script = ExtResource("2_atk")
+attack_name = "Vine Lash L"
+lane = 0
+limb = 1
+target = 2
+damage = 16.0
+telegraph_time = 0.7
+strike_time = 0.18
+recover_time = 0.95
+hits = 1
+hit_gap = 0.35
+unblockable = false
+undodgeable = false
+weight = 1.0
+min_phase = 1
+
+[node name="Atk02_VineLashR" type="Node" parent="Attacks"]
+script = ExtResource("2_atk")
+attack_name = "Vine Lash R"
+lane = 2
+limb = 2
+target = 2
+damage = 16.0
+telegraph_time = 0.7
+strike_time = 0.18
+recover_time = 0.95
+hits = 1
+hit_gap = 0.35
+unblockable = false
+undodgeable = false
+weight = 1.0
+min_phase = 1
+
+[node name="Atk03_FaceSlam" type="Node" parent="Attacks"]
+script = ExtResource("2_atk")
+attack_name = "Face Slam"
+lane = 1
+limb = 0
+target = 0
+damage = 22.0
+telegraph_time = 0.9
+strike_time = 0.18
+recover_time = 1.1
+hits = 1
+hit_gap = 0.35
+unblockable = false
+undodgeable = false
+weight = 1.0
+min_phase = 1
+
+[node name="Atk04_ThornGrab" type="Node" parent="Attacks"]
+script = ExtResource("2_atk")
+attack_name = "Thorn Grab"
+lane = 1
+limb = 0
+target = 1
+damage = 24.0
+telegraph_time = 1.0
+strike_time = 0.18
+recover_time = 1.0
+hits = 1
+hit_gap = 0.35
+unblockable = true
+undodgeable = false
+weight = 1.0
+min_phase = 1
+
+[node name="Atk05_DoubleLash" type="Node" parent="Attacks"]
+script = ExtResource("2_atk")
+attack_name = "Double Lash"
+lane = 0
+limb = 1
+target = 2
+damage = 10.0
+telegraph_time = 0.75
+strike_time = 0.18
+recover_time = 1.0
+hits = 2
+hit_gap = 0.35
+unblockable = false
+undodgeable = false
+weight = 1.0
+min_phase = 1
+
+[node name="Atk06_SporeRain" type="Node" parent="Attacks"]
+script = ExtResource("2_atk")
+attack_name = "Spore Rain"
+lane = 1
+limb = 0
+target = 0
+damage = 7.0
+telegraph_time = 0.85
+strike_time = 0.18
+recover_time = 1.0
+hits = 4
+hit_gap = 0.4
+unblockable = false
+undodgeable = true
+weight = 1.0
+min_phase = 2
+
+[node name="Atk07_QuadLash" type="Node" parent="Attacks"]
+script = ExtResource("2_atk")
+attack_name = "Quad Lash"
+lane = 2
+limb = 2
+target = 2
+damage = 7.0
+telegraph_time = 0.75
+strike_time = 0.18
+recover_time = 1.0
+hits = 4
+hit_gap = 0.28
+unblockable = false
+undodgeable = false
+weight = 1.0
+min_phase = 2
+
+[node name="Atk08_Devour" type="Node" parent="Attacks"]
+script = ExtResource("2_atk")
+attack_name = "Devour"
+lane = 1
+limb = 0
+target = 1
+damage = 32.0
+telegraph_time = 1.5
+strike_time = 0.18
+recover_time = 1.2
+hits = 1
+hit_gap = 0.35
+unblockable = true
+undodgeable = false
+weight = 0.8
+min_phase = 3

@@ -1,0 +1,294 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://Scripts/MiniGame 5/mg5_hud.gd" id="1_hud"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boss"]
+bg_color = Color(0.75, 0.2, 0.3, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dodge"]
+bg_color = Color(0.4, 0.8, 1, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_block"]
+bg_color = Color(0.95, 0.8, 0.3, 1)
+
+[node name="Hud" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_hud")
+
+[node name="WarnLeft" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+mouse_filter = 2
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+offset_right = 260.0
+grow_vertical = 2
+color = Color(1, 0.15, 0.15, 0.25)
+
+[node name="WarnCenter" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+mouse_filter = 2
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -240.0
+offset_top = -320.0
+offset_right = 240.0
+offset_bottom = 320.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(1, 0.15, 0.15, 0.25)
+
+[node name="WarnRight" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+mouse_filter = 2
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -260.0
+grow_horizontal = 0
+grow_vertical = 2
+color = Color(1, 0.15, 0.15, 0.25)
+
+[node name="WarnText" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -250.0
+offset_top = 120.0
+offset_right = 250.0
+offset_bottom = 190.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 46
+text = "DODGE!"
+horizontal_alignment = 1
+
+[node name="BossName" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -320.0
+offset_top = 14.0
+offset_right = 320.0
+offset_bottom = 44.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 24
+text = "Boss"
+horizontal_alignment = 1
+
+[node name="BossBar" type="ProgressBar" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -320.0
+offset_top = 48.0
+offset_right = 320.0
+offset_bottom = 68.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_styles/fill = SubResource("StyleBoxFlat_boss")
+show_percentage = false
+
+[node name="ComboLabel" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -260.0
+offset_top = -60.0
+offset_right = -24.0
+offset_bottom = 20.0
+grow_horizontal = 0
+grow_vertical = 2
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_colors/font_color = Color(1, 0.9, 0.4, 1)
+theme_override_font_sizes/font_size = 30
+text = "x2 COMBO"
+horizontal_alignment = 2
+
+[node name="Doll" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 28.0
+offset_top = -282.0
+offset_right = 148.0
+offset_bottom = -120.0
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="DollHead" type="ColorRect" parent="Doll"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 44
+offset_top = 0
+offset_right = 76
+offset_bottom = 32
+mouse_filter = 2
+color = Color(0.3, 0.9, 0.4, 1)
+
+[node name="DollCore" type="ColorRect" parent="Doll"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 32
+offset_top = 38
+offset_right = 88
+offset_bottom = 110
+mouse_filter = 2
+color = Color(0.3, 0.9, 0.4, 1)
+
+[node name="DollArmL" type="ColorRect" parent="Doll"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 2
+offset_top = 38
+offset_right = 26
+offset_bottom = 108
+mouse_filter = 2
+color = Color(0.3, 0.9, 0.4, 1)
+
+[node name="DollArmR" type="ColorRect" parent="Doll"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 94
+offset_top = 38
+offset_right = 118
+offset_bottom = 108
+mouse_filter = 2
+color = Color(0.3, 0.9, 0.4, 1)
+
+[node name="BlockBar" type="ProgressBar" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 28.0
+offset_top = -112.0
+offset_right = 148.0
+offset_bottom = -102.0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/fill = SubResource("StyleBoxFlat_block")
+value = 100.0
+show_percentage = false
+
+[node name="BlockLabel" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 28.0
+offset_top = -102.0
+offset_right = 200.0
+offset_bottom = -80.0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 16
+text = "D + J  BLOCK"
+
+[node name="DodgeBar" type="ProgressBar" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 28.0
+offset_top = -76.0
+offset_right = 148.0
+offset_bottom = -64.0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/fill = SubResource("StyleBoxFlat_dodge")
+value = 100.0
+show_percentage = false
+
+[node name="DodgeLabel" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 28.0
+offset_top = -62.0
+offset_right = 160.0
+offset_bottom = -38.0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 16
+text = "Q / O  DODGE"
+
+[node name="Banner" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -420.0
+offset_top = -110.0
+offset_right = 420.0
+offset_bottom = 110.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+alignment = 1
+
+[node name="BannerTitle" type="Label" parent="Banner"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 60
+text = "ROUND 1"
+horizontal_alignment = 1
+
+[node name="BannerSub" type="Label" parent="Banner"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 24
+text = ""
+horizontal_alignment = 1

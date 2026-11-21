@@ -1,11 +1,81 @@
-[gd_scene load_steps=2 format=3 uid="uid://dar8s1cudke45"]
+[gd_scene load_steps=14 format=3 uid="uid://dar8s1cudke45"]
 
 [ext_resource type="Script" uid="uid://dcrlqbcfu0vsb" path="res://Scripts/MiniGame 5/minigame_5.gd" id="1_epemv"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 5/Arena.tscn" id="arena"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 5/Player.tscn" id="player"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 5/Cockpit.tscn" id="cockpit"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 5/Hud.tscn" id="hud"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 5/PauseMenu.tscn" id="pause"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 5/GameOver.tscn" id="over"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 5/HitFx.tscn" id="fx"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 5/Bosses/Boss1.tscn" id="boss1"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 5/Bosses/Boss2.tscn" id="boss2"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 5/Bosses/Boss3.tscn" id="boss3"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 5/Bosses/Boss4.tscn" id="boss4"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 5/Bosses/Boss5.tscn" id="boss5"]
 
 [node name="Minigame5" type="Node2D"]
 script = ExtResource("1_epemv")
+hit_fx_scene = ExtResource("fx")
+bosses = [ExtResource("boss1"), ExtResource("boss2"), ExtResource("boss3"), ExtResource("boss4"), ExtResource("boss5")]
 
 [node name="UILayer" type="CanvasLayer" parent="."]
+
+[node name="Masks" type="Control" parent="UILayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="MaskTop" type="ColorRect" parent="UILayer/Masks"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+grow_horizontal = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="MaskBottom" type="ColorRect" parent="UILayer/Masks"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="MaskLeft" type="ColorRect" parent="UILayer/Masks"]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="MaskRight" type="ColorRect" parent="UILayer/Masks"]
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Hud" parent="UILayer" instance=ExtResource("hud")]
+visible = false
+
+[node name="PauseMenu" parent="UILayer" instance=ExtResource("pause")]
+visible = false
+
+[node name="GameOver" parent="UILayer" instance=ExtResource("over")]
+visible = false
 
 [node name="MainMenu" type="Control" parent="UILayer"]
 layout_mode = 3
@@ -51,6 +121,13 @@ theme_override_font_sizes/font_size = 20
 text = "Subtitle goes here"
 horizontal_alignment = 1
 
+[node name="Controls" type="Label" parent="UILayer/MainMenu/CenterContainer/MenuBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.8, 0.9, 1)
+theme_override_font_sizes/font_size = 16
+text = "W A S D = left fist   I J K L = right fist\nUp / Left / Right / Down = which part of the face to hit\nQ / O = dodge   -   hold D + J together = BLOCK (idle fists do NOT guard)"
+horizontal_alignment = 1
+
 [node name="Spacer" type="Control" parent="UILayer/MainMenu/CenterContainer/MenuBox"]
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
@@ -66,3 +143,30 @@ custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
 text = "Exit"
+
+[node name="World" type="Node2D" parent="."]
+visible = false
+process_mode = 4
+
+[node name="Camera2D" type="Camera2D" parent="World"]
+position = Vector2(640, 360)
+
+[node name="ShakeRoot" type="Node2D" parent="World"]
+
+[node name="LeanRoot" type="Node2D" parent="World/ShakeRoot"]
+position = Vector2(640, 360)
+
+[node name="Arena" parent="World/ShakeRoot/LeanRoot" instance=ExtResource("arena")]
+position = Vector2(-640, -360)
+
+[node name="EnemySlot" type="Node2D" parent="World/ShakeRoot/LeanRoot"]
+position = Vector2(-640, -360)
+
+[node name="Effects" type="Node2D" parent="World/ShakeRoot/LeanRoot"]
+position = Vector2(-640, -360)
+z_index = 5
+
+[node name="Player" parent="World/ShakeRoot" instance=ExtResource("player")]
+
+[node name="Cockpit" parent="World" instance=ExtResource("cockpit")]
+position = Vector2(640, 360)

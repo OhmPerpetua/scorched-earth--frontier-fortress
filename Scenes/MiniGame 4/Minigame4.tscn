@@ -1,14 +1,14 @@
 [gd_scene load_steps=13 format=3 uid="uid://cp1eghcqmmbd6"]
 
 [ext_resource type="Script" uid="uid://cmewxqnpo5bq3" path="res://Scripts/MiniGame 4/minigame_4.gd" id="1_hsm5l"]
-[ext_resource type="PackedScene" path="res://Scenes/MiniGame 4/Ground.tscn" id="ground"]
-[ext_resource type="PackedScene" path="res://Scenes/MiniGame 4/Player.tscn" id="player"]
-[ext_resource type="PackedScene" path="res://Scenes/MiniGame 4/PlayerBullets.tscn" id="pbullets"]
-[ext_resource type="PackedScene" path="res://Scenes/MiniGame 4/EnemyBullets.tscn" id="ebullets"]
 [ext_resource type="PackedScene" path="res://Scenes/MiniGame 4/Burst.tscn" id="burst"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 4/EnemyBullets.tscn" id="ebullets"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 4/Ground.tscn" id="ground"]
 [ext_resource type="PackedScene" path="res://Scenes/MiniGame 4/Hud.tscn" id="hud"]
-[ext_resource type="PackedScene" path="res://Scenes/MiniGame 4/PauseMenu.tscn" id="pause"]
 [ext_resource type="PackedScene" path="res://Scenes/MiniGame 4/GameOver.tscn" id="over"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 4/PauseMenu.tscn" id="pause"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 4/PlayerBullets.tscn" id="pbullets"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 4/Player.tscn" id="player"]
 [ext_resource type="PackedScene" path="res://Scenes/MiniGame 4/Stages/Stage1.tscn" id="stage1"]
 [ext_resource type="PackedScene" path="res://Scenes/MiniGame 4/Stages/Stage2.tscn" id="stage2"]
 [ext_resource type="PackedScene" path="res://Scenes/MiniGame 4/Stages/Stage3.tscn" id="stage3"]
@@ -111,7 +111,7 @@ theme_override_constants/separation = 18
 [node name="Title" type="Label" parent="UILayer/MainMenu/CenterContainer/MenuBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 48
-text = "Minigame 2"
+text = "Minigame 4"
 horizontal_alignment = 1
 
 [node name="Subtitle" type="Label" parent="UILayer/MainMenu/CenterContainer/MenuBox"]
@@ -137,8 +137,8 @@ theme_override_font_sizes/font_size = 22
 text = "Exit"
 
 [node name="World" type="Node2D" parent="."]
-visible = false
 process_mode = 4
+visible = false
 
 [node name="Ground" parent="World" instance=ExtResource("ground")]
 

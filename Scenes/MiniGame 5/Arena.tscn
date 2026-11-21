@@ -1,0 +1,37 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://Scripts/MiniGame 5/mg5_arena.gd" id="1_arena"]
+[ext_resource type="Texture2D" path="res://Textures/MiniGame 5/bg_far.png" id="2_far"]
+[ext_resource type="Texture2D" path="res://Textures/MiniGame 5/bg_mid.png" id="3_mid"]
+[ext_resource type="Texture2D" path="res://Textures/MiniGame 5/bg_ground.png" id="4_ground"]
+
+[node name="Arena" type="Node2D"]
+z_index = -10
+script = ExtResource("1_arena")
+
+[node name="Far" type="TextureRect" parent="."]
+layout_mode = 0
+offset_right = 3840.0
+offset_bottom = 720.0
+mouse_filter = 2
+texture = ExtResource("2_far")
+expand_mode = 1
+stretch_mode = 1
+
+[node name="Mid" type="TextureRect" parent="."]
+layout_mode = 0
+offset_right = 3840.0
+offset_bottom = 720.0
+mouse_filter = 2
+texture = ExtResource("3_mid")
+expand_mode = 1
+stretch_mode = 1
+
+[node name="Ground" type="TextureRect" parent="."]
+layout_mode = 0
+offset_right = 3840.0
+offset_bottom = 720.0
+mouse_filter = 2
+texture = ExtResource("4_ground")
+expand_mode = 1
+stretch_mode = 1

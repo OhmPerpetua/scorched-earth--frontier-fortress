@@ -1,0 +1,20 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Scripts/MiniGame 5/mg5_player.gd" id="1_player"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 5/Arm.tscn" id="2_arm"]
+
+[node name="Player" type="Node2D"]
+z_index = 10
+script = ExtResource("1_player")
+
+[node name="ArmL" parent="." instance=ExtResource("2_arm")]
+side = 0
+rest_position = Vector2(470, 540)
+shoulder = Vector2(250, 830)
+block_position = Vector2(565, 455)
+
+[node name="ArmR" parent="." instance=ExtResource("2_arm")]
+side = 1
+rest_position = Vector2(810, 540)
+shoulder = Vector2(1030, 830)
+block_position = Vector2(715, 455)
