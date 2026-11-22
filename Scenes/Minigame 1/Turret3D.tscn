@@ -1,0 +1,203 @@
+[gd_scene load_steps=22 format=3]
+
+[ext_resource type="Script" uid="uid://ccc1q6bs35fu8" path="res://Scripts/MiniGame 1/turret_3d.gd" id="1_turret"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_base"]
+albedo_color = Color(0.14, 0.16, 0.22, 1)
+metallic = 0.5
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="Mat_body"]
+albedo_color = Color(0.22, 0.26, 0.36, 1)
+metallic = 0.4
+roughness = 0.55
+
+[sub_resource type="StandardMaterial3D" id="Mat_armor"]
+albedo_color = Color(0.32, 0.36, 0.48, 1)
+metallic = 0.5
+roughness = 0.45
+
+[sub_resource type="StandardMaterial3D" id="Mat_accent"]
+albedo_color = Color(0.95, 0.72, 0.30, 1)
+metallic = 0.6
+roughness = 0.4
+
+[sub_resource type="StandardMaterial3D" id="Mat_barrel_l"]
+albedo_color = Color(0.55, 0.58, 0.68, 1)
+metallic = 0.85
+roughness = 0.3
+emission_enabled = true
+emission = Color(1, 0.45, 0.1, 1)
+emission_energy_multiplier = 0.0
+[sub_resource type="StandardMaterial3D" id="Mat_barrel_r"]
+albedo_color = Color(0.55, 0.58, 0.68, 1)
+metallic = 0.85
+roughness = 0.3
+emission_enabled = true
+emission = Color(1, 0.45, 0.1, 1)
+emission_energy_multiplier = 0.0
+[sub_resource type="StandardMaterial3D" id="Mat_flash"]
+albedo_color = Color(1, 0.85, 0.4, 1)
+metallic = 0.0
+roughness = 0.5
+shading_mode = 0
+emission_enabled = true
+emission = Color(1, 0.7, 0.2, 1)
+emission_energy_multiplier = 4.0
+[sub_resource type="CylinderMesh" id="Mesh_base"]
+material = SubResource("Mat_base")
+top_radius = 1.0
+bottom_radius = 1.1
+height = 0.32
+radial_segments = 28
+
+[sub_resource type="CylinderMesh" id="Mesh_ring"]
+material = SubResource("Mat_accent")
+top_radius = 0.9
+bottom_radius = 0.92
+height = 0.07
+radial_segments = 28
+
+[sub_resource type="BoxMesh" id="Mesh_body"]
+material = SubResource("Mat_body")
+size = Vector3(1.2, 0.8, 1.2)
+
+[sub_resource type="BoxMesh" id="Mesh_side"]
+material = SubResource("Mat_armor")
+size = Vector3(0.2, 0.55, 0.95)
+
+[sub_resource type="CylinderMesh" id="Mesh_hatch"]
+material = SubResource("Mat_accent")
+top_radius = 0.24
+bottom_radius = 0.26
+height = 0.1
+radial_segments = 18
+
+[sub_resource type="BoxMesh" id="Mesh_cradle"]
+material = SubResource("Mat_armor")
+size = Vector3(1.16, 0.5, 0.9)
+
+[sub_resource type="CylinderMesh" id="Mesh_barrel_l"]
+material = SubResource("Mat_barrel_l")
+top_radius = 0.12
+bottom_radius = 0.12
+height = 2.2
+radial_segments = 16
+
+[sub_resource type="CylinderMesh" id="Mesh_barrel_r"]
+material = SubResource("Mat_barrel_r")
+top_radius = 0.12
+bottom_radius = 0.12
+height = 2.2
+radial_segments = 16
+
+[sub_resource type="CylinderMesh" id="Mesh_shroud"]
+material = SubResource("Mat_body")
+top_radius = 0.2
+bottom_radius = 0.2
+height = 0.7
+radial_segments = 16
+
+[sub_resource type="CylinderMesh" id="Mesh_brake"]
+material = SubResource("Mat_accent")
+top_radius = 0.185
+bottom_radius = 0.185
+height = 0.28
+radial_segments = 16
+
+[sub_resource type="SphereMesh" id="Mesh_flash"]
+material = SubResource("Mat_flash")
+radius = 0.28
+height = 0.56
+
+[node name="Turret3D" type="Node3D"]
+script = ExtResource("1_turret")
+
+[node name="Base" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
+mesh = SubResource("Mesh_base")
+
+[node name="Ring" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+mesh = SubResource("Mesh_ring")
+
+[node name="Body" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
+mesh = SubResource("Mesh_body")
+
+[node name="SideL" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.7, 0.45, 0)
+mesh = SubResource("Mesh_side")
+
+[node name="SideR" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, 0.45, 0)
+mesh = SubResource("Mesh_side")
+
+[node name="Hatch" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.84, 0.35)
+mesh = SubResource("Mesh_hatch")
+
+[node name="GunPivot" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, -0.5)
+
+[node name="Cradle" type="MeshInstance3D" parent="GunPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.05)
+mesh = SubResource("Mesh_cradle")
+
+[node name="BarrelL" type="Node3D" parent="GunPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.34, 0, 0)
+
+[node name="Barrel" type="MeshInstance3D" parent="GunPivot/BarrelL"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, -1.1)
+mesh = SubResource("Mesh_barrel_l")
+
+[node name="Shroud" type="MeshInstance3D" parent="GunPivot/BarrelL"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, -0.45)
+mesh = SubResource("Mesh_shroud")
+
+[node name="Brake" type="MeshInstance3D" parent="GunPivot/BarrelL"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, -2.2)
+mesh = SubResource("Mesh_brake")
+
+[node name="Muzzle" type="Marker3D" parent="GunPivot/BarrelL"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2.4)
+
+[node name="Flash" type="MeshInstance3D" parent="GunPivot/BarrelL"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2.55)
+visible = false
+mesh = SubResource("Mesh_flash")
+
+[node name="FlashLight" type="OmniLight3D" parent="GunPivot/BarrelL"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, -2.7)
+light_color = Color(1, 0.65, 0.25, 1)
+light_energy = 0.0
+omni_range = 7.0
+
+[node name="BarrelR" type="Node3D" parent="GunPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.34, 0, 0)
+
+[node name="Barrel" type="MeshInstance3D" parent="GunPivot/BarrelR"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, -1.1)
+mesh = SubResource("Mesh_barrel_r")
+
+[node name="Shroud" type="MeshInstance3D" parent="GunPivot/BarrelR"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, -0.45)
+mesh = SubResource("Mesh_shroud")
+
+[node name="Brake" type="MeshInstance3D" parent="GunPivot/BarrelR"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, -2.2)
+mesh = SubResource("Mesh_brake")
+
+[node name="Muzzle" type="Marker3D" parent="GunPivot/BarrelR"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2.4)
+
+[node name="Flash" type="MeshInstance3D" parent="GunPivot/BarrelR"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2.55)
+visible = false
+mesh = SubResource("Mesh_flash")
+
+[node name="FlashLight" type="OmniLight3D" parent="GunPivot/BarrelR"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, -2.7)
+light_color = Color(1, 0.65, 0.25, 1)
+light_energy = 0.0
+omni_range = 7.0

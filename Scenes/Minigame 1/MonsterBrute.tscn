@@ -1,0 +1,36 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://Scripts/MiniGame 1/monster_target.gd" id="1_target"]
+[ext_resource type="Texture2D" path="res://Textures/MiniGame 1/monster_brute_a.png" id="2_a"]
+[ext_resource type="Texture2D" path="res://Textures/MiniGame 1/monster_brute_b.png" id="3_b"]
+[ext_resource type="Texture2D" path="res://Textures/MiniGame 1/shadow.png" id="4_shadow"]
+
+[node name="MonsterBrute" type="Node2D"]
+script = ExtResource("1_target")
+max_hp = 2
+points = 25
+half_size = 52.0
+speed_mult = 0.75
+walk_interval = 0.65
+bob_height = 8.0
+frame_a = ExtResource("2_a")
+frame_b = ExtResource("3_b")
+fallback_color = Color(0.55, 0.3, 0.75, 1)
+
+[node name="Shadow" type="Sprite2D" parent="."]
+position = Vector2(0, 56)
+scale = Vector2(1.4, 1.4)
+texture = ExtResource("4_shadow")
+
+[node name="Body" type="Sprite2D" parent="."]
+texture = ExtResource("2_a")
+
+[node name="Fallback" type="ColorRect" parent="."]
+visible = false
+layout_mode = 0
+offset_left = -52.0
+offset_top = -52.0
+offset_right = 52.0
+offset_bottom = 52.0
+mouse_filter = 2
+color = Color(0.55, 0.3, 0.75, 1)

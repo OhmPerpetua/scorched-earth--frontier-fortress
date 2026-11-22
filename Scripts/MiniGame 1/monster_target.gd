@@ -1,99 +1,112 @@
 class_name MonsterTarget
 extends Node2D
+## A monster walking toward the player (see MonsterTarget / MonsterRunner / MonsterBrute scenes).
+## The minigame moves and scales it for the perspective effect; this script animates the walk
+## (two frames + a hop), takes blast damage, and dies or escapes.
 
 signal escaped(target)
-signal hit(target)
+signal killed(target)
 
-const FRAME_SWAP_INTERVAL := 0.3
-const TARGET_HALF_SIZE := 30.0
-const OFF_SCREEN_MARGIN := 150.0
-const MAX_LIFETIME := 15.0         # safety: give up after 15s outside view
+@export var max_hp := 1
+@export var points := 10
+@export var half_size := 34.0          ## hit radius at scale 1.0 (px)
+@export var speed_mult := 1.0          ## multiplies the perspective speed
+@export var walk_interval := 0.3       ## seconds per walk frame
+@export var bob_height := 6.0
+@export var frame_a: Texture2D
+@export var frame_b: Texture2D
+## Used when frame_a / frame_b are not set (missing textures): the monster becomes a plain square.
+@export var fallback_color := Color(0.85, 0.2, 0.2)
 
-var direction: Vector2 = Vector2.RIGHT
-var speed: float = 120.0
-var alive: bool = true
+var direction := Vector2.DOWN
+var speed := 120.0
+var alive := true
+var hp := 1
 
-var _frame_timer: float = 0.0
-var _current_frame: int = 0
-var _escaped_fired: bool = false
-var _was_visible: bool = false
-var _lifetime: float = 0.0
+var _t := 0.0
+var _frame := 0
+var _frame_timer := 0.0
+var _flash := 0.0
+var _use_fallback := false
+var _visual_y := 0.0                   # resting y of whichever visual is showing
 
-@onready var body: ColorRect = $Body
-@onready var frame_label: Label = $FrameLabel
+@onready var _body: Sprite2D = $Body
+@onready var _fallback: ColorRect = $Fallback
+@onready var _visual: CanvasItem = _body
 
-func _ready():
-	_apply_frame_visual()
 
-func _process(delta):
+func _ready() -> void:
+	hp = max_hp
+	_use_fallback = frame_a == null or frame_b == null
+	if _use_fallback:
+		# No textures: show a square (sized from half_size) instead of the sprite.
+		_body.visible = false
+		_fallback.visible = true
+		_fallback.size = Vector2(half_size, half_size) * 2.0
+		_fallback.position = Vector2(-half_size, -half_size)
+		_fallback.pivot_offset = _fallback.size * 0.5
+		_fallback.color = fallback_color
+		_visual = _fallback
+		_visual_y = -half_size
+	else:
+		_body.texture = frame_a
+	_t = randf() * 3.0
+	_frame_timer = randf() * walk_interval
+
+
+func _process(delta: float) -> void:
 	if not alive:
 		return
-
 	position += direction * speed * delta
-	_lifetime += delta
+	_t += delta
 
 	_frame_timer += delta
-	if _frame_timer >= FRAME_SWAP_INTERVAL:
-		_frame_timer -= FRAME_SWAP_INTERVAL
-		_current_frame = 1 - _current_frame
-		_apply_frame_visual()
+	if _frame_timer >= walk_interval:
+		_frame_timer -= walk_interval
+		_frame = 1 - _frame
+		if _use_fallback:
+			_fallback.color = fallback_color.lightened(0.18) if _frame == 1 else fallback_color   # walk "frames"
+		else:
+			_body.texture = frame_b if _frame == 1 else frame_a
 
-	_check_off_screen()
+	# Hop with every step, squash a little on landing.
+	var phase := (_frame_timer / walk_interval)
+	var hop := sin(phase * PI)
+	_visual.position.y = _visual_y - hop * bob_height
+	_visual.scale = Vector2(1.0 + (1.0 - hop) * 0.04, 1.0 - (1.0 - hop) * 0.05)
 
-func _apply_frame_visual():
-	frame_label.text = str(_current_frame + 1)
-	body.color = Color(0.85, 0.2, 0.2) if _current_frame == 0 else Color(0.95, 0.55, 0.15)
+	_flash = maxf(0.0, _flash - delta * 7.0)
+	var hurt := 1.0 - float(hp) / float(max_hp)                  # damaged brutes look scorched
+	var base := Color(1, 1, 1).lerp(Color(1.0, 0.7, 0.6), hurt * 0.8)
+	_visual.modulate = base.lerp(Color(2.5, 2.5, 2.5), _flash)
 
-# ============================================
-# OFF-SCREEN DETECTION
-# ============================================
 
-func _check_off_screen():
-	# get_global_transform_with_canvas().origin = this node's position in
-	# SCREEN pixels, correctly accounting for any Camera2D offset / zoom.
-	var screen_pos := get_global_transform_with_canvas().origin
-	var vp_size := get_viewport_rect().size
+## Returns true if this hit killed it.
+func take_damage(amount: int) -> bool:
+	if not alive:
+		return false
+	hp -= amount
+	_flash = 1.0
+	if hp <= 0:
+		_die()
+		return true
+	return false
 
-	# This is what prevents instant escape at spawn time — the target must
-	# be on screen at least once before we're allowed to count it as escaped.
-	if not _was_visible:
-		if screen_pos.x >= 0.0 and screen_pos.x <= vp_size.x \
-				and screen_pos.y >= 0.0 and screen_pos.y <= vp_size.y:
-			_was_visible = true
 
-	var off_left  := screen_pos.x < -OFF_SCREEN_MARGIN
-	var off_right := screen_pos.x > vp_size.x + OFF_SCREEN_MARGIN
+func _die() -> void:
+	alive = false
+	killed.emit(self)
+	var tween := create_tween()
+	tween.tween_property(self, "scale", scale * 1.25, 0.06)
+	tween.tween_property(self, "scale", Vector2.ZERO, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	tween.parallel().tween_property(self, "modulate", Color(1, 1, 1, 0), 0.14)
+	tween.tween_callback(queue_free)
 
-	if _was_visible and (off_left or off_right):
-		_escape()
-	elif _lifetime > MAX_LIFETIME and not _was_visible:
-		alive = false
-		queue_free()
 
-func _escape():
-	if _escaped_fired:
+## Reached the player's side of the field.
+func escape() -> void:
+	if not alive:
 		return
-	_escaped_fired = true
 	alive = false
 	escaped.emit(self)
 	queue_free()
-
-# ============================================
-# HIT HANDLING
-# ============================================
-
-func take_hit():
-	if not alive:
-		return
-	alive = false
-	hit.emit(self)
-
-	var tween := create_tween()
-	tween.tween_property(self, "scale", Vector2.ZERO, 0.15) \
-		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
-	tween.parallel().tween_property(self, "modulate", Color(1, 1, 1, 0), 0.15)
-	tween.tween_callback(queue_free)
-
-func contains_point(global_point: Vector2) -> bool:
-	var local := to_local(global_point)
-	return absf(local.x) <= TARGET_HALF_SIZE and absf(local.y) <= TARGET_HALF_SIZE
