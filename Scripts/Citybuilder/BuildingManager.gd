@@ -147,6 +147,11 @@ func start_placement(building_id: String):
 		push_warning("Cannot afford " + building_id)
 		return
 
+	# Already placing something else (player picked another building without
+	# cancelling): remove the old ghost + grid overlay before making new ones.
+	if is_placing:
+		_cleanup_placement()
+
 	is_placing = true
 	current_placement_id = building_id
 	_last_preview_grid_pos = Vector2i(-999999, -999999)
@@ -181,6 +186,10 @@ func _cleanup_placement():
 		grid_overlay = null
 
 func _create_placement_preview(building_id: String):
+	if is_instance_valid(placement_preview):
+		placement_preview.queue_free()
+		placement_preview = null
+
 	var def := get_building_definition(building_id)
 	var scene_path: String = def.get("scene_path", "")
 

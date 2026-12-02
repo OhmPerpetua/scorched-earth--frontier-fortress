@@ -94,6 +94,18 @@ func _on_placement_cancelled():
 		game_ui.exit_building_mode()
 
 func _on_placed_building_clicked(building: Node3D):
+	# While placing/choosing a building the UI ignores clicks on placed buildings,
+	# so don't leave the clicked one highlighted.
+	if game_ui and game_ui.is_in_building_mode():
+		if building.has_method("deselect"):
+			building.deselect()
+		return
+
+	# Only one building can be selected: clear the highlight on every other one.
+	for other in BuildingManager.get_all_buildings():
+		if other != building and other.has_method("deselect"):
+			other.deselect()
+
 	# Tell UI to show building selection panel
 	if game_ui:
 		game_ui.select_placed_building(building)

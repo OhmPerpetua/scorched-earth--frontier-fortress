@@ -85,6 +85,8 @@ func _find_animation_player():
 			if child is AnimationPlayer:
 				animation_player = child
 				break
+	if animation_player and not animation_player.animation_finished.is_connected(_on_animation_finished):
+		animation_player.animation_finished.connect(_on_animation_finished)
 
 func _setup_interaction():
 	# Find or create Area3D for click detection
@@ -205,6 +207,8 @@ func _play_animation(anim_name: String, loop: bool = true):
 	if animation_player.has_animation(anim_name):
 		if loop:
 			animation_player.get_animation(anim_name).loop_mode = Animation.LOOP_LINEAR
+		else:
+			animation_player.get_animation(anim_name).loop_mode = Animation.LOOP_NONE
 		animation_player.play(anim_name)
 
 func _on_animation_finished(anim_name: String):
@@ -262,7 +266,7 @@ func _set_highlight(enabled: bool):
 		if is_instance_valid(outline_mesh):
 			outline_mesh.visible = enabled
 			# Update outline color
-			var mat = outline_mesh.get_surface_override_material(0)
+			var mat = outline_mesh.material_override
 			if mat and mat is ShaderMaterial:
 				mat.set_shader_parameter("outline_color", color)
 

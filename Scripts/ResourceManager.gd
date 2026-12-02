@@ -67,8 +67,8 @@ func _parse_definitions(data: Dictionary):
 				"description": res_data.get("description", ""),
 				"icon_path": res_data.get("icon_path", ""),
 				"category": res_data.get("category", "basic"),
-				"default_amount": res_data.get("default_amount", 0),
-				"max_amount": res_data.get("max_amount", -1),  # -1 = unlimited
+				"default_amount": int(res_data.get("default_amount", 0)),   # JSON numbers are floats
+				"max_amount": int(res_data.get("max_amount", -1)),  # -1 = unlimited
 				"show_in_bar": res_data.get("show_in_bar", false),
 				"bar_priority": res_data.get("bar_priority", 100),
 				"color": _parse_color(res_data.get("color", "#FFFFFF"))
@@ -76,7 +76,7 @@ func _parse_definitions(data: Dictionary):
 			
 			# Initialize resource amount if not already set
 			if not resources.has(res_id):
-				resources[res_id] = res_data.get("default_amount", 0)
+				resources[res_id] = int(res_data.get("default_amount", 0))
 
 func _parse_color(color_string: String) -> Color:
 	"""Parse hex color string to Color"""
@@ -149,7 +149,12 @@ func load_resources():
 		if error == OK:
 			var data = json.get_data()
 			if data.has("resources"):
-				resources = data["resources"]
+				# JSON has no int type: whole numbers come back as floats. Store ints.
+				resources = {}
+				for res_id in data["resources"]:
+					var amount = data["resources"][res_id]
+					if typeof(amount) == TYPE_INT or typeof(amount) == TYPE_FLOAT:
+						resources[res_id] = int(amount)
 				# Ensure all defined resources exist
 				for res_id in resource_definitions.keys():
 					if not resources.has(res_id):
@@ -192,11 +197,11 @@ func set_amount(resource_id: String, amount: int):
 		return
 	
 	var old_amount = resources.get(resource_id, 0)
-	var max_amt = resource_definitions[resource_id].get("max_amount", -1)
+	var max_amt: int = int(resource_definitions[resource_id].get("max_amount", -1))
 	
 	if max_amt >= 0:
 		amount = min(amount, max_amt)
-	amount = max(0, amount)
+	amount = int(max(0, amount))
 	
 	resources[resource_id] = amount
 	resource_changed.emit(resource_id, old_amount, amount)

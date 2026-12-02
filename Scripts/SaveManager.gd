@@ -169,15 +169,49 @@ func save_game():
 # LOAD
 # ============================================
 
+func _is_valid_save_file(path: String) -> bool:
+	"""True if the file exists and holds a complete JSON object."""
+	var file := FileAccess.open(path, FileAccess.READ)
+	if not file:
+		return false
+	var text := file.get_as_text()
+	file.close()
+	if text.is_empty():
+		return false
+	var json := JSON.new()
+	if json.parse(text) != OK:
+		return false
+	return typeof(json.get_data()) == TYPE_DICTIONARY
+
+func _promote_temp_save() -> void:
+	"""Replace the main save with the (already validated) temp save."""
+	if FileAccess.file_exists(SAVE_PATH):
+		DirAccess.remove_absolute(SAVE_PATH)
+	if DirAccess.rename_absolute(TEMP_SAVE_PATH, SAVE_PATH) == OK:
+		return
+	# Rename failed: copy instead so the validated data is not lost.
+	var src := FileAccess.open(TEMP_SAVE_PATH, FileAccess.READ)
+	var dst := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	if src and dst:
+		dst.store_string(src.get_as_text())
+		dst.close()
+		src.close()
+		DirAccess.remove_absolute(TEMP_SAVE_PATH)
+	else:
+		push_error("SaveManager: Could not promote temp save file!")
+
 func load_game():
 	"""Load game and calculate offline production."""
 
-	# Recover interrupted write.
+	# Recover interrupted write. The temp file is only trusted if it is a complete,
+	# parseable save - a half-written one must never replace a good main save.
 	if FileAccess.file_exists(TEMP_SAVE_PATH):
-		print("SaveManager: Temp save file found - recovering...")
-		if FileAccess.file_exists(SAVE_PATH):
-			DirAccess.remove_absolute(SAVE_PATH)
-		DirAccess.rename_absolute(TEMP_SAVE_PATH, SAVE_PATH)
+		if _is_valid_save_file(TEMP_SAVE_PATH):
+			print("SaveManager: Complete temp save found - recovering...")
+			_promote_temp_save()
+		else:
+			push_warning("SaveManager: Temp save is incomplete - discarding it, keeping main save")
+			DirAccess.remove_absolute(TEMP_SAVE_PATH)
 
 	if not FileAccess.file_exists(SAVE_PATH):
 		print("SaveManager: No save file found, starting fresh")
@@ -223,7 +257,10 @@ func load_game():
 	# Load resources.
 	if save_data.has("resources"):
 		for res_id in save_data["resources"]:
-			ResourceManager.resources[res_id] = save_data["resources"][res_id]
+			# JSON has no int type: whole numbers come back as floats. Store ints.
+			var amount = save_data["resources"][res_id]
+			if typeof(amount) == TYPE_INT or typeof(amount) == TYPE_FLOAT:
+				ResourceManager.resources[res_id] = int(amount)
 		ResourceManager.resources_loaded.emit()
 
 	# Load buildings (recreates nodes).
