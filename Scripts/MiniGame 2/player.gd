@@ -1,20 +1,30 @@
 class_name Player
 extends CharacterBody2D
+## The soldier in the exoskeleton. Faces right, shotgun (limited ammo) or knife (melee).
+## Shotgun kills rarely drop ammo, knife kills often do - so you have to get close.
 
-signal ammo_changed(current: int, max: int) # Used for UI
+signal ammo_changed(current: int, max: int)        # Used for UI
 signal health_changed(current: int, max: int)
-signal score_changed(new_score: int) 
+signal score_changed(new_score: int)
+signal weapon_changed(weapon: int)
+signal shot_fired                                  # camera shake / effects
+signal hurt                                        # took a hit (red flash, shake)
+signal enemy_killed(weapon_type: String, points: int, pos: Vector2)
 signal died
 
-var score: int = 0                   
+var score: int = 0
 
 enum Weapon { SHOTGUN, KNIFE }
 
 @export var move_speed: float = 300.0
 
-# --- NEW AMMO VARIABLES ---
+@export_group("Ammo / health")
 @export var max_ammo: int = 8
+@export var max_health: int = 3
 var current_ammo: int = 8
+
+@export_group("Effects")
+@export var tracer_scene: PackedScene
 
 @onready var rig: ProceduralHumanoid = $Rig
 @onready var invuln_timer: Timer = $InvulnTimer
@@ -22,28 +32,32 @@ var current_ammo: int = 8
 
 @onready var shotgun: Polygon2D = $Rig/Body/ArmR/Upper/Lower/Hand/WeaponHolder/Shotgun
 @onready var knife: Polygon2D = $Rig/Body/ArmR/Upper/Lower/Hand/WeaponHolder/Knife
+@onready var muzzle_flash: Polygon2D = $Rig/Body/ArmR/Upper/Lower/Hand/WeaponHolder/MuzzleFlash
 @onready var weapon_holder: Node2D = $Rig/Body/ArmR/Upper/Lower/Hand/WeaponHolder
 
 var health: int = 3
 var is_invulnerable: bool = false
-var _hit_tween: Tween = null 
+var _hit_tween: Tween = null
 
 var current_weapon: Weapon = Weapon.SHOTGUN
 var is_attacking: bool = false
 
 func _ready() -> void:
+	health = max_health
+	current_ammo = max_ammo
 	invuln_timer.timeout.connect(_on_invuln_timer_timeout)
+	muzzle_flash.visible = false
 	_equip_weapon(Weapon.SHOTGUN)
 	rig.set_facing(1)
-	
+
 	# Initialize UI
 	ammo_changed.emit(current_ammo, max_ammo)
-	health_changed.emit(health, 3)
+	health_changed.emit(health, max_health)
 
 func _add_score(amount: int) -> void:
 	score += amount
 	score_changed.emit(score)
-	
+
 func _physics_process(_delta: float) -> void:
 	if health <= 0: return
 
@@ -52,10 +66,10 @@ func _physics_process(_delta: float) -> void:
 		input_x += 1.0
 	if Input.is_action_pressed("ui_left") or Input.is_key_pressed(KEY_A):
 		input_x -= 1.0
-		
+
 	velocity = Vector2(input_x * move_speed, 0)
 	move_and_slide()
-	rig.walk_speed = velocity.x 
+	rig.walk_speed = velocity.x
 
 	if Input.is_key_pressed(KEY_1) and current_weapon != Weapon.SHOTGUN:
 		_equip_weapon(Weapon.SHOTGUN)
@@ -75,18 +89,15 @@ func _update_idle_pose() -> void:
 
 func _equip_weapon(weapon: Weapon) -> void:
 	current_weapon = weapon
-	if current_weapon == Weapon.SHOTGUN:
-		shotgun.visible = true
-		knife.visible = false
-	elif current_weapon == Weapon.KNIFE:
-		shotgun.visible = false
-		knife.visible = true
+	shotgun.visible = weapon == Weapon.SHOTGUN
+	knife.visible = weapon == Weapon.KNIFE
+	weapon_changed.emit(int(weapon))
 
 # --- Ammo Logic ---
 func add_ammo(amount: int) -> bool:
 	if current_ammo >= max_ammo:
 		return false # Cannot pick up if full
-		
+
 	current_ammo = mini(current_ammo + amount, max_ammo)
 	ammo_changed.emit(current_ammo, max_ammo)
 	return true
@@ -97,7 +108,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		_attack()
-	elif event is InputEventKey and event.pressed and event.keycode == KEY_SPACE:
+	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_SPACE:
 		_attack()
 
 func _attack() -> void:
@@ -107,95 +118,87 @@ func _attack() -> void:
 
 func _fire_shotgun() -> void:
 	if current_ammo <= 0:
-		print("CLICK... out of ammo!")
-		return # Can't fire without ammo
-		
+		return # Can't fire without ammo (the HUD shows empty shells)
+
 	current_ammo -= 1
 	ammo_changed.emit(current_ammo, max_ammo)
-	
+
 	is_attacking = true
-	print("BANG!") 
-	
+	shot_fired.emit()
+	_flash_muzzle()
+
 	_fire_shotgun_pellets()
-	
+
 	var tween := create_tween()
 	tween.tween_method(_set_hand_target_x, 45.0, 30.0, 0.05)
 	tween.tween_method(_set_hand_target_x, 30.0, 45.0, 0.15)
-	
+
 	await get_tree().create_timer(0.2).timeout
 	is_attacking = false
 	_update_idle_pose()
 
+func _flash_muzzle() -> void:
+	muzzle_flash.visible = true
+	muzzle_flash.rotation = randf_range(-0.12, 0.12)
+	await get_tree().create_timer(0.05).timeout
+	if is_instance_valid(muzzle_flash):
+		muzzle_flash.visible = false
+
 func _fire_shotgun_pellets() -> void:
 	var space_state = get_world_2d().direct_space_state
-	var origin = weapon_holder.global_position
+	var origin = muzzle_flash.global_position
 	var facing_dir = 1.0 if rig.facing == 1 else -1.0
-	
+
 	for i in range(6):
 		var angle_offset = deg_to_rad(randf_range(-2.5, 2.5))
 		var dir = Vector2.RIGHT.rotated(angle_offset) * facing_dir
 		var max_dist = 1500.0
 		var end_pos = origin + dir * max_dist
-		
-		var query = PhysicsRayQueryParameters2D.create(origin, end_pos, 1) 
+
+		var query = PhysicsRayQueryParameters2D.create(origin, end_pos, 1)
 		query.collide_with_areas = true
 		query.collide_with_bodies = true
 		query.exclude = [self]
-		
+
 		var result = space_state.intersect_ray(query)
 		var hit_pos = end_pos
-		
+		var hit_enemy := false
+
 		if result:
 			hit_pos = result.position
 			var collider = result.collider
 			var enemy = collider if collider.has_method("take_damage") else collider.get_parent()
 			if enemy and enemy.has_method("take_damage"):
+				hit_enemy = true
 				# If take_damage returns true, the enemy died. Award 10 points.
-				if enemy.take_damage(1, "shotgun"): 
+				if enemy.take_damage(1, "shotgun"):
 					_add_score(10)
-		
-		_spawn_pellet(origin, hit_pos)
+					enemy_killed.emit("shotgun", 10, enemy.global_position)
 
-func _spawn_pellet(start_pos: Vector2, end_pos: Vector2) -> void:
-	var pellet = ColorRect.new()
-	pellet.size = Vector2(12, 4) 
-	pellet.color = Color(1.0, 0.8, 0.3) 
-	pellet.top_level = true
-	
-	var angle = (end_pos - start_pos).angle()
-	pellet.rotation = angle
-	
-	var half_size_rotated = (pellet.size / 2.0).rotated(angle)
-	pellet.position = start_pos - half_size_rotated
-	
-	get_tree().current_scene.add_child(pellet)
-	
-	var target_pos = end_pos - half_size_rotated
-	var dist = start_pos.distance_to(end_pos)
-	
-	var speed = 4000.0
-	var duration = dist / speed 
-	
-	var tween = pellet.create_tween()
-	tween.tween_property(pellet, "position", target_pos, duration)
-	tween.tween_callback(pellet.queue_free)
+		_spawn_tracer(origin, hit_pos, hit_enemy)
+
+func _spawn_tracer(from: Vector2, to: Vector2, hit_enemy: bool) -> void:
+	if tracer_scene == null:
+		return
+	var tracer := tracer_scene.instantiate() as MG2Tracer
+	tracer.setup(from, to, hit_enemy)
+	get_parent().add_child(tracer)
 
 func _swing_knife() -> void:
 	is_attacking = true
-	print("SWISH!") 
-	
+
 	var tween := create_tween()
 	var windup_pos := Vector2(-10, 30)
 	var strike_pos := Vector2(80, 10)
-	
+
 	var start_pos = rig._aim_override_r
 	if start_pos == Vector2.INF: start_pos = Vector2(20, 40)
-	
+
 	tween.tween_method(func(pos): rig.set_hand_target("right", pos), start_pos, windup_pos, 0.1)
 	tween.tween_method(func(pos): rig.set_hand_target("right", pos), windup_pos, strike_pos, 0.1)
-	
+
 	tween.tween_callback(_check_knife_hit)
-	
+
 	tween.tween_callback(_update_idle_pose)
 	tween.tween_interval(0.1)
 	tween.tween_callback(func(): is_attacking = false)
@@ -203,30 +206,31 @@ func _swing_knife() -> void:
 func _check_knife_hit() -> void:
 	var space_state = get_world_2d().direct_space_state
 	var facing_dir = 1.0 if rig.facing == 1 else -1.0
-	
+
 	var shape = RectangleShape2D.new()
-	shape.size = Vector2(150, 100) 
-	
+	shape.size = Vector2(150, 100)
+
 	var params = PhysicsShapeQueryParameters2D.new()
 	params.shape = shape
 	params.transform = Transform2D(0, global_position + Vector2(60 * facing_dir, -90))
-	params.collision_mask = 1 
+	params.collision_mask = 1
 	params.collide_with_areas = true
 	params.collide_with_bodies = true
 	params.exclude = [self]
-	
+
 	var results = space_state.intersect_shape(params, 32)
 	var hit_enemies = []
-	
+
 	for res in results:
 		var collider = res.collider
 		var enemy = collider if collider.has_method("take_damage") else collider.get_parent()
-		
+
 		if enemy and enemy.has_method("take_damage") and not hit_enemies.has(enemy):
 			hit_enemies.append(enemy)
 			# If take_damage returns true, the enemy died. Award 25 points.
-			if enemy.take_damage(3, "knife"): 
+			if enemy.take_damage(3, "knife"):
 				_add_score(25)
+				enemy_killed.emit("knife", 25, enemy.global_position)
 
 func _set_hand_target_x(x: float) -> void:
 	var current_target = rig._aim_override_r
@@ -236,20 +240,21 @@ func _set_hand_target_x(x: float) -> void:
 
 func take_damage(amount: int = 1, source_pos: Vector2 = Vector2.ZERO) -> void:
 	if is_invulnerable or health <= 0: return
-		
+
 	health -= amount
-	health_changed.emit(health, 3)
+	health_changed.emit(health, max_health)
+	hurt.emit()
 	is_invulnerable = true
 	invuln_timer.start()
-	
+
 	if _hit_tween and _hit_tween.is_valid(): _hit_tween.kill()
-	rig.modulate.a = 1.0 
-	
+	rig.modulate.a = 1.0
+
 	_hit_tween = create_tween()
 	_hit_tween.set_loops(5)
 	_hit_tween.tween_property(rig, "modulate:a", 0.3, 0.1)
 	_hit_tween.tween_property(rig, "modulate:a", 1.0, 0.1)
-	
+
 	if health <= 0:
 		var knockback_dir := -1.0
 		if source_pos != Vector2.ZERO:
@@ -257,28 +262,15 @@ func take_damage(amount: int = 1, source_pos: Vector2 = Vector2.ZERO) -> void:
 		die(knockback_dir)
 
 func die(knockback_dir: float) -> void:
-	print("Player died!")
 	set_physics_process(false)
 	hurtbox.set_deferred("monitoring", false)
 	$CollisionShape2D.set_deferred("disabled", true)
-	
-	var camera = get_node_or_null("Camera2D")
-	if camera:
-		# Save current global position
-		var cam_global_pos = camera.global_position
-		
-		# Reparent
-		remove_child(camera)
-		get_parent().add_child(camera)
-		
-		# Restore position and lock it in place
-		camera.global_position = cam_global_pos
-		camera.position_smoothing_enabled = false 
-		camera.reset_smoothing()
-	
+	muzzle_flash.visible = false
+
+	# The camera now lives in the minigame scene (it keeps looking at the ragdoll).
 	rig.play_death(knockback_dir)
 	died.emit()
-	
+
 func _on_invuln_timer_timeout() -> void:
 	is_invulnerable = false
 	rig.modulate.a = 1.0

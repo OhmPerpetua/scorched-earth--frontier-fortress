@@ -1,70 +1,238 @@
 extends Node2D
+## Minigame 2 - side-scrolling zombie shooter. Root script of Minigame2.tscn.
+##
+## You are a soldier in an exoskeleton. Infected zombies (overgrown with parasitic ivy) shamble in
+## from the right. The shotgun has limited ammo, the knife is unlimited but you have to get
+## close; knife kills drop ammo far more often. Three hits and you are done.
+##
+## World coordinates are real pixels; the camera scales a 1280x720 view to the window and
+## masks whatever is outside it. The player is re-created on every run (it frees itself
+## when it dies), so everything the run spawns lives under World/Actors and is cleared together.
 
 const MAIN_WORLD_SCENE := "res://Scenes/city builder/MainWorld.tscn"
+const DESIGN := Vector2(1280, 720)
 
-@onready var menu: Control = $UILayer/MainMenu
-@onready var game_over: Control = $UILayer/GameOver
-@onready var hud: Control = $UILayer/HUD
+@export_group("Scenes")
+@export var player_scene: PackedScene
+@export var popup_scene: PackedScene
+
+@export_group("Camera")
+@export var camera_offset := Vector2(400.0, -90.0)   ## where the camera looks, relative to the soldier
+@export var camera_follow := 7.0
+
+@export_group("Rules")
+@export var game_over_delay := 1.6                    ## how long you watch yourself ragdoll
+
+enum State { MENU, PLAYING, PAUSED, DYING, GAME_OVER }
+var state: State = State.MENU
+
+var stats := MG2RunStats.new()
+var player: Player = null
+
+var _death_timer := 0.0
+var _shake := 0.0
+
+@onready var camera: Camera2D = $Camera2D
+@onready var sky_layer: CanvasLayer = $SkyLayer
 @onready var world: Node2D = $World
+@onready var actors: Node2D = $World/Actors
 @onready var spawner: Node2D = $World/EnemySpawner
 
-# Buttons
+@onready var mask_top: ColorRect = $UILayer/Masks/MaskTop
+@onready var mask_bottom: ColorRect = $UILayer/Masks/MaskBottom
+@onready var mask_left: ColorRect = $UILayer/Masks/MaskLeft
+@onready var mask_right: ColorRect = $UILayer/Masks/MaskRight
+@onready var hud: MG2Hud = $UILayer/HUD
+@onready var pause_menu: MG2PauseMenu = $UILayer/PauseMenu
+@onready var game_over: MG2GameOver = $UILayer/GameOver
+@onready var menu: Control = $UILayer/MainMenu
 @onready var play_button: Button = $UILayer/MainMenu/CenterContainer/MenuBox/PlayButton
 @onready var menu_exit_button: Button = $UILayer/MainMenu/CenterContainer/MenuBox/ExitButton
-@onready var play_again_button: Button = $UILayer/GameOver/VBoxContainer/PlayAgainButton
-@onready var gameover_exit_button: Button = $UILayer/GameOver/VBoxContainer/ExitButton
-@onready var final_score_label: Label = $UILayer/GameOver/VBoxContainer/FinalScoreLabel
 
+
+# =================================================================== setup / flow
 func _ready() -> void:
 	play_button.pressed.connect(_start_game)
 	menu_exit_button.pressed.connect(_exit_to_main_world)
-	play_again_button.pressed.connect(_restart_game)
-	gameover_exit_button.pressed.connect(_exit_to_main_world)
-	
+	pause_menu.resume_pressed.connect(_resume)
+	pause_menu.menu_pressed.connect(_return_to_menu)
+	pause_menu.exit_pressed.connect(_exit_to_main_world)
+	game_over.retry_pressed.connect(_start_game)
+	game_over.menu_pressed.connect(_return_to_menu)
+	game_over.exit_pressed.connect(_exit_to_main_world)
+
+	camera.make_current()
+	get_viewport().size_changed.connect(_fit_camera)
+	_fit_camera()
 	_show_menu()
 
+
+## Scales the 1280x720 view to the window and masks whatever is outside it.
+func _fit_camera() -> void:
+	var vp := get_viewport_rect().size
+	var z := minf(vp.x / DESIGN.x, vp.y / DESIGN.y)
+	camera.zoom = Vector2(z, z)
+	var side := maxf((vp.x - DESIGN.x * z) * 0.5, 0.0)
+	var vert := maxf((vp.y - DESIGN.y * z) * 0.5, 0.0)
+	mask_left.offset_right = side
+	mask_right.offset_left = -side
+	mask_top.offset_bottom = vert
+	mask_bottom.offset_top = -vert
+
+
 func _show_menu() -> void:
-	menu.visible = true
-	game_over.visible = false
-	hud.visible = false
+	state = State.MENU
+	_set_world_active(false)
 	world.visible = false
+	sky_layer.visible = false
+	menu.visible = true
+	hud.visible = false
+	pause_menu.visible = false
+	game_over.visible = false
 	spawner.stop_spawning()
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 
+
 func _start_game() -> void:
 	menu.visible = false
+	pause_menu.visible = false
 	game_over.visible = false
-	hud.visible = true
+	_clear_actors()
+	stats.reset()
+	_shake = 0.0
+
+	player = player_scene.instantiate() as Player
+	actors.add_child(player)
+	player.global_position = Vector2.ZERO
+	player.died.connect(_on_player_died)
+	player.hurt.connect(_on_player_hurt)
+	player.shot_fired.connect(_on_shot_fired)
+	player.enemy_killed.connect(_on_enemy_killed)
+	hud.bind(player)
+	hud.set_time(0.0)
+
+	camera.global_position = player.global_position + camera_offset
 	world.visible = true
-	
+	sky_layer.visible = true
+	_set_world_active(true)
+	hud.visible = true
+	state = State.PLAYING
 	Input.set_mouse_mode(Input.MOUSE_MODE_HIDDEN)
-	
-	# Find the player and listen for death
-	var player = get_tree().get_first_node_in_group("player")
-	if player and not player.died.is_connected(_on_player_died):
-		player.died.connect(_on_player_died)
-		
 	spawner.start_spawning()
+	hud.show_banner("SURVIVE", "A / D move   -   Click or Space attack   -   1 / 2 switch weapon", 3.0)
 
-func _on_player_died() -> void:
-	# Wait a brief moment so the player sees themselves die/ragdoll
-	await get_tree().create_timer(1.5).timeout
-	
-	game_over.visible = true
-	hud.visible = false
+
+func _clear_actors() -> void:
+	for c in actors.get_children():
+		actors.remove_child(c)
+		c.queue_free()
+	player = null
+
+
+func _set_world_active(active: bool) -> void:
+	world.process_mode = Node.PROCESS_MODE_INHERIT if active else Node.PROCESS_MODE_DISABLED
+
+
+func _pause() -> void:
+	state = State.PAUSED
+	_set_world_active(false)
+	pause_menu.open()
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
-	
-	# Get final score from player
-	var player = get_tree().get_first_node_in_group("player")
-	if player:
-		final_score_label.text = "Final Score: %d" % player.score
 
-func _restart_game() -> void:
-	# Reloading the scene is the cleanest way to clear out all ragdolls, enemies, and reset scores.
-	get_tree().reload_current_scene()
+
+func _resume() -> void:
+	state = State.PLAYING
+	_set_world_active(true)
+	pause_menu.visible = false
+	Input.set_mouse_mode(Input.MOUSE_MODE_HIDDEN)
+
+
+func _return_to_menu() -> void:
+	spawner.stop_spawning()
+	_clear_actors()
+	_show_menu()
+
 
 func _exit_to_main_world() -> void:
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 	if ResourceLoader.exists(MAIN_WORLD_SCENE):
 		get_tree().change_scene_to_file(MAIN_WORLD_SCENE)
 	else:
 		push_error("Main world scene not found: " + MAIN_WORLD_SCENE)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		if state == State.PLAYING:
+			_pause()
+		elif state == State.PAUSED:
+			_resume()
+
+
+# =================================================================== per frame
+func _process(delta: float) -> void:
+	match state:
+		State.PLAYING:
+			stats.time += delta
+			hud.set_time(stats.time)
+			_follow_camera(delta)
+		State.DYING:
+			_follow_camera(delta)
+			_death_timer -= delta
+			if _death_timer <= 0.0:
+				_show_game_over()
+
+	if _shake > 0.0:
+		camera.offset = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * _shake
+		_shake = move_toward(_shake, 0.0, 40.0 * delta)
+	else:
+		camera.offset = Vector2.ZERO
+
+
+func _follow_camera(delta: float) -> void:
+	if is_instance_valid(player):
+		var target := player.global_position + camera_offset
+		camera.global_position = camera.global_position.lerp(target, 1.0 - exp(-camera_follow * delta))
+
+
+# =================================================================== events
+func _on_shot_fired() -> void:
+	_shake = maxf(_shake, 4.0)
+
+
+func _on_player_hurt() -> void:
+	_shake = maxf(_shake, 12.0)
+
+
+func _on_enemy_killed(weapon_type: String, points: int, pos: Vector2) -> void:
+	stats.add_kill(weapon_type, points)
+	if weapon_type == "knife":
+		_spawn_popup(pos + Vector2(0.0, -200.0), "+%d  KNIFE" % points, Color(1.0, 0.82, 0.3), 34)
+	else:
+		_spawn_popup(pos + Vector2(0.0, -200.0), "+%d" % points, Color(1, 1, 1), 28)
+
+
+func _on_player_died() -> void:
+	state = State.DYING
+	_death_timer = game_over_delay
+	spawner.stop_spawning()
+	_shake = maxf(_shake, 16.0)
+
+
+func _show_game_over() -> void:
+	state = State.GAME_OVER
+	_set_world_active(false)
+	hud.visible = false
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+	game_over.show_results(stats)
+
+
+func _spawn_popup(pos: Vector2, text: String, color: Color, font_size: int) -> void:
+	if popup_scene == null:
+		return
+	var p := popup_scene.instantiate() as MG2Popup
+	p.text = text
+	p.color = color
+	p.font_size = font_size
+	actors.add_child(p)
+	p.global_position = pos

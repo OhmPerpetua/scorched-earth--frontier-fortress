@@ -1,52 +1,83 @@
-[gd_scene load_steps=8 format=3 uid="uid://cja1a8pagdich"]
+[gd_scene load_steps=13 format=3 uid="uid://cja1a8pagdich"]
 
 [ext_resource type="Script" uid="uid://beury7226mse4" path="res://Scripts/MiniGame 2/minigame_2.gd" id="1_3enx5"]
 [ext_resource type="PackedScene" uid="uid://dp530ldxqsqro" path="res://Scenes/MiniGame 2/player.tscn" id="2_player"]
 [ext_resource type="PackedScene" uid="uid://dvla3rq2o6w4r" path="res://Scenes/MiniGame 2/enemy_spawner.tscn" id="3_r33h8"]
 [ext_resource type="PackedScene" uid="uid://b83byxqfr2483" path="res://Scenes/MiniGame 2/HUD.tscn" id="4_jnmlf"]
-
-[sub_resource type="Gradient" id="Gradient_sky"]
-colors = PackedColorArray(0.1, 0.15, 0.25, 1, 0.25, 0.3, 0.4, 1)
-
-[sub_resource type="GradientTexture2D" id="GradientTexture2D_sky"]
-gradient = SubResource("Gradient_sky")
-width = 1280
-height = 720
-fill_to = Vector2(0, 1)
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 2/PauseMenu.tscn" id="5_pause"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 2/GameOver.tscn" id="6_over"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 2/Popup.tscn" id="7_popup"]
+[ext_resource type="Texture2D" uid="uid://8r7a5745n6hw" path="res://Textures/MiniGame 2/sky.png" id="8_sky"]
+[ext_resource type="Texture2D" uid="uid://bikqrwugjoqn" path="res://Textures/MiniGame 2/skyline.png" id="9_skyline"]
+[ext_resource type="Texture2D" uid="uid://d0mrux75663pu" path="res://Textures/MiniGame 2/midground.png" id="10_mid"]
+[ext_resource type="Texture2D" uid="uid://cs8v6cwssmxiu" path="res://Textures/MiniGame 2/ground.png" id="11_ground"]
 
 [sub_resource type="WorldBoundaryShape2D" id="WorldBoundaryShape2D_r33h8"]
 
 [node name="Minigame2" type="Node2D"]
 script = ExtResource("1_3enx5")
+player_scene = ExtResource("2_player")
+popup_scene = ExtResource("7_popup")
 
-[node name="World" type="Node2D" parent="."]
+[node name="SkyLayer" type="CanvasLayer" parent="."]
+layer = -10
 visible = false
 
-[node name="SkyParallax" type="Parallax2D" parent="World"]
-scroll_scale = Vector2(0.1, 0.1)
-repeat_size = Vector2(1280, 0)
+[node name="Sky" type="TextureRect" parent="SkyLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("8_sky")
+expand_mode = 1
+stretch_mode = 6
 
-[node name="SkySprite" type="Sprite2D" parent="World/SkyParallax"]
-texture = SubResource("GradientTexture2D_sky")
+[node name="Camera2D" type="Camera2D" parent="."]
+
+[node name="World" type="Node2D" parent="."]
+process_mode = 4
+visible = false
+
+[node name="SkylineParallax" type="Parallax2D" parent="World"]
+scroll_scale = Vector2(0.12, 1)
+repeat_size = Vector2(1280, 0)
+repeat_times = 3
+
+[node name="Skyline" type="Sprite2D" parent="World/SkylineParallax"]
+position = Vector2(0, -410)
+texture = ExtResource("9_skyline")
+centered = false
+
+[node name="MidParallax" type="Parallax2D" parent="World"]
+scroll_scale = Vector2(0.4, 1)
+repeat_size = Vector2(1280, 0)
+repeat_times = 3
+
+[node name="Midground" type="Sprite2D" parent="World/MidParallax"]
+position = Vector2(0, -290)
+texture = ExtResource("10_mid")
 centered = false
 
 [node name="GroundParallax" type="Parallax2D" parent="World"]
 repeat_size = Vector2(1280, 0)
+repeat_times = 3
 
-[node name="GroundLine" type="ColorRect" parent="World/GroundParallax"]
+[node name="GroundBase" type="ColorRect" parent="World/GroundParallax"]
 offset_right = 1280.0
-offset_bottom = 250.0
-color = Color(0.15, 0.18, 0.15, 1)
+offset_bottom = 400.0
+mouse_filter = 2
+color = Color(0.14, 0.12, 0.1, 1)
 
-[node name="GroundEdge" type="ColorRect" parent="World/GroundParallax"]
-offset_right = 1280.0
-offset_bottom = 4.0
-color = Color(0.4, 0.8, 0.4, 1)
+[node name="GroundTex" type="Sprite2D" parent="World/GroundParallax"]
+texture = ExtResource("11_ground")
+centered = false
 
-[node name="Player" parent="World" instance=ExtResource("2_player")]
+[node name="Actors" type="Node2D" parent="World"]
 
 [node name="EnemySpawner" parent="World" instance=ExtResource("3_r33h8")]
-spawn_interval = 0.1
+spawn_parent_path = NodePath("../Actors")
 
 [node name="PhysicsFloor" type="StaticBody2D" parent="World"]
 collision_mask = 0
@@ -56,7 +87,61 @@ shape = SubResource("WorldBoundaryShape2D_r33h8")
 
 [node name="UILayer" type="CanvasLayer" parent="."]
 
+[node name="Masks" type="Control" parent="UILayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="MaskTop" type="ColorRect" parent="UILayer/Masks"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+grow_horizontal = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="MaskBottom" type="ColorRect" parent="UILayer/Masks"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="MaskLeft" type="ColorRect" parent="UILayer/Masks"]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="MaskRight" type="ColorRect" parent="UILayer/Masks"]
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
 [node name="HUD" parent="UILayer" instance=ExtResource("4_jnmlf")]
+visible = false
+
+[node name="PauseMenu" parent="UILayer" instance=ExtResource("5_pause")]
+visible = false
+
+[node name="GameOver" parent="UILayer" instance=ExtResource("6_over")]
+visible = false
 
 [node name="MainMenu" type="Control" parent="UILayer"]
 layout_mode = 3
@@ -102,6 +187,15 @@ theme_override_font_sizes/font_size = 20
 text = "Subtitle goes here"
 horizontal_alignment = 1
 
+[node name="Controls" type="Label" parent="UILayer/MainMenu/CenterContainer/MenuBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.8, 0.9, 1)
+theme_override_font_sizes/font_size = 16
+text = "A / D = move   -   Click or Space = attack   -   1 / 2 = shotgun / knife
+The shotgun has limited ammo. Knife kills drop shells far more often.
+Esc = pause"
+horizontal_alignment = 1
+
 [node name="Spacer" type="Control" parent="UILayer/MainMenu/CenterContainer/MenuBox"]
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
@@ -116,59 +210,4 @@ text = "Play"
 custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
-text = "Exit"
-
-[node name="GameOver" type="Control" parent="UILayer"]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-
-[node name="Dim" type="ColorRect" parent="UILayer/GameOver"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0, 0, 0, 0.70000005)
-
-[node name="VBoxContainer" type="VBoxContainer" parent="UILayer/GameOver"]
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -20.0
-offset_top = -20.0
-offset_right = 20.0
-offset_bottom = 20.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_constants/separation = 20
-
-[node name="TitleLabel" type="Label" parent="UILayer/GameOver/VBoxContainer"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 64
-text = "GAME OVER"
-horizontal_alignment = 1
-
-[node name="FinalScoreLabel" type="Label" parent="UILayer/GameOver/VBoxContainer"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 32
-text = "Final Score: 0"
-horizontal_alignment = 1
-
-[node name="PlayAgainButton" type="Button" parent="UILayer/GameOver/VBoxContainer"]
-custom_minimum_size = Vector2(0, 50)
-layout_mode = 2
-text = "Play Again"
-
-[node name="ExitButton" type="Button" parent="UILayer/GameOver/VBoxContainer"]
-custom_minimum_size = Vector2(0, 50)
-layout_mode = 2
 text = "Exit"

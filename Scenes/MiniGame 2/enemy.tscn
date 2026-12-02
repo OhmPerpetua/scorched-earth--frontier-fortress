@@ -1,7 +1,12 @@
-[gd_scene load_steps=6 format=3 uid="uid://bmla2rm54dp56"]
+[gd_scene load_steps=11 format=3 uid="uid://bmla2rm54dp56"]
 
 [ext_resource type="Script" uid="uid://ctm2ajfv42mbg" path="res://Scripts/MiniGame 2/enemy.gd" id="1_ii5cj"]
 [ext_resource type="PackedScene" uid="uid://tm0w7hwqwo8q" path="res://Scenes/MiniGame 2/character_rig.tscn" id="2_5l0q0"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 2/GoreBurst.tscn" id="3_burst"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 2/VinesLimbA.tscn" id="va"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 2/VinesLimbB.tscn" id="vb"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 2/VinesTorso.tscn" id="vt"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 2/VinesHead.tscn" id="vh"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_djwdn"]
 radius = 22.0
@@ -18,6 +23,7 @@ radius = 70.0
 collision_mask = 0
 script = ExtResource("1_ii5cj")
 move_speed = 300.0
+burst_scene = ExtResource("3_burst")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(0, -90)
@@ -26,6 +32,27 @@ shape = SubResource("CapsuleShape2D_djwdn")
 [node name="Rig" parent="." instance=ExtResource("2_5l0q0")]
 hip_height = 85.0
 cycle_speed = 0.005
+placeholder_color = Color(0.5, 0.57, 0.46, 1)
+
+[node name="Vines" parent="Rig/Body/ArmR/Upper" instance=ExtResource("va")]
+
+[node name="Vines" parent="Rig/Body/ArmR/Upper/Lower" instance=ExtResource("vb")]
+
+[node name="Vines" parent="Rig/Body/ArmL/Upper" instance=ExtResource("vb")]
+
+[node name="Vines" parent="Rig/Body/ArmL/Upper/Lower" instance=ExtResource("va")]
+
+[node name="Vines" parent="Rig/Body/LegL/Upper" instance=ExtResource("vb")]
+
+[node name="Vines" parent="Rig/Body/LegL/Upper/Lower" instance=ExtResource("va")]
+
+[node name="Vines" parent="Rig/Body/LegR/Upper" instance=ExtResource("va")]
+
+[node name="Vines" parent="Rig/Body/LegR/Upper/Lower" instance=ExtResource("vb")]
+
+[node name="VinesTorso" parent="Rig/Body" instance=ExtResource("vt")]
+
+[node name="VinesHead" parent="Rig/Body" instance=ExtResource("vh")]
 
 [node name="Hurtbox" type="Area2D" parent="."]
 
@@ -34,12 +61,12 @@ position = Vector2(0, -90)
 shape = SubResource("CapsuleShape2D_5l0q0")
 
 [node name="AttackHitbox" type="Area2D" parent="."]
-position = Vector2(-81, 1)
+position = Vector2(0, 1)
 collision_layer = 4
 collision_mask = 4
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="AttackHitbox"]
-position = Vector2(38, -89)
+position = Vector2(119, -89)
 shape = SubResource("CircleShape2D_ii5cj")
 
 [node name="HitFlash" type="Timer" parent="."]
@@ -47,4 +74,7 @@ wait_time = 0.15
 one_shot = true
 
 [editable path="Rig"]
+[editable path="Rig/Body/ArmL"]
 [editable path="Rig/Body/ArmR"]
+[editable path="Rig/Body/LegL"]
+[editable path="Rig/Body/LegR"]

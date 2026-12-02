@@ -1,0 +1,30 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Scripts/MiniGame 2/mg2_hud_icon.gd" id="1_icon"]
+
+[node name="ShellIcon" type="Control"]
+custom_minimum_size = Vector2(18, 38)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 18.0
+offset_bottom = 38.0
+mouse_filter = 2
+script = ExtResource("1_icon")
+
+[node name="Body" type="Polygon2D" parent="."]
+color = Color(0.82, 0.18, 0.15, 1)
+polygon = PackedVector2Array(3, 3, 15, 3, 15, 24, 3, 24)
+
+[node name="Band" type="Polygon2D" parent="."]
+color = Color(0.62, 0.1, 0.1, 1)
+polygon = PackedVector2Array(3, 8, 15, 8, 15, 12, 3, 12)
+
+[node name="Base" type="Polygon2D" parent="."]
+color = Color(0.86, 0.66, 0.26, 1)
+polygon = PackedVector2Array(2, 24, 16, 24, 16, 34, 2, 34)
+
+[node name="Edge" type="Line2D" parent="."]
+points = PackedVector2Array(3, 3, 15, 3, 15, 24, 16, 24, 16, 34, 2, 34, 2, 24, 3, 24)
+closed = true
+width = 1.5
+default_color = Color(0.08, 0.06, 0.06, 1)

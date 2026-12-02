@@ -1,64 +1,92 @@
+class_name MG2Hud
 extends Control
+## In-game HUD (HUD.tscn): armor plates, shotgun shells, weapon slots, score, time and a red
+## flash when you are hurt. The minigame calls bind(player) every time a new player spawns.
 
-@onready var health_ui: HBoxContainer = $HealthUI
-@onready var magazine: HBoxContainer = $AmmoUI/Magazine
+@export var armor_icon_scene: PackedScene
+@export var shell_icon_scene: PackedScene
 
-var heart_color = Color(1.0, 0.2, 0.2) # Red
-var shell_color = Color(0.9, 0.6, 0.1) # Orange/Yellow
+@onready var _armor_box: HBoxContainer = %ArmorBox
+@onready var _shell_box: HBoxContainer = %ShellBox
+@onready var _score: Label = %ScoreLabel
+@onready var _time: Label = %TimeLabel
+@onready var _slots: Array[Control] = [%SlotShotgun, %SlotKnife]
+@onready var _hurt: ColorRect = %HurtFlash
+@onready var _banner: Control = %Banner
+@onready var _banner_title: Label = %BannerTitle
+@onready var _banner_sub: Label = %BannerSub
 
-func _ready() -> void:
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	
-	# Force all UI children to ignore mouse input too
-	for child in get_children():
-		if child is Control:
-			child.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			for grandchild in child.get_children():
-				if grandchild is Control:
-					grandchild.mouse_filter = Control.MOUSE_FILTER_IGNORE
+var _last_health: int = -1
+var _hurt_tween: Tween
+var _banner_tween: Tween
 
-	await get_tree().process_frame
-	var player = get_tree().get_first_node_in_group("player")
-	
-	if player:
-		player.health_changed.connect(_on_health_changed)
-		player.ammo_changed.connect(_on_ammo_changed)
-		player.score_changed.connect(_on_score_changed)
 
-		_on_health_changed(player.health, 3)
-		_on_ammo_changed(player.current_ammo, player.max_ammo)
-		_on_score_changed(player.score)
+func bind(player: Player) -> void:
+	player.health_changed.connect(_on_health_changed)
+	player.ammo_changed.connect(_on_ammo_changed)
+	player.score_changed.connect(_on_score_changed)
+	player.weapon_changed.connect(_on_weapon_changed)
+	_last_health = -1
+	_hurt.color.a = 0.0
+	_on_health_changed(player.health, player.max_health)
+	_on_ammo_changed(player.current_ammo, player.max_ammo)
+	_on_score_changed(player.score)
+	_on_weapon_changed(int(player.current_weapon))
 
-func _on_health_changed(current: int, _max: int) -> void:
-	for child in health_ui.get_children():
-		child.queue_free()
-		
-	for i in range(current):
-		var heart = ColorRect.new()
-		heart.custom_minimum_size = Vector2(32, 32)
-		heart.color = heart_color
-		health_ui.add_child(heart)
+
+func set_time(seconds: float) -> void:
+	_time.text = MG2RunStats.format_time(seconds)
+
 
 func _on_score_changed(new_score: int) -> void:
-	$ScoreLabel.text = "Score: %d" % new_score
-	
+	_score.text = "Score  %s" % MG2RunStats.format_int(new_score)
+
+
+func _on_health_changed(current: int, max_health: int) -> void:
+	_sync_icons(_armor_box, armor_icon_scene, max_health, current)
+	if _last_health >= 0 and current < _last_health:
+		_flash_hurt()
+	_last_health = current
+
+
 func _on_ammo_changed(current: int, max_ammo: int) -> void:
-	var current_shells = magazine.get_child_count()
-	
-	if current < current_shells:
-		# Player shot. Eject the leftmost shell.
-		var shells_to_remove = current_shells - current
-		for i in range(shells_to_remove):
-			var shell = magazine.get_child(0)
-			magazine.remove_child(shell)
-			shell.queue_free()
-			
-	elif current > current_shells:
-		# Player picked up ammo. Add shells.
-		var shells_to_add = current - current_shells
-		for i in range(shells_to_add):
-			var shell = ColorRect.new()
-			# FIX: Horizontal dimensions (Width, Height)
-			shell.custom_minimum_size = Vector2(26, 16) 
-			shell.color = shell_color
-			magazine.add_child(shell)
+	_sync_icons(_shell_box, shell_icon_scene, max_ammo, current)
+
+
+func _on_weapon_changed(weapon: int) -> void:
+	for i in _slots.size():
+		_slots[i].modulate = Color(1.4, 1.25, 0.8) if i == weapon else Color(0.55, 0.58, 0.65)
+
+
+## Makes box hold exactly `total` icons, the first `filled` of them lit.
+func _sync_icons(box: HBoxContainer, scene: PackedScene, total: int, filled: int) -> void:
+	while box.get_child_count() < total:
+		box.add_child(scene.instantiate())
+	while box.get_child_count() > total:
+		var extra := box.get_child(box.get_child_count() - 1)
+		box.remove_child(extra)
+		extra.queue_free()
+	for i in box.get_child_count():
+		(box.get_child(i) as MG2HudIcon).set_filled(i < filled)
+
+
+func _flash_hurt() -> void:
+	if _hurt_tween != null:
+		_hurt_tween.kill()
+	_hurt.color.a = 0.45
+	_hurt_tween = create_tween()
+	_hurt_tween.tween_property(_hurt, "color:a", 0.0, 0.5)
+
+
+## Big centre text that fades out after `duration` seconds.
+func show_banner(title: String, sub: String = "", duration: float = 2.5) -> void:
+	_banner_title.text = title
+	_banner_sub.text = sub
+	_banner.visible = true
+	_banner.modulate.a = 1.0
+	if _banner_tween != null:
+		_banner_tween.kill()
+	_banner_tween = create_tween()
+	_banner_tween.tween_interval(maxf(duration - 0.6, 0.1))
+	_banner_tween.tween_property(_banner, "modulate:a", 0.0, 0.6)
+	_banner_tween.tween_callback(func(): _banner.visible = false)

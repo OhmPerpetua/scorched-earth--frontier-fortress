@@ -17,32 +17,42 @@ func _ready() -> void:
 	# 1. Position the bones and sprites
 	$Upper.position = Vector2.ZERO
 	$Upper/Sprite.position = Vector2(upper_length * 0.5, 0)
-	
+
 	$Upper/Lower.position = Vector2(upper_length, 0)
 	$Upper/Lower/Sprite.position = Vector2(lower_length * 0.5, 0)
 	$Upper/Lower/Hand.position = Vector2(lower_length, 0)
 
-	# 2. Ensure we have textures (generate neon pink if missing)
-	_ensure_texture($Upper/Sprite, upper_length, sprite_thickness)
-	_ensure_texture($Upper/Lower/Sprite, lower_length, sprite_thickness)
+	# 2. No-texture fallback: a flat block in the rig's placeholder colour (neon pink by default)
+	var fallback := Color(1.0, 0.0, 1.0, 1.0)
+	var rig = get_parent().get_parent() if get_parent() != null else null
+	if rig != null and "placeholder_color" in rig:
+		fallback = rig.placeholder_color
+	_ensure_texture($Upper/Sprite, upper_length, sprite_thickness, fallback)
+	_ensure_texture($Upper/Lower/Sprite, lower_length, sprite_thickness, fallback)
 
-func _ensure_texture(sprite: Sprite2D, length: float, thickness: float) -> void:
+func _ensure_texture(sprite: Sprite2D, length: float, thickness: float, color: Color) -> void:
 	if sprite.texture == null:
-		# Create a 1x1 pixel, fill it with neon pink, then stretch the texture
+		# 1x1 pixel stretched to the exact bone size
 		var img := Image.create(1, 1, false, Image.FORMAT_RGBA8)
-		img.fill(Color(1.0, 0.0, 1.0, 1.0)) # Neon Pink / Magenta
-		
-		var tex := ImageTexture.create_from_image(img)
-		sprite.texture = tex
-		
-		# Scale the 1x1 texture to the exact bone size
+		img.fill(color)
+		sprite.texture = ImageTexture.create_from_image(img)
 		sprite.scale = Vector2(length, thickness)
+
+## Swap in real textures. They are drawn along +X (the bone direction), centred on the bone,
+## at their natural size - so a texture should be exactly bone-length wide.
+func set_textures(upper_tex: Texture2D, lower_tex: Texture2D) -> void:
+	if upper_tex != null:
+		upper_sprite.texture = upper_tex
+		upper_sprite.scale = Vector2.ONE
+	if lower_tex != null:
+		lower_sprite.texture = lower_tex
+		lower_sprite.scale = Vector2.ONE
 
 func solve() -> void:
 	# SAFETY CHECK: If the target becomes NaN, stop solving immediately
 	if is_nan(target_position.x) or is_nan(target_position.y):
 		return
-		
+
 	var to_target := target_position
 	var raw := to_target.length()
 	var max_reach := upper_length + lower_length - 0.01

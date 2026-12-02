@@ -1,66 +1,181 @@
-[gd_scene load_steps=2 format=3 uid="uid://b83byxqfr2483"]
+[gd_scene load_steps=4 format=3 uid="uid://b83byxqfr2483"]
 
 [ext_resource type="Script" uid="uid://bnkq3m1xuaswg" path="res://Scripts/MiniGame 2/hud.gd" id="1_iklob"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 2/ArmorIcon.tscn" id="2_armor"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 2/ShellIcon.tscn" id="3_shell"]
 
-[node name="Hud" type="Control"]
+[node name="HUD" type="Control"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 script = ExtResource("1_iklob")
+armor_icon_scene = ExtResource("2_armor")
+shell_icon_scene = ExtResource("3_shell")
 
-[node name="HealthUI" type="HBoxContainer" parent="."]
+[node name="HurtFlash" type="ColorRect" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.8, 0.05, 0.05, 0)
+
+[node name="ArmorPanel" type="VBoxContainer" parent="."]
 layout_mode = 1
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = 40.0
-offset_top = -120.0
-offset_right = 80.0
-offset_bottom = -80.0
+offset_left = 28.0
+offset_top = -96.0
+offset_right = 400.0
+offset_bottom = -28.0
 grow_vertical = 0
-theme_override_constants/separation = 10
+mouse_filter = 2
 
-[node name="AmmoUI" type="Control" parent="."]
+[node name="ArmorLabel" type="Label" parent="ArmorPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_colors/font_color = Color(1, 0.7, 0.4, 1)
+theme_override_font_sizes/font_size = 16
+text = "EXO ARMOR"
+
+[node name="ArmorBox" type="HBoxContainer" parent="ArmorPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="AmmoPanel" type="VBoxContainer" parent="."]
 layout_mode = 1
 anchors_preset = 3
 anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -345.0
-offset_top = -116.0
-offset_right = -305.0
-offset_bottom = -76.0
+offset_left = -520.0
+offset_top = -140.0
+offset_right = -28.0
+offset_bottom = -28.0
 grow_horizontal = 0
 grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 8
 
-[node name="ShotgunBody" type="ColorRect" parent="AmmoUI"]
-layout_mode = 0
-offset_right = 300.0
-offset_bottom = 60.0
-rotation = -0.2617994
-color = Color(0, 0, 0, 1)
+[node name="ShellBox" type="HBoxContainer" parent="AmmoPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+alignment = 2
 
-[node name="Magazine" type="HBoxContainer" parent="AmmoUI"]
-layout_mode = 0
-offset_left = 9.000001
-offset_top = 33.000004
-offset_right = 309.0
-offset_bottom = 58.000004
-rotation = -0.2617994
-theme_override_constants/separation = 6
+[node name="WeaponSlots" type="HBoxContainer" parent="AmmoPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+alignment = 2
+
+[node name="SlotShotgun" type="PanelContainer" parent="AmmoPanel/WeaponSlots"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Label" type="Label" parent="AmmoPanel/WeaponSlots/SlotShotgun"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 18
+text = " 1   SHOTGUN "
+
+[node name="SlotKnife" type="PanelContainer" parent="AmmoPanel/WeaponSlots"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Label" type="Label" parent="AmmoPanel/WeaponSlots/SlotKnife"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 18
+text = " 2   KNIFE "
 
 [node name="ScoreLabel" type="Label" parent="."]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -240.0
-offset_top = 20.0
-offset_right = -200.0
-offset_bottom = 43.0
+offset_left = -380.0
+offset_top = 16.0
+offset_right = -28.0
+offset_bottom = 56.0
 grow_horizontal = 0
-theme_override_font_sizes/font_size = 32
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 30
+text = "Score  0"
+horizontal_alignment = 2
+
+[node name="TimeLabel" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -100.0
+offset_top = 16.0
+offset_right = 100.0
+offset_bottom = 52.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_colors/font_color = Color(0.8, 0.9, 0.85, 1)
+theme_override_font_sizes/font_size = 24
+text = "00:00"
+horizontal_alignment = 1
+
+[node name="Banner" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -460.0
+offset_top = -150.0
+offset_right = 460.0
+offset_bottom = 70.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+alignment = 1
+
+[node name="BannerTitle" type="Label" parent="Banner"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 60
+text = ""
+horizontal_alignment = 1
+
+[node name="BannerSub" type="Label" parent="Banner"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 22
+text = ""
+horizontal_alignment = 1
