@@ -41,6 +41,10 @@ const DESIGN := Vector2(1280, 720)
 @export var blast_far_scale := 0.45           ## ...and this fraction of it at the horizon
 @export var shell_travel_time := 0.2
 
+@export_group("Drops")
+## Chance (0-1) that a killed monster drops one hardwood. 0.03 = 3%.
+@export_range(0.0, 1.0, 0.005) var hardwood_drop_chance := 0.03
+
 enum State { MENU, PLAYING, PAUSED, GAME_OVER }
 var state: State = State.MENU
 
@@ -355,6 +359,8 @@ func _detonate(pos: Vector2) -> void:
 			kills += 1
 			gained += points
 			_spawn_popup(target.global_position + Vector2(0.0, -30.0 * target.scale.x), "+%d" % points, Color(1, 1, 1), 28)
+			if _rng.randf() < hardwood_drop_chance:
+				_award_hardwood(target.global_position)
 
 	var bonus := stats.add_blast(kills, gained, damaged_any)
 	if kills >= 2:
@@ -363,6 +369,12 @@ func _detonate(pos: Vector2) -> void:
 		_shake = maxf(_shake, 8.0)
 	elif kills == 1:
 		_shake = maxf(_shake, 4.0)
+
+
+## Gives the player one hardwood (goes straight into the global ResourceManager).
+func _award_hardwood(pos: Vector2) -> void:
+	ResourceManager.add_amount("hardwood", 1)
+	_spawn_popup(pos + Vector2(0.0, -60.0), "+1 HARDWOOD", ResourceManager.get_color("hardwood"), 30)
 
 
 func _spawn_blast_visuals(pos: Vector2, radius: float) -> void:

@@ -23,6 +23,10 @@ const DESIGN := Vector2(1280, 720)
 @export_group("Rules")
 @export var game_over_delay := 1.6                    ## how long you watch yourself ragdoll
 
+@export_group("Drops")
+## Chance (0-1) that a killed zombie drops one neural fibers. 0.05 = 5%.
+@export_range(0.0, 1.0, 0.005) var neural_fibers_drop_chance := 0.05
+
 enum State { MENU, PLAYING, PAUSED, DYING, GAME_OVER }
 var state: State = State.MENU
 
@@ -210,6 +214,14 @@ func _on_enemy_killed(weapon_type: String, points: int, pos: Vector2) -> void:
 		_spawn_popup(pos + Vector2(0.0, -200.0), "+%d  KNIFE" % points, Color(1.0, 0.82, 0.3), 34)
 	else:
 		_spawn_popup(pos + Vector2(0.0, -200.0), "+%d" % points, Color(1, 1, 1), 28)
+	if randf() < neural_fibers_drop_chance:
+		_award_neural_fibers(pos)
+
+
+## Gives the player one neural fibers (goes straight into the global ResourceManager).
+func _award_neural_fibers(pos: Vector2) -> void:
+	ResourceManager.add_amount("neural_fibers", 1)
+	_spawn_popup(pos + Vector2(0.0, -250.0), "+1 NEURAL FIBERS", ResourceManager.get_color("neural_fibers"), 30)
 
 
 func _on_player_died() -> void:

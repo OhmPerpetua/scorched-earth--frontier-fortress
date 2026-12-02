@@ -347,8 +347,14 @@ func _on_main_button_pressed(button_name: String) -> void:
 
 
 func _setup_hover(btn: Button) -> void:
-	btn.mouse_entered.connect(_on_button_hover.bind(btn, true))
-	btn.mouse_exited.connect(_on_button_hover.bind(btn, false))
+	# Guarded so a button can't be hooked twice (building buttons are hooked when
+	# created AND picked up again by the static-button loop in _ready).
+	var on_enter := _on_button_hover.bind(btn, true)
+	var on_exit := _on_button_hover.bind(btn, false)
+	if not btn.mouse_entered.is_connected(on_enter):
+		btn.mouse_entered.connect(on_enter)
+	if not btn.mouse_exited.is_connected(on_exit):
+		btn.mouse_exited.connect(on_exit)
 
 
 func _on_button_hover(btn: Button, hovering: bool) -> void:
@@ -357,9 +363,10 @@ func _on_button_hover(btn: Button, hovering: bool) -> void:
 	if btn.disabled:
 		hovering = false
 	btn.pivot_offset = btn.size / 2.0
-	var old = btn.get_meta("hover_tween", null)
-	if old is Tween and old.is_valid():
-		old.kill()
+	if btn.has_meta("hover_tween"):
+		var old = btn.get_meta("hover_tween")
+		if old is Tween and old.is_valid():
+			old.kill()
 	var target := Vector2.ONE * (button_hover_scale if hovering else 1.0)
 	var tween := create_tween()
 	tween.tween_property(btn, "scale", target, 0.1)
@@ -766,6 +773,9 @@ func _update_building_info(building_id: String) -> void:
 
 func _open_minigame(scene_path: String) -> void:
 	if scene_path != "" and ResourceLoader.exists(scene_path):
+		# Snapshot buildings + resources NOW: coming back, the main world is rebuilt
+		# from the save, so anything built since the last autosave would be lost.
+		SaveManager.save_game()
 		get_tree().change_scene_to_file(scene_path)
 	else:
 		push_error("Minigame scene not found: " + scene_path)

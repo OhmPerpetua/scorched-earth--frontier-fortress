@@ -21,6 +21,8 @@ func _on_input_event(viewport: Node, event: InputEvent, shape_idx: int):
 func change_scene():
 	# Verify the scene path exists
 	if ResourceLoader.exists(target_scene):
+		# Persist before switching (keeps buildings, saves resources earned here)
+		SaveManager.save_game()
 		get_tree().change_scene_to_file(target_scene)
 	else:
 		push_error("Scene not found: " + target_scene)

@@ -89,6 +89,11 @@ func _create_default_definitions():
 	resource_definitions = {
 		"gold": {"id": "gold", "name": "Gold", "category": "currency", "default_amount": 500, "show_in_bar": true, "bar_priority": 1, "color": Color.GOLD},
 		"wood": {"id": "wood", "name": "Wood", "category": "basic", "default_amount": 200, "show_in_bar": true, "bar_priority": 2, "color": Color.SADDLE_BROWN},
+		"hardwood": {"id": "hardwood", "name": "Hardwood", "category": "special", "default_amount": 0, "show_in_bar": false, "bar_priority": 7, "color": Color.SIENNA},
+		"neural_fibers": {"id": "neural_fibers", "name": "Neural Fibers", "description": "Conductive fibers from the ivy plant.", "category": "special", "default_amount": 0, "show_in_bar": false, "bar_priority": 8, "color": Color.MEDIUM_SEA_GREEN},
+		"spore_sacs": {"id": "spore_sacs", "name": "Spore Sacs", "description": "Swollen sacs of volatile spores harvested from plantoid swarmers.", "category": "special", "default_amount": 0, "show_in_bar": false, "bar_priority": 9, "color": Color.OLIVE_DRAB},
+		"luminous_pollen": {"id": "luminous_pollen", "name": "Luminous Pollen", "description": "Faintly glowing pollen shed by airborne plantoids.", "category": "special", "default_amount": 0, "show_in_bar": false, "bar_priority": 10, "color": Color.GREEN_YELLOW},
+		"titan_heart": {"id": "titan_heart", "name": "Titan Heart", "description": "A massive, complex organ responsible for pumping nutrients through the bodies of Yaggsdryl class plantoids.", "category": "special", "default_amount": 0, "show_in_bar": false, "bar_priority": 11, "color": Color.CRIMSON},
 		"stone": {"id": "stone", "name": "Stone", "category": "basic", "default_amount": 100, "show_in_bar": true, "bar_priority": 3, "color": Color.GRAY},
 		"iron": {"id": "iron", "name": "Iron", "category": "basic", "default_amount": 50, "show_in_bar": true, "bar_priority": 4, "color": Color.SLATE_GRAY},
 		"food": {"id": "food", "name": "Food", "category": "basic", "default_amount": 300, "show_in_bar": true, "bar_priority": 5, "color": Color.ORANGE},

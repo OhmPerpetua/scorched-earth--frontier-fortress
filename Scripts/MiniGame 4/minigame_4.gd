@@ -26,6 +26,12 @@ const MAIN_WORLD_SCENE := "res://Scenes/city builder/MainWorld.tscn"
 @export var loop_hp_growth := 0.75           ## +75% enemy hp per completed loop (after Continue)
 @export var loop_bullet_speed_growth := 0.08 ## +8% enemy bullet speed per loop
 
+@export_group("Drops")
+## Chance (0-1) that a regular enemy drops one luminous pollen. 0.03 = 3%.
+@export_range(0.0, 1.0, 0.005) var luminous_pollen_drop_chance := 0.03
+## Luminous pollen a boss always drops.
+@export var luminous_pollen_per_boss := 2
+
 enum State { MENU, PLAYING, PAUSED, DYING, VICTORY, GAME_OVER }
 var state: State = State.MENU
 
@@ -286,7 +292,8 @@ func _on_boss_killed() -> void:
 	stats.stages_cleared += 1
 	player.heal(heal_on_boss)
 	hud.hide_boss()
-	hud.show_banner("STAGE CLEAR", "", stage_clear_time)
+	ResourceManager.add_amount("luminous_pollen", luminous_pollen_per_boss)
+	hud.show_banner("STAGE CLEAR", "+%d Luminous Pollen" % luminous_pollen_per_boss, stage_clear_time)
 	_clear_countdown = stage_clear_time
 
 
@@ -382,6 +389,8 @@ func on_enemy_killed(e: MG4Enemy) -> void:
 		_on_boss_killed()
 	else:
 		stats.add_kill(e.points)
+		if randf() < luminous_pollen_drop_chance:
+			ResourceManager.add_amount("luminous_pollen", 1)
 
 
 func _spawn_burst(pos: Vector2, radius: float) -> void:

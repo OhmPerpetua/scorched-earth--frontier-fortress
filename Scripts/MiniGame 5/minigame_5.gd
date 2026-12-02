@@ -26,6 +26,10 @@ const TURN_OFFSET := 1500.0            # how far off-screen (right) a boss start
 @export var loop_hp_growth := 0.6            ## +60% boss hp per completed gauntlet (after Continue)
 @export var loop_damage_growth := 0.15
 
+@export_group("Drops")
+## Chance (0-1) that a defeated boss yields one titan heart. 0.35 = 35%.
+@export_range(0.0, 1.0, 0.01) var titan_heart_drop_chance := 0.35
+
 enum State { MENU, TURNING, FIGHTING, CLEARING, PAUSED, DYING, VICTORY, GAME_OVER }
 var state: State = State.MENU
 
@@ -256,7 +260,11 @@ func _on_boss_defeated() -> void:
 	_shake = 14.0
 	_clear_countdown = clear_time
 	state = State.CLEARING
-	hud.show_banner("BOSS DEFEATED", "", clear_time)
+	var drop_text := ""
+	if randf() < titan_heart_drop_chance:
+		ResourceManager.add_amount("titan_heart", 1)
+		drop_text = "+1 Titan Heart"
+	hud.show_banner("BOSS DEFEATED", drop_text, clear_time)
 
 
 func _after_clear() -> void:

@@ -27,6 +27,12 @@ const MAIN_WORLD_SCENE := "res://Scenes/city builder/MainWorld.tscn"
 @export var boss_slow_duration := 60.0      ## seconds for that slow-down to fade back to normal
 @export var hit_clear_radius := 240.0       ## on player hit: shove enemies / clear bullets within this
 
+@export_group("Drops")
+## Chance (0-1) that a regular enemy drops one spore sac. 0.005 = 0.5% (you kill a LOT of them).
+@export_range(0.0, 1.0, 0.001) var spore_sac_drop_chance := 0.005
+## Spore sacs a boss always drops.
+@export var spore_sacs_per_boss := 3
+
 const GRID_CELL := 64.0                     # spatial hash cell size
 const MAX_PICKUPS := 350                    # above this, new gems give their exp instantly
 
@@ -534,10 +540,13 @@ func on_enemy_killed(e: MG3Enemy) -> void:
 		var per_gem := maxi(1, floori(xp_value / 8.0))
 		for i in 8:
 			_spawn_gem(e.position + Vector2.from_angle(TAU * float(i) / 8.0) * 30.0, per_gem)
+		ResourceManager.add_amount("spore_sacs", spore_sacs_per_boss)
 		if not _victory_shown and stats.bosses_killed >= victory_boss_count:
 			_on_victory()
 	else:
 		_spawn_gem(e.position, xp_value)
+		if randf() < spore_sac_drop_chance:
+			ResourceManager.add_amount("spore_sacs", 1)
 
 
 func _on_player_health_changed(hp: int, max_hp: int) -> void:

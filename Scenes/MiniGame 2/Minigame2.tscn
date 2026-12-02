@@ -7,10 +7,10 @@
 [ext_resource type="PackedScene" path="res://Scenes/MiniGame 2/PauseMenu.tscn" id="5_pause"]
 [ext_resource type="PackedScene" path="res://Scenes/MiniGame 2/GameOver.tscn" id="6_over"]
 [ext_resource type="PackedScene" path="res://Scenes/MiniGame 2/Popup.tscn" id="7_popup"]
-[ext_resource type="Texture2D" uid="uid://8r7a5745n6hw" path="res://Textures/MiniGame 2/sky.png" id="8_sky"]
-[ext_resource type="Texture2D" uid="uid://bikqrwugjoqn" path="res://Textures/MiniGame 2/skyline.png" id="9_skyline"]
-[ext_resource type="Texture2D" uid="uid://d0mrux75663pu" path="res://Textures/MiniGame 2/midground.png" id="10_mid"]
-[ext_resource type="Texture2D" uid="uid://cs8v6cwssmxiu" path="res://Textures/MiniGame 2/ground.png" id="11_ground"]
+[ext_resource type="Texture2D" uid="uid://8r7a5745n6hw" path="res://Textures/Minigame 2/sky.png" id="8_sky"]
+[ext_resource type="Texture2D" uid="uid://bikqrwugjoqn" path="res://Textures/Minigame 2/skyline.png" id="9_skyline"]
+[ext_resource type="Texture2D" uid="uid://d0mrux75663pu" path="res://Textures/Minigame 2/midground.png" id="10_mid"]
+[ext_resource type="Texture2D" uid="uid://cs8v6cwssmxiu" path="res://Textures/Minigame 2/ground.png" id="11_ground"]
 
 [sub_resource type="WorldBoundaryShape2D" id="WorldBoundaryShape2D_r33h8"]
 

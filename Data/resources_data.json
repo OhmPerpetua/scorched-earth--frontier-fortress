@@ -120,6 +120,61 @@
 			"show_in_bar": false,
 			"bar_priority": 21,
 			"color": "#9400D3"
+		},
+		"hardwood": {
+			"name": "Hardwood",
+			"description": "Dense, rare timber dropped by monsters.",
+			"icon_path": "res://Textures/hardwood.png",
+			"category": "special",
+			"default_amount": 0,
+			"max_amount": -1,
+			"show_in_bar": false,
+			"bar_priority": 7,
+			"color": "#8B5A2B"
+		},
+		"neural_fibers": {
+			"name": "Neural Fibers",
+			"description": "Conductive fibers from the eyevy plant.",
+			"icon_path": "res://Textures/neural_fibers.png",
+			"category": "special",
+			"default_amount": 0,
+			"max_amount": -1,
+			"show_in_bar": false,
+			"bar_priority": 8,
+			"color": "#3CB371"
+		},
+		"spore_sacs": {
+			"name": "Spore Sacs",
+			"description": "Swollen sacs of volatile spores harvested from plantoid swarmers.",
+			"icon_path": "res://Textures/spore_sacs.png",
+			"category": "special",
+			"default_amount": 0,
+			"max_amount": -1,
+			"show_in_bar": false,
+			"bar_priority": 9,
+			"color": "#6B8E23"
+		},
+		"luminous_pollen": {
+			"name": "Luminous Pollen",
+			"description": "Faintly glowing pollen shed by airborne plantoids.",
+			"icon_path": "res://Textures/luminous_pollen.png",
+			"category": "special",
+			"default_amount": 0,
+			"max_amount": -1,
+			"show_in_bar": false,
+			"bar_priority": 10,
+			"color": "#ADFF2F"
+		},
+		"titan_heart": {
+			"name": "Titan Heart",
+			"description": "A massive, complex organ responsible for pumping nutrients through the bodies of Yaggsdryl class plantoids.",
+			"icon_path": "res://Textures/titan_heart.png",
+			"category": "special",
+			"default_amount": 0,
+			"max_amount": -1,
+			"show_in_bar": false,
+			"bar_priority": 11,
+			"color": "#DC143C"
 		}
 	}
 }
