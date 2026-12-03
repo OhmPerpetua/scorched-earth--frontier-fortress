@@ -5,6 +5,7 @@ extends Node
 
 signal buildable_area_changed(new_area: Array)
 signal initial_walls_placed()
+signal wall_breach_prevented()
 
 const INITIAL_FORTRESS_SIZE: int = 20
 

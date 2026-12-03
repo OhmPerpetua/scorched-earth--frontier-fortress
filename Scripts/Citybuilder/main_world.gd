@@ -33,6 +33,7 @@ func _ready():
 	# Connect BuildingManager signals
 	BuildingManager.building_placed.connect(_on_building_placed)
 	BuildingManager.building_upgraded.connect(_on_building_upgraded)
+	BuildingManager.building_merged.connect(_on_building_merged)
 	BuildingManager.wall_replaced.connect(_on_wall_replaced)
 	BuildingManager.placement_cancelled.connect(_on_placement_cancelled)
 	
@@ -83,6 +84,11 @@ func _on_building_upgraded(_old_building_id: String, new_building: Node3D, _grid
 	if new_building.has_signal("building_selected"):
 		new_building.building_selected.connect(_on_placed_building_clicked)
 
+func _on_building_merged(new_building: Node3D, _grid_pos: Vector2i):
+	# Same as upgrades: the merged building needs its click signal connected
+	if new_building.has_signal("building_selected"):
+		new_building.building_selected.connect(_on_placed_building_clicked)
+
 func _on_wall_replaced(new_wall: Node3D, _grid_pos: Vector2i):
 	# Connect to the replaced wall's selection signal
 	if new_wall.has_signal("building_selected"):
@@ -94,6 +100,15 @@ func _on_placement_cancelled():
 		game_ui.exit_building_mode()
 
 func _on_placed_building_clicked(building: Node3D):
+	# Merge mode: a click picks the merge partner instead of selecting the building.
+	if BuildingManager.is_merging:
+		if BuildingManager.merge_candidates.has(building):
+			BuildingManager.try_merge_with(building)
+		elif building != BuildingManager.merge_source and building.has_method("deselect"):
+			# Not a valid partner - undo the highlight its own click just gave it
+			building.deselect()
+		return
+
 	# While placing/choosing a building the UI ignores clicks on placed buildings,
 	# so don't leave the clicked one highlighted.
 	if game_ui and game_ui.is_in_building_mode():
@@ -149,6 +164,12 @@ func _input(event: InputEvent):
 				# End placement but keep building menu open
 				BuildingManager.end_placement()
 				get_viewport().set_input_as_handled()
+	
+	# Merge mode: right click backs out (Esc is handled by the UI)
+	elif BuildingManager.is_merging:
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+			BuildingManager.cancel_merge()
+			get_viewport().set_input_as_handled()
 	
 	# Handle click outside building to deselect
 	elif game_ui and game_ui.is_building_selected():

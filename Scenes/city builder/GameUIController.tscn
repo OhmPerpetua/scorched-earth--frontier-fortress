@@ -448,6 +448,13 @@ custom_minimum_size = Vector2(0, 35)
 layout_mode = 2
 text = "Upgrade"
 
+[node name="UpgradesButton" type="Button" parent="UIRoot/BuildingSelection/VBox"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 35)
+layout_mode = 2
+text = "Minigame Upgrades"
+
 [node name="MoveButton" type="Button" parent="UIRoot/BuildingSelection/VBox"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 35)
@@ -612,6 +619,95 @@ text = "Minigame 4"
 custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 text = "Minigame 5"
+
+[node name="UpgradeMenu" type="PanelContainer" parent="UIRoot"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -320.0
+offset_top = -260.0
+offset_right = 320.0
+offset_bottom = 260.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="UIRoot/UpgradeMenu"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Header" type="HBoxContainer" parent="UIRoot/UpgradeMenu/VBox"]
+layout_mode = 2
+
+[node name="UpgradeMenuTitle" type="Label" parent="UIRoot/UpgradeMenu/VBox/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
+text = "Upgrades"
+horizontal_alignment = 1
+
+[node name="CloseButton" type="Button" parent="UIRoot/UpgradeMenu/VBox/Header"]
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+text = "X"
+
+[node name="Hint" type="Label" parent="UIRoot/UpgradeMenu/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.7, 0.7, 1)
+theme_override_font_sizes/font_size = 12
+text = "Upgrades are permanent. Use - and + to lower or raise the level that is actually applied."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="UpgradeScroll" type="ScrollContainer" parent="UIRoot/UpgradeMenu/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 340)
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="UpgradeList" type="VBoxContainer" parent="UIRoot/UpgradeMenu/VBox/UpgradeScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="MergePrompt" type="PanelContainer" parent="UIRoot"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -300.0
+offset_top = 70.0
+offset_right = 300.0
+offset_bottom = 170.0
+grow_horizontal = 2
+
+[node name="VBox" type="VBoxContainer" parent="UIRoot/MergePrompt"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="MergePromptLabel" type="Label" parent="UIRoot/MergePrompt/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(540, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.5, 1, 0.55, 1)
+theme_override_font_sizes/font_size = 16
+text = "Select a highlighted building to merge with"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="MergeCancelButton" type="Button" parent="UIRoot/MergePrompt/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 35)
+layout_mode = 2
+theme_type_variation = &"DangerButton"
+text = "Cancel Merge"
 
 [node name="Dimmer" type="ColorRect" parent="UIRoot"]
 unique_name_in_owner = true
@@ -789,4 +885,78 @@ custom_minimum_size = Vector2(110, 90)
 layout_mode = 0
 theme_override_font_sizes/font_size = 14
 text = "Building"
+autowrap_mode = 3
+
+[node name="UpgradeRowTemplate" type="PanelContainer" parent="UIRoot/Templates"]
+unique_name_in_owner = true
+layout_mode = 0
+size_flags_horizontal = 3
+theme_type_variation = &"ItemCell"
+
+[node name="HBox" type="HBoxContainer" parent="UIRoot/Templates/UpgradeRowTemplate"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Info" type="VBoxContainer" parent="UIRoot/Templates/UpgradeRowTemplate/HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="NameLabel" type="Label" parent="UIRoot/Templates/UpgradeRowTemplate/HBox/Info"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.5, 1)
+theme_override_font_sizes/font_size = 16
+text = "Upgrade"
+
+[node name="DescLabel" type="Label" parent="UIRoot/Templates/UpgradeRowTemplate/HBox/Info"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.8, 0.8, 1)
+theme_override_font_sizes/font_size = 12
+autowrap_mode = 3
+
+[node name="EffectLabel" type="Label" parent="UIRoot/Templates/UpgradeRowTemplate/HBox/Info"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6, 0.9, 0.6, 1)
+theme_override_font_sizes/font_size = 12
+autowrap_mode = 3
+
+[node name="Controls" type="VBoxContainer" parent="UIRoot/Templates/UpgradeRowTemplate/HBox"]
+custom_minimum_size = Vector2(190, 0)
+layout_mode = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="LevelRow" type="HBoxContainer" parent="UIRoot/Templates/UpgradeRowTemplate/HBox/Controls"]
+layout_mode = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="MinusButton" type="Button" parent="UIRoot/Templates/UpgradeRowTemplate/HBox/Controls/LevelRow"]
+custom_minimum_size = Vector2(34, 34)
+layout_mode = 2
+text = "-"
+
+[node name="LevelLabel" type="Label" parent="UIRoot/Templates/UpgradeRowTemplate/HBox/Controls/LevelRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Active 0 / 0"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PlusButton" type="Button" parent="UIRoot/Templates/UpgradeRowTemplate/HBox/Controls/LevelRow"]
+custom_minimum_size = Vector2(34, 34)
+layout_mode = 2
+text = "+"
+
+[node name="BuyButton" type="Button" parent="UIRoot/Templates/UpgradeRowTemplate/HBox/Controls"]
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+text = "Buy"
+
+[node name="CostLabel" type="Label" parent="UIRoot/Templates/UpgradeRowTemplate/HBox/Controls"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+horizontal_alignment = 1
 autowrap_mode = 3

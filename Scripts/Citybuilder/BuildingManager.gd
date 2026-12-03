@@ -7,6 +7,9 @@ signal building_placed(building: Node3D, grid_pos: Vector2i)
 signal building_removed(building_id: String, grid_pos: Vector2i)
 signal building_upgraded(old_building_id: String, new_building: Node3D, grid_pos: Vector2i)
 signal wall_replaced(new_wall: Node3D, grid_pos: Vector2i)
+signal merge_started(source: Node3D, candidates: Array)
+signal merge_cancelled()
+signal building_merged(new_building: Node3D, grid_pos: Vector2i)
 signal placement_cancelled()
 signal placement_started(building_id: String)
 
@@ -31,6 +34,11 @@ var is_placing: bool = false
 var current_placement_id: String = ""
 var placement_preview: Node3D = null
 var valid_placement: bool = false
+
+# Merge mode (player picked "Upgrade" on a mergeable building and now chooses a partner)
+var is_merging: bool = false
+var merge_source: Node3D = null
+var merge_candidates: Array = []
 
 # Grid settings (should match GridMap)
 var grid_cell_size: Vector3 = Vector3(10, 10, 10)
@@ -104,6 +112,11 @@ func _parse_definitions(data: Dictionary):
 		building_definitions = data["buildings"]
 	if data.has("upgrades"):
 		upgrade_definitions = data["upgrades"]
+	# A building either merges ("merge_into") or has a paid upgrade ("upgrades_to").
+	for defs in [building_definitions, upgrade_definitions]:
+		for id in defs:
+			if defs[id].has("merge_into") and defs[id].has("upgrades_to"):
+				push_warning("BuildingManager: '%s' has both merge_into and upgrades_to - merging wins" % id)
 
 # ============================================
 # BUILDING INFO ACCESS
@@ -126,6 +139,21 @@ func get_building_cost(building_id: String) -> Dictionary:
 func get_all_building_ids() -> Array:
 	return building_definitions.keys()
 
+## How many placed buildings currently have this id.
+func get_building_count(building_id: String) -> int:
+	var count := 0
+	for building in get_all_buildings():
+		if "building_id" in building and building.building_id == building_id:
+			count += 1
+	return count
+
+## False when the building has a "max_count" in its data and the limit is reached.
+func can_build_more(building_id: String) -> bool:
+	var max_count: int = int(get_building_definition(building_id).get("max_count", -1))
+	if max_count < 0:
+		return true
+	return get_building_count(building_id) < max_count
+
 func get_buildings_by_category(category_id: String) -> Array:
 	var result := []
 	for id in building_definitions:
@@ -140,6 +168,10 @@ func get_buildings_by_category(category_id: String) -> Array:
 func start_placement(building_id: String):
 	if not building_definitions.has(building_id):
 		push_error("BuildingManager: Unknown building: " + building_id)
+		return
+
+	if not can_build_more(building_id):
+		push_warning("BuildingManager: Limit reached for " + building_id)
 		return
 
 	var cost := get_building_cost(building_id)
@@ -402,6 +434,8 @@ func try_place_building() -> bool:
 
 func place_building(building_id: String, grid_pos: Vector2i) -> bool:
 	if not is_valid_placement(grid_pos):
+		return false
+	if not can_build_more(building_id):
 		return false
 
 	var def := get_building_definition(building_id)
@@ -725,8 +759,15 @@ func upgrade_building(building: Node3D) -> Node3D:
 
 	var grid_pos: Vector2i = building.grid_position
 	var old_def := get_building_definition(old_id)
-	var old_size: Array = old_def.get("size", [1, 1])
+	# Use the building's real footprint: a merged building can be rotated, so its
+	# tiles may be the definition's size turned 90 degrees.
+	var old_footprint := get_building_footprint(building)
+	var old_size: Array = [old_footprint.x, old_footprint.y]
 	var new_size: Array = new_def.get("size", [1, 1])
+	# Same authored shape = same model footprint: keep tiles and rotation as they are.
+	var keeps_shape: bool = new_size == old_def.get("size", [1, 1])
+	if keeps_shape:
+		new_size = old_size
 
 	# Validate expanded footprint BEFORE spending anything.
 	if new_size != old_size:
@@ -765,6 +806,10 @@ func upgrade_building(building: Node3D) -> Node3D:
 		new_building = _create_placeholder_building(new_def)
 
 	new_building.position = new_world_pos
+	if keeps_shape:
+		new_building.rotation.y = building.rotation.y
+		if "footprint_size" in new_building and "footprint_size" in building:
+			new_building.footprint_size = building.footprint_size
 
 	if new_building.has_method("initialize"):
 		var init_data: Dictionary = new_def.duplicate()
@@ -784,6 +829,253 @@ func upgrade_building(building: Node3D) -> Node3D:
 	building.queue_free()
 	building_upgraded.emit(old_id, new_building, grid_pos)
 	return new_building
+
+# ============================================
+# BUILDING MERGING
+# ============================================
+# Two buildings with the same id merge into the building named by "merge_into".
+#   * Output: source output + partner output + "merge_bonus"
+#     (two Lv.2 farms at 2.5 each -> one Lv.3 farm at 5.5).
+#   * Space: the merged building takes over BOTH footprints. The two footprints
+#     must together form a perfect rectangle, and that rectangle must match the
+#     target's "size" in the data (either way round). Only partners that give
+#     exactly the footprint the target model was made for are highlighted.
+#   * Orientation: the model is rotated so its long side lines up with the two
+#     originals, and (of the rotations that fit) the one whose FRONT faces the
+#     camera is picked. Models face local +Z by default; add
+#     "front_offset_deg" to the target's data if a model faces another way.
+# Optional "merge_cost" (a cost dictionary) on the source definition.
+
+const _NEIGHBOR_DIRS := [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]
+
+func has_merge_path(building: Node3D) -> bool:
+	if not building or not ("building_id" in building):
+		return false
+	var target_id: String = get_building_definition(building.building_id).get("merge_into", "")
+	return target_id != "" and not get_building_definition(target_id).is_empty()
+
+
+func get_merge_info(building: Node3D) -> Dictionary:
+	var def := get_building_definition(building.building_id)
+	var target_id: String = def.get("merge_into", "")
+	var target_def := get_building_definition(target_id)
+	var bonus: float = float(def.get("merge_bonus", 0.0))
+	var own_amount: float = building.production_amount if "production_amount" in building else 0.0
+	return {
+		"target_id": target_id,
+		"target_name": target_def.get("name", target_id),
+		"cost": def.get("merge_cost", {}),
+		"bonus": bonus,
+		# What the result will produce, assuming the partner matches this building
+		"result_amount": own_amount * 2.0 + bonus
+	}
+
+
+## Size in tiles of a placed building. Merged buildings remember their own footprint;
+## everything else uses the "size" from its definition.
+func get_building_footprint(building: Node3D) -> Vector2i:
+	if "footprint_size" in building and building.footprint_size != Vector2i.ZERO:
+		return building.footprint_size
+	var size: Array = get_building_definition(building.building_id).get("size", [1, 1])
+	return Vector2i(int(size[0]), int(size[1]))
+
+
+func get_building_cells(building: Node3D) -> Array:
+	var cells: Array = []
+	var footprint := get_building_footprint(building)
+	for x in footprint.x:
+		for y in footprint.y:
+			cells.append(Vector2i(building.grid_position.x + x, building.grid_position.y + y))
+	return cells
+
+
+## Works out what merging `source` and `partner` would look like.
+## Returns {} if the two can't merge, otherwise {anchor, footprint, rotation}.
+func _get_merge_result(source: Node3D, partner: Node3D) -> Dictionary:
+	var target_def := get_building_definition(get_building_definition(source.building_id).get("merge_into", ""))
+	if target_def.is_empty():
+		return {}
+
+	# The two footprints together must be a full rectangle (no gaps, no L-shapes).
+	var cells: Array = get_building_cells(source) + get_building_cells(partner)
+	var min_pos: Vector2i = cells[0]
+	var max_pos: Vector2i = cells[0]
+	for cell in cells:
+		min_pos = Vector2i(mini(min_pos.x, cell.x), mini(min_pos.y, cell.y))
+		max_pos = Vector2i(maxi(max_pos.x, cell.x), maxi(max_pos.y, cell.y))
+	var footprint := max_pos - min_pos + Vector2i.ONE
+	if footprint.x * footprint.y != cells.size():
+		return {}
+
+	# It must also be the shape the target model was made for (as authored, or turned 90 degrees).
+	var target_size: Array = target_def.get("size", [1, 1])
+	var authored := Vector2i(int(target_size[0]), int(target_size[1]))
+	var allowed_rotations: Array = []
+	if footprint == authored:
+		allowed_rotations.append_array([0.0, PI])
+	if footprint == Vector2i(authored.y, authored.x):
+		allowed_rotations.append_array([PI / 2.0, -PI / 2.0])
+	if allowed_rotations.is_empty():
+		return {}
+
+	# Of the rotations that fit, face the camera with the model's front.
+	var to_camera := Vector3(1, 0, 1).normalized()
+	if camera:
+		to_camera = camera.global_transform.basis.z
+		to_camera.y = 0.0
+		to_camera = to_camera.normalized()
+	var front_angle := deg_to_rad(float(target_def.get("front_offset_deg", 0.0)))
+	var front_local := Vector3(sin(front_angle), 0.0, cos(front_angle))
+
+	var best_rotation: float = allowed_rotations[0]
+	var best_dot := -2.0
+	for rot in allowed_rotations:
+		var dot := (Basis(Vector3.UP, rot) * front_local).dot(to_camera)
+		if dot > best_dot + 0.001:  # ties keep the earlier (unrotated) option
+			best_dot = dot
+			best_rotation = rot
+
+	return {"anchor": min_pos, "footprint": footprint, "rotation": best_rotation}
+
+
+## Finished buildings of the same type that this building can merge with right now.
+func get_merge_candidates(building: Node3D) -> Array:
+	var result: Array = []
+	if not has_merge_path(building) or not ("grid_position" in building):
+		return result
+	if building.has_method("is_constructed") and not building.is_constructed():
+		return result
+
+	var seen := {}
+	for cell in get_building_cells(building):
+		for dir in _NEIGHBOR_DIRS:
+			var other = placed_buildings.get(cell + dir, null)
+			if other == null or other == building or not is_instance_valid(other):
+				continue
+			if seen.has(other.get_instance_id()):
+				continue
+			seen[other.get_instance_id()] = true
+			if not ("building_id" in other) or other.building_id != building.building_id:
+				continue
+			if other.has_method("is_constructed") and not other.is_constructed():
+				continue
+			if _get_merge_result(building, other).is_empty():
+				continue
+			result.append(other)
+	return result
+
+
+## Enters merge mode: lights up every valid partner. Returns false if there is none.
+func start_merge(building: Node3D) -> bool:
+	if is_placing or is_merging:
+		return false
+	var candidates := get_merge_candidates(building)
+	if candidates.is_empty():
+		return false
+	if not ResourceManager.can_afford(get_merge_info(building).get("cost", {})):
+		return false
+
+	is_merging = true
+	merge_source = building
+	merge_candidates = candidates
+	for candidate in candidates:
+		if candidate.has_method("set_merge_candidate"):
+			candidate.set_merge_candidate(true)
+	merge_started.emit(building, candidates)
+	return true
+
+
+func cancel_merge():
+	if not is_merging:
+		return
+	_clear_merge_state()
+	merge_cancelled.emit()
+
+
+func _clear_merge_state():
+	for candidate in merge_candidates:
+		if is_instance_valid(candidate) and candidate.has_method("set_merge_candidate"):
+			candidate.set_merge_candidate(false)
+	is_merging = false
+	merge_source = null
+	merge_candidates = []
+
+
+## Merges the current merge source with `partner`. Returns the new building (or null).
+func try_merge_with(partner: Node3D) -> Node3D:
+	if not is_merging or not is_instance_valid(merge_source) or not merge_candidates.has(partner):
+		return null
+	var source := merge_source
+
+	var layout := _get_merge_result(source, partner)
+	if layout.is_empty():
+		return null
+
+	var info := get_merge_info(source)
+	var new_id: String = info["target_id"]
+	var new_def := get_building_definition(new_id)
+
+	if not ResourceManager.spend(info["cost"]):
+		return null
+
+	var anchor: Vector2i = layout["anchor"]
+	var footprint: Vector2i = layout["footprint"]
+	var new_amount: float = float(info["bonus"])
+	if "production_amount" in source:
+		new_amount += source.production_amount
+	if "production_amount" in partner:
+		new_amount += partner.production_amount
+
+	_clear_merge_state()
+
+	for old_building in [source, partner]:
+		_detach_from_grid(old_building)
+		if old_building.has_method("_stop_production"):
+			old_building._stop_production()
+
+	var scene_path: String = new_def.get("scene_path", "")
+	var new_building: Node3D
+	if scene_path != "" and ResourceLoader.exists(scene_path):
+		new_building = load(scene_path).instantiate()
+	else:
+		new_building = _create_placeholder_building(new_def)
+
+	# Centre of the combined footprint, turned to line up with it and face the camera
+	new_building.position = grid_to_world(anchor, [footprint.x, footprint.y])
+	new_building.rotation.y = layout["rotation"]
+
+	if new_building.has_method("initialize"):
+		var init_data: Dictionary = new_def.duplicate()
+		init_data["id"] = new_id
+		new_building.initialize(init_data)
+	if new_building.has_method("set_grid_position"):
+		new_building.set_grid_position(anchor)
+	if "footprint_size" in new_building:
+		new_building.footprint_size = footprint
+	# After initialize(), so the combined output replaces the data default
+	if "production_amount" in new_building and new_building.produces_resource != "":
+		new_building.production_amount = new_amount
+
+	if buildings_container:
+		buildings_container.add_child(new_building)
+
+	for x in footprint.x:
+		for y in footprint.y:
+			placed_buildings[Vector2i(anchor.x + x, anchor.y + y)] = new_building
+
+	source.queue_free()
+	partner.queue_free()
+	building_merged.emit(new_building, anchor)
+	return new_building
+
+
+func _detach_from_grid(building: Node3D):
+	var cells: Array = []
+	for pos in placed_buildings:
+		if placed_buildings[pos] == building:
+			cells.append(pos)
+	for pos in cells:
+		placed_buildings.erase(pos)
 
 # ============================================
 # SAVE/LOAD
@@ -824,6 +1116,10 @@ func _load_building(building_id: String, grid_pos: Vector2i, save_data: Dictiona
 		building = _create_placeholder_building(def)
 
 	var size: Array = def.get("size", [1, 1])
+	# Merged buildings saved their own footprint (and rotation, restored in load_save_data)
+	# (Only when it is a real footprint: normal buildings save 0 here, meaning "use the definition".)
+	if int(save_data.get("footprint_x", 0)) > 0 and int(save_data.get("footprint_y", 0)) > 0:
+		size = [int(save_data["footprint_x"]), int(save_data["footprint_y"])]
 	building.position = grid_to_world(grid_pos, size)
 
 	if building.has_method("initialize"):

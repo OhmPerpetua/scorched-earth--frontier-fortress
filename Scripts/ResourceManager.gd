@@ -87,17 +87,17 @@ func _parse_color(color_string: String) -> Color:
 func _create_default_definitions():
 	"""Fallback definitions if no data file exists"""
 	resource_definitions = {
-		"gold": {"id": "gold", "name": "Gold", "category": "currency", "default_amount": 500, "show_in_bar": true, "bar_priority": 1, "color": Color.GOLD},
-		"wood": {"id": "wood", "name": "Wood", "category": "basic", "default_amount": 200, "show_in_bar": true, "bar_priority": 2, "color": Color.SADDLE_BROWN},
+		"scrap": {"id": "scrap", "name": "Scrap", "category": "currency", "default_amount": 300, "show_in_bar": true, "bar_priority": 1, "color": Color.html("#C8A165")},
+		"mushrooms": {"id": "mushrooms", "name": "Mushrooms", "category": "basic", "default_amount": 100, "show_in_bar": true, "bar_priority": 2, "color": Color.html("#E8C9A0")},
+		"water": {"id": "water", "name": "Water", "category": "basic", "default_amount": 100, "show_in_bar": true, "bar_priority": 3, "color": Color.html("#4FA3D9")},
+		"iron_ore": {"id": "iron_ore", "name": "Iron Ore", "category": "basic", "default_amount": 0, "show_in_bar": true, "bar_priority": 4, "color": Color.html("#8A6F5A")},
+		"steel": {"id": "steel", "name": "Steel", "category": "refined", "default_amount": 0, "show_in_bar": true, "bar_priority": 5, "color": Color.html("#B8C2CC")},
+		"population": {"id": "population", "name": "Population", "category": "special", "default_amount": 10, "max_amount": 1000, "show_in_bar": true, "bar_priority": 6, "color": Color.LIGHT_BLUE},
 		"hardwood": {"id": "hardwood", "name": "Hardwood", "category": "special", "default_amount": 0, "show_in_bar": false, "bar_priority": 7, "color": Color.SIENNA},
 		"neural_fibers": {"id": "neural_fibers", "name": "Neural Fibers", "description": "Conductive fibers from the ivy plant.", "category": "special", "default_amount": 0, "show_in_bar": false, "bar_priority": 8, "color": Color.MEDIUM_SEA_GREEN},
 		"spore_sacs": {"id": "spore_sacs", "name": "Spore Sacs", "description": "Swollen sacs of volatile spores harvested from plantoid swarmers.", "category": "special", "default_amount": 0, "show_in_bar": false, "bar_priority": 9, "color": Color.OLIVE_DRAB},
 		"luminous_pollen": {"id": "luminous_pollen", "name": "Luminous Pollen", "description": "Faintly glowing pollen shed by airborne plantoids.", "category": "special", "default_amount": 0, "show_in_bar": false, "bar_priority": 10, "color": Color.GREEN_YELLOW},
-		"titan_heart": {"id": "titan_heart", "name": "Titan Heart", "description": "A massive, complex organ responsible for pumping nutrients through the bodies of Yaggsdryl class plantoids.", "category": "special", "default_amount": 0, "show_in_bar": false, "bar_priority": 11, "color": Color.CRIMSON},
-		"stone": {"id": "stone", "name": "Stone", "category": "basic", "default_amount": 100, "show_in_bar": true, "bar_priority": 3, "color": Color.GRAY},
-		"iron": {"id": "iron", "name": "Iron", "category": "basic", "default_amount": 50, "show_in_bar": true, "bar_priority": 4, "color": Color.SLATE_GRAY},
-		"food": {"id": "food", "name": "Food", "category": "basic", "default_amount": 300, "show_in_bar": true, "bar_priority": 5, "color": Color.ORANGE},
-		"population": {"id": "population", "name": "Population", "category": "special", "default_amount": 10, "show_in_bar": true, "bar_priority": 6, "color": Color.LIGHT_BLUE}
+		"titan_heart": {"id": "titan_heart", "name": "Titan Heart", "description": "A massive, complex organ responsible for pumping nutrients through the bodies of Yaggsdryl class plantoids.", "category": "special", "default_amount": 0, "show_in_bar": false, "bar_priority": 11, "color": Color.CRIMSON}
 	}
 	
 	for res_id in resource_definitions.keys():
@@ -106,8 +106,9 @@ func _create_default_definitions():
 	
 	categories = {
 		"currency": {"name": "Currency", "order": 1},
-		"basic": {"name": "Basic Materials", "order": 2},
-		"special": {"name": "Special", "order": 3}
+		"basic": {"name": "Basic Resources", "order": 2},
+		"refined": {"name": "Refined Materials", "order": 3},
+		"special": {"name": "Special Resources", "order": 4}
 	}
 
 # ============================================
@@ -153,6 +154,9 @@ func load_resources():
 				resources = {}
 				for res_id in data["resources"]:
 					var amount = data["resources"][res_id]
+					# Skip resources that no longer exist (e.g. from before the economy rework)
+					if not resource_definitions.has(res_id):
+						continue
 					if typeof(amount) == TYPE_INT or typeof(amount) == TYPE_FLOAT:
 						resources[res_id] = int(amount)
 				# Ensure all defined resources exist

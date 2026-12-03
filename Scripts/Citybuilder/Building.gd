@@ -19,12 +19,18 @@ enum BuildingState { CONSTRUCTING, ACTIVE }
 # State
 var state: BuildingState = BuildingState.ACTIVE
 var level: int = 1
-var grid_position: Vector2i = Vector2i.ZERO  # Position on GridMap
+var grid_position: Vector2i = Vector2i.ZERO  # Position on GridMap (top-left tile)
+# Tiles covered. Vector2i.ZERO = use the "size" from the definition (set for merged buildings).
+var footprint_size: Vector2i = Vector2i.ZERO
 
 # Production settings (set from data)
 var produces_resource: String = ""
-var production_amount: int = 0
+var production_amount: float = 0.0
+# Fractional output is paid out as whole units; the leftover carries to the next tick.
+var _production_remainder: float = 0.0
 var production_interval: float = 1.0
+# Optional inputs eaten on every production tick, e.g. {"iron_ore": 2}. Empty = free.
+var consumes: Dictionary = {}
 
 # Construction
 var build_time: float = 0.0
@@ -46,6 +52,12 @@ const SELECTION_COLOR := Color(0.2, 0.8, 1.0, 1.0)  # Light blue
 const HOVER_COLOR := Color(1.0, 1.0, 0.5, 0.8)  # Light yellow
 const OUTLINE_SHADER_PATH := "res://Shaders/outline.gdshader"
 var outline_shader: Shader = null
+
+# Merge mode: candidates light up green while the player picks a partner
+const MERGE_COLOR := Color(0.3, 1.0, 0.4, 0.9)
+const MERGE_HOVER_COLOR := Color(0.7, 1.0, 0.7, 1.0)
+var merge_candidate: bool = false
+var _hovered: bool = false
 
 func _ready():
 	_setup_production_timer()
@@ -112,13 +124,15 @@ func initialize(data: Dictionary):
 	building_id = data.get("id", "")
 	building_name = data.get("name", "Building")
 	build_time = data.get("build_time", 0.0)
+	level = int(data.get("level", 1))
 	
 	# Production settings
 	var prod = data.get("production", null)
 	if prod and prod is Dictionary:
 		produces_resource = prod.get("resource", "")
-		production_amount = prod.get("amount", 0)
+		production_amount = float(prod.get("amount", 0))
 		production_interval = prod.get("interval", 1.0)
+		consumes = prod.get("consumes", {})
 
 func set_grid_position(pos: Vector2i):
 	grid_position = pos
@@ -146,11 +160,20 @@ func _on_production_tick():
 	if state != BuildingState.ACTIVE:
 		return
 	
-	# Add resource via ResourceManager
-	if ResourceManager:
-		ResourceManager.add_amount(produces_resource, production_amount)
+	# Inputs: if the player can't pay this tick, the building idles until they can.
+	if not consumes.is_empty():
+		if not ResourceManager.spend(consumes):
+			return
 	
-	production_tick.emit(produces_resource, production_amount)
+	# Fractional production (e.g. 2.5 per tick): pay whole units, carry the rest over.
+	_production_remainder += production_amount
+	var whole_amount := int(floor(_production_remainder))
+	_production_remainder -= whole_amount
+	
+	if whole_amount > 0 and ResourceManager:
+		ResourceManager.add_amount(produces_resource, whole_amount)
+	
+	production_tick.emit(produces_resource, whole_amount)
 	
 	# Play production animation if available
 	_play_animation("produce", false)  # Don't loop, return to working
@@ -243,10 +266,14 @@ func _on_input_event(_camera: Node, event: InputEvent, _position: Vector3, _norm
 
 func _on_mouse_entered():
 	# Highlight effect
+	_hovered = true
 	_set_highlight(true)
 
 func _on_mouse_exited():
-	if not is_selected:
+	_hovered = false
+	if merge_candidate:
+		_set_highlight(true)  # stay lit (colour drops back from the hover shade)
+	elif not is_selected:
 		_set_highlight(false)
 
 func select():
@@ -256,11 +283,18 @@ func select():
 
 func deselect():
 	is_selected = false
-	_set_highlight(false)
+	_set_highlight(merge_candidate)
+
+## Called by BuildingManager while the player is choosing a merge partner.
+func set_merge_candidate(enabled: bool):
+	merge_candidate = enabled
+	_set_highlight(enabled or is_selected or _hovered)
 
 func _set_highlight(enabled: bool):
 	# Show/hide outline meshes
 	var color = SELECTION_COLOR if is_selected else HOVER_COLOR
+	if merge_candidate and not is_selected:
+		color = MERGE_HOVER_COLOR if _hovered else MERGE_COLOR
 	
 	for outline_mesh in outline_meshes:
 		if is_instance_valid(outline_mesh):
@@ -330,16 +364,29 @@ func _find_mesh_instances(node: Node) -> Array[MeshInstance3D]:
 # ============================================
 
 func get_save_data() -> Dictionary:
-	return {
+	var data := {
 		"building_id": building_id,
 		"grid_position": {"x": grid_position.x, "y": grid_position.y},
 		"level": level,
+		"production_amount": production_amount,
 		"build_progress": build_progress,
 		"state": state
 	}
+	# Only merged buildings have their own footprint and rotation to remember
+	if footprint_size != Vector2i.ZERO:
+		data["footprint_x"] = footprint_size.x
+		data["footprint_y"] = footprint_size.y
+		data["rotation_y"] = rotation.y
+	return data
 
 func load_save_data(data: Dictionary):
 	level = data.get("level", 1)
+	production_amount = float(data.get("production_amount", production_amount))
+	# Merged buildings: restore the combined footprint and the way the model faces
+	var saved_footprint := Vector2i(int(data.get("footprint_x", 0)), int(data.get("footprint_y", 0)))
+	if saved_footprint != Vector2i.ZERO:
+		footprint_size = saved_footprint
+		rotation.y = float(data.get("rotation_y", rotation.y))
 	build_progress = data.get("build_progress", build_time)
 	state = data.get("state", BuildingState.ACTIVE)
 	

@@ -1,97 +1,183 @@
 {
 	"buildings": {
 		"farm": {
-			"name": "Farm",
-			"description": "Produces gold over time",
+			"name": "Mushroom Farm",
+			"description": "Grows mushrooms to feed your population",
 			"scene_path": "res://Scenes/city builder/Buildings/Farm.tscn",
 			"icon_path": "res://Textures/icons/building_farm.png",
 			"category": "production",
 			"size": [1, 1],
 			"cost": {
-				"gold": 1
+				"scrap": 10
 			},
 			"production": {
-				"resource": "gold",
+				"resource": "mushrooms",
 				"amount": 1,
 				"interval": 1.0
 			},
 			"build_time": 0.0,
-			"upgrades_to": "farm2",
+			"merge_into": "farm2",
+			"merge_bonus": 0.5
+		},
+		"water_collector": {
+			"name": "Water Collector",
+			"description": "Condenses clean water out of the air",
+			"scene_path": "res://Scenes/city builder/Buildings/WaterCollector.tscn",
+			"icon_path": "res://Textures/icons/building_water_collector.png",
+			"category": "production",
+			"size": [1, 1],
+			"cost": {
+				"scrap": 25
+			},
+			"production": {
+				"resource": "water",
+				"amount": 1,
+				"interval": 2.0
+			},
+			"build_time": 1.0,
+			"merge_into": "water_collector2",
+			"merge_bonus": 0.5
+		},
+		"mine": {
+			"name": "Mine",
+			"description": "Digs up iron ore",
+			"scene_path": "res://Scenes/city builder/Buildings/Mine.tscn",
+			"icon_path": "res://Textures/icons/building_mine.png",
+			"category": "production",
+			"size": [1, 1],
+			"cost": {
+				"scrap": 80
+			},
+			"production": {
+				"resource": "iron_ore",
+				"amount": 2,
+				"interval": 3.0
+			},
+			"build_time": 3.0
+		},
+		"smelter": {
+			"name": "Smelter",
+			"description": "Smelts iron ore into steel. Slow, but it works.",
+			"scene_path": "res://Scenes/city builder/Buildings/Smelter.tscn",
+			"icon_path": "res://Textures/icons/building_smelter.png",
+			"category": "production",
+			"size": [2, 2],
+			"cost": {
+				"scrap": 120
+			},
+			"production": {
+				"resource": "steel",
+				"amount": 1,
+				"interval": 4.0,
+				"consumes": {
+					"iron_ore": 2
+				}
+			},
+			"build_time": 4.0,
+			"upgrades_to": "heavy_smelter",
 			"upgrade_cost": {
-				"gold": 50
+				"steel": 40,
+				"neural_fibers": 5
 			}
 		},
 		"house": {
-			"name": "House",
+			"name": "Bunk Shelter",
 			"description": "Increases population capacity",
 			"scene_path": "res://Scenes/city builder/Buildings/House.tscn",
 			"icon_path": "res://Textures/icons/building_house.png",
 			"category": "housing",
 			"size": [1, 1],
 			"cost": {
-				"wood": 50,
-				"stone": 20
+				"scrap": 60
 			},
 			"production": null,
 			"population_bonus": 5,
 			"build_time": 2.0
 		},
-		"barracks": {
-			"name": "Barracks",
-			"description": "Train military units",
-			"scene_path": "res://Scenes/city builder/Buildings/Barracks.tscn",
-			"icon_path": "res://Textures/icons/building_barracks.png",
+		"cannon_workshop": {
+			"name": "Cannon Workshop",
+			"description": "Permanent upgrades for the cannon in Minigame 1",
+			"scene_path": "res://Scenes/city builder/Buildings/CannonWorkshop.tscn",
+			"icon_path": "res://Textures/icons/building_cannon_workshop.png",
 			"category": "military",
 			"size": [2, 2],
 			"cost": {
-				"wood": 100,
-				"stone": 75,
-				"iron": 30
+				"scrap": 150,
+				"steel": 20
 			},
 			"production": null,
+			"max_count": 1,
 			"build_time": 5.0
 		},
-		"mine": {
-			"name": "Mine",
-			"description": "Extracts iron ore",
-			"scene_path": "res://Scenes/city builder/Buildings/Mine.tscn",
-			"icon_path": "res://Textures/icons/building_mine.png",
-			"category": "production",
-			"size": [1, 1],
+		"armory": {
+			"name": "Armory",
+			"description": "Permanent weapon and armor upgrades for the soldier in Minigame 2",
+			"scene_path": "res://Scenes/city builder/Buildings/Armory.tscn",
+			"icon_path": "res://Textures/icons/building_armory.png",
+			"category": "military",
+			"size": [3, 3],
 			"cost": {
-				"wood": 80,
-				"stone": 50
-			},
-			"production": {
-				"resource": "iron",
-				"amount": 1,
-				"interval": 3.0
-			},
-			"build_time": 3.0
-		},
-		"tower": {
-			"name": "Tower",
-			"description": "Defensive structure",
-			"scene_path": "res://Scenes/city builder/Buildings/Tower.tscn",
-			"icon_path": "res://Textures/icons/building_tower.png",
-			"category": "defense",
-			"size": [1, 1],
-			"cost": {
-				"stone": 100,
-				"iron": 50
+				"scrap": 150,
+				"steel": 20
 			},
 			"production": null,
-			"build_time": 4.0
+			"max_count": 1,
+			"build_time": 5.0
+		},
+		"small_mech_bay": {
+			"name": "Small Mech Bay",
+			"description": "Permanent mech upgrades for Minigame 3",
+			"scene_path": "res://Scenes/city builder/Buildings/SmallMechBay.tscn",
+			"icon_path": "res://Textures/icons/building_small_mech_bay.png",
+			"category": "military",
+			"size": [4, 4],
+			"cost": {
+				"scrap": 300,
+				"steel": 60
+			},
+			"production": null,
+			"max_count": 1,
+			"build_time": 8.0
+		},
+		"medium_mech_bay": {
+			"name": "Medium Mech Bay",
+			"description": "Permanent mech upgrades for Minigame 4",
+			"scene_path": "res://Scenes/city builder/Buildings/MediumMechBay.tscn",
+			"icon_path": "res://Textures/icons/building_medium_mech_bay.png",
+			"category": "military",
+			"size": [6, 6],
+			"cost": {
+				"scrap": 600,
+				"steel": 150
+			},
+			"production": null,
+			"max_count": 1,
+			"build_time": 12.0
+		},
+		"large_mech_bay": {
+			"name": "Large Mech Bay",
+			"description": "Permanent mech upgrades for Minigame 5",
+			"scene_path": "res://Scenes/city builder/Buildings/LargeMechBay.tscn",
+			"icon_path": "res://Textures/icons/building_large_mech_bay.png",
+			"category": "military",
+			"size": [10, 10],
+			"cost": {
+				"scrap": 1200,
+				"steel": 400
+			},
+			"production": null,
+			"max_count": 1,
+			"build_time": 20.0
 		},
 		"wall": {
 			"name": "Wall",
-			"description": "Basic defensive wall",
+			"description": "Marks the edge of your settlement and expands the buildable area",
 			"scene_path": "res://Scenes/city builder/Buildings/WallCorner.tscn",
 			"icon_path": "res://Textures/icons/building_wall.png",
 			"category": "defense",
 			"size": [1, 1],
 			"cost": {
-				"gold": 5
+				"scrap": 5
 			},
 			"production": null,
 			"build_time": 1.0
@@ -111,22 +197,148 @@
 			"order": 3
 		},
 		"defense": {
-			"name": "Defense",
+			"name": "Fortifications",
 			"order": 4
 		}
 	},
 	"upgrades": {
 		"farm2": {
-			"name": "Farm Lv.2",
-			"description": "Improved farm - produces more gold",
-			"scene_path": "res://Scenes/city builder/Buildings/Farm2.tscn",
+			"name": "Mushroom Farm Lv.2",
+			"level": 2,
+			"description": "Merged farm - produces 2.5 mushrooms per cycle",
+			"scene_path": "res://Scenes/city builder/Buildings/FarmLv2.tscn",
 			"icon_path": "res://Textures/icons/building_farm2.png",
 			"category": "production",
-			"size": [1, 1],
+			"size": [2, 1],
 			"production": {
-				"resource": "gold",
-				"amount": 2,
+				"resource": "mushrooms",
+				"amount": 2.5,
 				"interval": 1.0
+			},
+			"build_time": 0.0,
+			"merge_into": "farm3",
+			"merge_bonus": 0.5
+		},
+		"farm3": {
+			"name": "Mushroom Farm Lv.3",
+			"level": 3,
+			"description": "Merged farm - produces 5.5 mushrooms per cycle",
+			"scene_path": "res://Scenes/city builder/Buildings/FarmLv3.tscn",
+			"icon_path": "res://Textures/icons/building_farm3.png",
+			"category": "production",
+			"size": [2, 2],
+			"production": {
+				"resource": "mushrooms",
+				"amount": 5.5,
+				"interval": 1.0
+			},
+			"build_time": 0.0,
+			"merge_into": "farm4",
+			"merge_bonus": 0.5
+		},
+		"farm4": {
+			"name": "Mushroom Farm Lv.4",
+			"level": 4,
+			"description": "Merged farm - produces 11.5 mushrooms per cycle",
+			"scene_path": "res://Scenes/city builder/Buildings/FarmLv4.tscn",
+			"icon_path": "res://Textures/icons/building_farm4.png",
+			"category": "production",
+			"size": [4, 2],
+			"production": {
+				"resource": "mushrooms",
+				"amount": 11.5,
+				"interval": 1.0
+			},
+			"build_time": 0.0
+		},
+		"water_collector2": {
+			"name": "Water Collector Lv.2",
+			"level": 2,
+			"description": "Merged collector - produces 2.5 water per cycle",
+			"scene_path": "res://Scenes/city builder/Buildings/WaterCollectorLv2.tscn",
+			"icon_path": "res://Textures/icons/building_water_collector2.png",
+			"category": "production",
+			"size": [2, 1],
+			"production": {
+				"resource": "water",
+				"amount": 2.5,
+				"interval": 2.0
+			},
+			"build_time": 0.0,
+			"merge_into": "water_collector3",
+			"merge_bonus": 0.5
+		},
+		"water_collector3": {
+			"name": "Water Collector Lv.3",
+			"level": 3,
+			"description": "Merged collector - produces 5.5 water per cycle",
+			"scene_path": "res://Scenes/city builder/Buildings/WaterCollectorLv3.tscn",
+			"icon_path": "res://Textures/icons/building_water_collector3.png",
+			"category": "production",
+			"size": [2, 2],
+			"production": {
+				"resource": "water",
+				"amount": 5.5,
+				"interval": 2.0
+			},
+			"build_time": 0.0,
+			"merge_into": "water_collector4",
+			"merge_bonus": 0.5
+		},
+		"water_collector4": {
+			"name": "Water Collector Lv.4",
+			"level": 4,
+			"description": "Merged collector - produces 11.5 water per cycle",
+			"scene_path": "res://Scenes/city builder/Buildings/WaterCollectorLv4.tscn",
+			"icon_path": "res://Textures/icons/building_water_collector4.png",
+			"category": "production",
+			"size": [4, 2],
+			"production": {
+				"resource": "water",
+				"amount": 11.5,
+				"interval": 2.0
+			},
+			"build_time": 0.0
+		},
+		"heavy_smelter": {
+			"name": "Heavy Smelter",
+			"level": 2,
+			"description": "Faster smelting with a better ore-to-steel ratio",
+			"scene_path": "res://Scenes/city builder/Buildings/HeavySmelter.tscn",
+			"icon_path": "res://Textures/icons/building_heavy_smelter.png",
+			"category": "production",
+			"size": [2, 2],
+			"production": {
+				"resource": "steel",
+				"amount": 2,
+				"interval": 3.0,
+				"consumes": {
+					"iron_ore": 3
+				}
+			},
+			"build_time": 0.0,
+			"upgrades_to": "arc_smelter",
+			"upgrade_cost": {
+				"steel": 120,
+				"luminous_pollen": 5,
+				"titan_heart": 1
+			}
+		},
+		"arc_smelter": {
+			"name": "Arc Smelter",
+			"level": 3,
+			"description": "Electric arc furnace. Fastest and most efficient.",
+			"scene_path": "res://Scenes/city builder/Buildings/ArcSmelter.tscn",
+			"icon_path": "res://Textures/icons/building_arc_smelter.png",
+			"category": "production",
+			"size": [2, 2],
+			"production": {
+				"resource": "steel",
+				"amount": 4,
+				"interval": 3.0,
+				"consumes": {
+					"iron_ore": 5
+				}
 			},
 			"build_time": 0.0
 		}

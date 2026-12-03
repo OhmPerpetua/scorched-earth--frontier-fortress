@@ -21,6 +21,7 @@ ResourceManager="*res://Scripts/ResourceManager.gd"
 BuildingManager="*res://Scripts/Citybuilder/BuildingManager.gd"
 SaveManager="*res://Scripts/SaveManager.gd"
 WallManager="*res://Scripts/Citybuilder/WallManager.gd"
+UpgradeManager="*res://Scripts/Citybuilder/UpgradeManager.gd"
 
 [display]
 

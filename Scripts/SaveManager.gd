@@ -298,20 +298,21 @@ func _calculate_offline_production():
 	if seconds_away < 10:
 		return
 
-	var resources_gained: Dictionary = {}
+	var resources_gained: Dictionary = {}   # net change per resource, for the report
+	var consumers: Array = []               # buildings that eat inputs (smelters), handled second
 
 	for building in BuildingManager.get_all_buildings():
 		if not is_instance_valid(building):
 			continue
 
 		var produces_resource := ""
-		var production_amount := 0
+		var production_amount := 0.0
 		var production_interval := 1.0
 
 		if "produces_resource" in building:
 			produces_resource = building.produces_resource
 		if "production_amount" in building:
-			production_amount = building.production_amount
+			production_amount = float(building.production_amount)
 		if "production_interval" in building:
 			production_interval = building.production_interval
 
@@ -321,22 +322,55 @@ func _calculate_offline_production():
 			continue
 
 		var ticks := floorf(seconds_away / production_interval)
-		var total_produced := int(ticks * production_amount)
+		if ticks <= 0:
+			continue
 
-		if total_produced > 0:
-			if not resources_gained.has(produces_resource):
-				resources_gained[produces_resource] = 0
-			resources_gained[produces_resource] += total_produced
+		var consumes: Dictionary = building.consumes if "consumes" in building else {}
+		if not consumes.is_empty():
+			consumers.append({"resource": produces_resource, "amount": production_amount,
+				"ticks": ticks, "consumes": consumes})
+			continue
 
-	for res_id in resources_gained:
-		var amount: int = resources_gained[res_id]
-		ResourceManager.add_amount(res_id, amount)
-		print("SaveManager: Offline production - ", res_id, ": +", amount)
+		_add_offline_gain(resources_gained, produces_resource, int(floor(ticks * production_amount)))
+
+	# Second pass: buildings that need inputs can only run as long as the inputs last
+	# (mines above already added their ore, so smelters can use it).
+	for consumer in consumers:
+		var run_ticks: float = consumer["ticks"]
+		for res_id in consumer["consumes"]:
+			var per_tick: float = float(consumer["consumes"][res_id])
+			if per_tick > 0:
+				run_ticks = minf(run_ticks, floorf(ResourceManager.get_amount(res_id) / per_tick))
+		if run_ticks <= 0:
+			continue
+
+		var spent: Dictionary = {}
+		for res_id in consumer["consumes"]:
+			spent[res_id] = int(round(float(consumer["consumes"][res_id]) * run_ticks))
+		if not ResourceManager.spend(spent):
+			continue
+		for res_id in spent:
+			_add_offline_gain(resources_gained, res_id, -int(spent[res_id]), false)
+		_add_offline_gain(resources_gained, consumer["resource"], int(floor(run_ticks * float(consumer["amount"]))))
+
+	# Report only what actually grew
+	for res_id in resources_gained.keys():
+		if resources_gained[res_id] <= 0:
+			resources_gained.erase(res_id)
 
 	if resources_gained.size() > 0:
 		var hours_away := seconds_away / 3600.0
 		offline_production_calculated.emit(resources_gained, seconds_away)
 		print("SaveManager: You were away for ", snapped(hours_away, 0.1), " hours")
+
+## Records a gain in the report and applies it to the stock straight away.
+func _add_offline_gain(report: Dictionary, res_id: String, amount: int, apply: bool = true) -> void:
+	if amount == 0:
+		return
+	report[res_id] = int(report.get(res_id, 0)) + amount
+	if apply:
+		ResourceManager.add_amount(res_id, amount)
+		print("SaveManager: Offline production - ", res_id, ": +", amount)
 
 # ============================================
 # UTILITY

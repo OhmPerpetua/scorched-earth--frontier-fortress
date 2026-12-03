@@ -78,6 +78,18 @@ enum SlideDirection { LEFT, RIGHT, TOP, BOTTOM }
 @onready var building_list: Container = %BuildingList
 @onready var minigame_list: Container = %MinigameList
 
+# Upgrade menu (military buildings)
+@onready var upgrade_menu: Control = %UpgradeMenu
+@onready var upgrade_menu_title: Label = %UpgradeMenuTitle
+@onready var upgrade_scroll: ScrollContainer = %UpgradeScroll
+@onready var upgrade_list: Container = %UpgradeList
+@onready var upgrades_button: Button = %UpgradesButton
+
+# Merge prompt
+@onready var merge_prompt: Control = %MergePrompt
+@onready var merge_prompt_label: Label = %MergePromptLabel
+@onready var merge_cancel_button: Button = %MergeCancelButton
+
 # Build info panel
 @onready var build_info_name: Label = %BuildInfoName
 @onready var build_info_desc: Label = %BuildInfoDesc
@@ -110,6 +122,7 @@ enum SlideDirection { LEFT, RIGHT, TOP, BOTTOM }
 @onready var tpl_category_header: Label = %CategoryHeaderTemplate
 @onready var tpl_category_grid: GridContainer = %CategoryGridTemplate
 @onready var tpl_building_button: Button = %BuildingButtonTemplate
+@onready var tpl_upgrade_row: Control = %UpgradeRowTemplate
 
 # ---------------------------------------------------------------------------
 # State
@@ -125,6 +138,8 @@ var panels: Dictionary = {}            # key -> {node, dir, rest, amount, shown,
 var _bar_labels: Dictionary = {}       # resource id -> Label (top bar)
 var _inv_labels: Dictionary = {}       # resource id -> Label (inventory)
 var _building_buttons: Dictionary = {} # building id -> Button
+var _upgrade_rows: Dictionary = {}     # track id -> {minus, plus, level_label, effect_label, buy, cost_label}
+var _upgrade_menu_building_id: String = ""
 var _hold_tooltip_shown: bool = false
 
 
@@ -162,6 +177,19 @@ func _ready() -> void:
 
 	ResourceManager.resource_changed.connect(_on_resource_changed)
 	ResourceManager.resources_loaded.connect(_on_resources_loaded)
+
+	UpgradeManager.upgrade_purchased.connect(func(_id: String, _lvl: int): _refresh_upgrade_rows())
+	UpgradeManager.active_level_changed.connect(func(_id: String, _lvl: int): _refresh_upgrade_rows())
+	UpgradeManager.upgrades_loaded.connect(_refresh_upgrade_rows)
+
+	# Buildings with a build limit (max_count) need their button refreshed on place/remove
+	BuildingManager.building_placed.connect(func(_b: Node3D, _p: Vector2i): _on_buildings_changed())
+	BuildingManager.building_removed.connect(func(_id: String, _p: Vector2i): _on_buildings_changed())
+
+	# Merge mode
+	BuildingManager.merge_started.connect(_on_merge_started)
+	BuildingManager.merge_cancelled.connect(_on_merge_cancelled)
+	BuildingManager.building_merged.connect(_on_building_merged)
 
 	get_viewport().size_changed.connect(_update_ui_transform)
 	_update_ui_transform()
@@ -205,6 +233,8 @@ func _register_panels() -> void:
 	_register_panel("settings_menu", settings_menu, SlideDirection.RIGHT)
 	_register_panel("research_menu", research_menu, SlideDirection.TOP)
 	_register_panel("deployment_menu", deployment_menu, SlideDirection.BOTTOM)
+	_register_panel("upgrade_menu", upgrade_menu, SlideDirection.BOTTOM)
+	_register_panel("merge_prompt", merge_prompt, SlideDirection.TOP)
 	_register_panel("building_selection", building_selection_panel, SlideDirection.LEFT)
 	_register_panel("confirm_dialog", confirm_dialog, SlideDirection.TOP)
 
@@ -330,6 +360,8 @@ func _connect_static_buttons() -> void:
 	upgrade_button.button_down.connect(_on_upgrade_button_down)
 	upgrade_button.button_up.connect(_on_upgrade_button_up)
 
+	upgrades_button.pressed.connect(_on_open_upgrade_menu)
+	merge_cancel_button.pressed.connect(func(): BuildingManager.cancel_merge())
 	move_button.pressed.connect(_on_move_building)
 	destroy_button.pressed.connect(_on_destroy_building_request)
 	confirm_cancel_button.pressed.connect(_on_destroy_cancel)
@@ -474,7 +506,12 @@ func _refresh_building_buttons() -> void:
 	for building_id in _building_buttons.keys():
 		var def: Dictionary = BuildingManager.get_building_definition(building_id)
 		var affordable: bool = ResourceManager.can_afford(def.get("cost", {}))
-		(_building_buttons[building_id] as Button).modulate = Color.WHITE if affordable else Color(1.0, 0.65, 0.65)
+		var available: bool = BuildingManager.can_build_more(building_id)
+		var btn := _building_buttons[building_id] as Button
+		if not available:
+			btn.modulate = Color(0.6, 0.6, 0.6)
+		else:
+			btn.modulate = Color.WHITE if affordable else Color(1.0, 0.65, 0.65)
 
 
 func _apply_icon(icon: TextureRect, res_name: String, color: Color) -> void:
@@ -487,7 +524,7 @@ func _apply_icon(icon: TextureRect, res_name: String, color: Color) -> void:
 func _format_cost(cost: Dictionary) -> String:
 	var parts: Array[String] = []
 	for res in cost.keys():
-		parts.append("%s %s" % [str(cost[res]), str(res).capitalize()])
+		parts.append("%s %s" % [str(int(cost[res])), str(res).capitalize()])
 	return ", ".join(parts)
 
 
@@ -518,7 +555,8 @@ func _process(_delta: float) -> void:
 	var over := false
 	if hovered != null:
 		over = inventory_scroll.is_ancestor_of(hovered) or hovered == inventory_scroll \
-			or build_scroll.is_ancestor_of(hovered) or hovered == build_scroll
+			or build_scroll.is_ancestor_of(hovered) or hovered == build_scroll \
+			or upgrade_scroll.is_ancestor_of(hovered) or hovered == upgrade_scroll
 	if over != mouse_over_scrollable:
 		mouse_over_scrollable = over
 		ui_scroll_active.emit(over)
@@ -572,6 +610,20 @@ func _show_upgrade_tooltip_content() -> void:
 	if not selected_placed_building or not "building_id" in selected_placed_building:
 		return
 
+	if BuildingManager.has_merge_path(selected_placed_building):
+		var merge_info: Dictionary = BuildingManager.get_merge_info(selected_placed_building)
+		var merge_desc := "Merge with an adjacent %s to create %s." % [
+			selected_placed_building.building_name, merge_info.get("target_name", "?")]
+		if selected_placed_building.produces_resource != "":
+			var projected: float = merge_info.get("result_amount", 0.0) / selected_placed_building.production_interval
+			merge_desc += "\nProduces: %s %s/s" % [str(snappedf(projected, 0.01)),
+				selected_placed_building.produces_resource.capitalize()]
+		var merge_cost: Dictionary = merge_info.get("cost", {})
+		show_tooltip("Merge", merge_desc,
+			"" if merge_cost.is_empty() else "Cost: " + _format_cost(merge_cost),
+			Color(0.4, 0.9, 0.4) if ResourceManager.can_afford(merge_cost) else Color(0.9, 0.4, 0.4))
+		return
+
 	var upgrade_info: Dictionary = BuildingManager.get_upgrade_info(selected_placed_building.building_id)
 	if upgrade_info.is_empty():
 		show_tooltip("Max Level", "This building cannot be upgraded further.")
@@ -603,7 +655,7 @@ func _show_main_ui(animated: bool = true) -> void:
 	selected_placed_building = null
 	_set_panels(
 		["resource_bar", "button_bar", "settings_btn"],
-		["inventory", "deployment_menu", "research_menu", "settings_menu",
+		["inventory", "deployment_menu", "research_menu", "settings_menu", "upgrade_menu", "merge_prompt",
 		 "build_bar", "cancel_btn", "build_info", "building_selection", "confirm_dialog"],
 		animated)
 
@@ -614,7 +666,7 @@ func _show_building_ui() -> void:
 	_set_panels(
 		["build_bar", "cancel_btn", "build_info"],
 		["resource_bar", "button_bar", "inventory", "settings_btn", "building_selection",
-		 "confirm_dialog", "settings_menu", "research_menu", "deployment_menu"],
+		 "confirm_dialog", "settings_menu", "research_menu", "deployment_menu", "upgrade_menu", "merge_prompt"],
 		true)
 
 
@@ -633,10 +685,11 @@ func _show_building_selection_ui(building: Node3D) -> void:
 
 	_set_panels(
 		["resource_bar", "settings_btn", "building_selection"],
-		["button_bar", "inventory", "settings_menu", "research_menu", "deployment_menu"],
+		["button_bar", "inventory", "settings_menu", "research_menu", "deployment_menu", "merge_prompt"],
 		true)
 
 	_update_building_selection_info(building)
+	_sync_upgrade_menu_with_selection(building)
 
 
 func _update_building_selection_info(building: Node3D) -> void:
@@ -660,6 +713,9 @@ func _update_building_selection_info(building: Node3D) -> void:
 	building_name_label.text = display_name
 	level_label.text = "Level " + str(level)
 
+	# Military buildings have a permanent-upgrade menu
+	upgrades_button.visible = "building_id" in building and UpgradeManager.has_menu(building.building_id)
+
 	if produces_resource != "" and production_amount > 0:
 		var rate = production_amount / production_interval
 		production_label.text = "Produces: " + str(snappedf(rate, 0.01)) + " " + produces_resource.capitalize() + "/s"
@@ -668,6 +724,9 @@ func _update_building_selection_info(building: Node3D) -> void:
 
 	# Upgrade info
 	if "building_id" in building:
+		if BuildingManager.has_merge_path(building):
+			_update_merge_info(building, display_name)
+			return
 		var upgrade_info: Dictionary = BuildingManager.get_upgrade_info(building.building_id)
 		if not upgrade_info.is_empty():
 			var cost: Dictionary = upgrade_info.get("upgrade_cost", {})
@@ -698,6 +757,10 @@ func _on_upgrade_building() -> void:
 		_hold_tooltip_shown = false
 		return
 	if not selected_placed_building:
+		return
+	# Mergeable buildings don't pay for an upgrade: pick an adjacent partner instead.
+	if BuildingManager.has_merge_path(selected_placed_building):
+		BuildingManager.start_merge(selected_placed_building)
 		return
 	if not BuildingManager.can_upgrade_building(selected_placed_building):
 		print("Cannot upgrade: insufficient resources or no upgrade path")
@@ -769,6 +832,9 @@ func _update_building_info(building_id: String) -> void:
 	build_info_cost.text = "Cost: " + _format_cost(cost)
 	build_info_cost.add_theme_color_override("font_color",
 		Color(0.4, 0.9, 0.4) if ResourceManager.can_afford(cost) else Color(0.9, 0.4, 0.4))
+	if not BuildingManager.can_build_more(building_id):
+		build_info_cost.text = "Already built (limit reached)"
+		build_info_cost.add_theme_color_override("font_color", Color(0.9, 0.4, 0.4))
 
 
 func _open_minigame(scene_path: String) -> void:
@@ -779,6 +845,209 @@ func _open_minigame(scene_path: String) -> void:
 		get_tree().change_scene_to_file(scene_path)
 	else:
 		push_error("Minigame scene not found: " + scene_path)
+
+
+# ============================================
+# MERGE MODE
+# ============================================
+# BuildingManager owns the merge logic and lights up the partners; the UI only
+# shows a prompt and keeps the selection panel in sync.
+
+func _update_merge_info(building: Node3D, display_name: String) -> void:
+	var info: Dictionary = BuildingManager.get_merge_info(building)
+	var cost: Dictionary = info.get("cost", {})
+
+	if building.has_method("is_constructed") and not building.is_constructed():
+		upgrade_cost_label.text = "Still under construction"
+		upgrade_cost_label.add_theme_color_override("font_color", Color(0.6, 0.6, 0.6))
+		upgrade_button.disabled = true
+		return
+
+	var partners: int = BuildingManager.get_merge_candidates(building).size()
+	if partners == 0:
+		upgrade_cost_label.text = "Merge: no suitable adjacent %s\n(the two must line up into one rectangle)" % display_name
+		upgrade_cost_label.add_theme_color_override("font_color", Color(0.9, 0.4, 0.4))
+		upgrade_button.disabled = true
+		return
+
+	var affordable: bool = ResourceManager.can_afford(cost)
+	var text := "Merge with adjacent %s (%d available)" % [display_name, partners]
+	if not cost.is_empty():
+		text += "\nCost: " + _format_cost(cost)
+	upgrade_cost_label.text = text
+	upgrade_cost_label.add_theme_color_override("font_color",
+		Color(0.4, 0.9, 0.4) if affordable else Color(0.9, 0.4, 0.4))
+	upgrade_button.disabled = not affordable
+
+
+## Something was built/removed: neighbours may have changed, so refresh what depends on them.
+func _on_buildings_changed() -> void:
+	_refresh_building_buttons()
+	if current_state == UIState.BUILDING_SELECTED and is_instance_valid(selected_placed_building) \
+			and not BuildingManager.is_merging:
+		_update_building_selection_info(selected_placed_building)
+
+
+func _on_merge_started(source: Node3D, candidates: Array) -> void:
+	var info: Dictionary = BuildingManager.get_merge_info(source)
+	merge_prompt_label.text = "Select a highlighted %s to merge with (%d available)\nResult: %s" % [
+		source.building_name, candidates.size(), info.get("target_name", "?")]
+	hide_tooltip()
+	_set_panels(["resource_bar", "settings_btn", "merge_prompt"],
+		["building_selection", "upgrade_menu"], true)
+
+
+func _on_merge_cancelled() -> void:
+	if current_state == UIState.BUILDING_SELECTED and is_instance_valid(selected_placed_building):
+		_set_panels(["resource_bar", "settings_btn", "building_selection"], ["merge_prompt"], true)
+		_update_building_selection_info(selected_placed_building)
+	else:
+		_hide_panel("merge_prompt")
+
+
+func _on_building_merged(new_building: Node3D, _grid_pos: Vector2i) -> void:
+	# Select the merged building so the player can keep merging up the chain.
+	selected_placed_building = new_building
+	hide_tooltip()
+	_set_panels(["resource_bar", "settings_btn", "building_selection"], ["merge_prompt"], true)
+	_update_building_selection_info(new_building)
+	if new_building.has_method("select"):
+		new_building.call_deferred("select")  # deferred: outline meshes are created on the next idle frame
+
+
+# ============================================
+# UPGRADE MENU (military buildings)
+# ============================================
+# Rows are duplicated from UpgradeRowTemplate in the scene. Tracks come from
+# UpgradeManager (upgrades_data.json); this script only displays and forwards clicks.
+
+func _on_open_upgrade_menu() -> void:
+	if not selected_placed_building or not "building_id" in selected_placed_building:
+		return
+	var building_id: String = selected_placed_building.building_id
+	if not UpgradeManager.has_menu(building_id):
+		return
+	_rebuild_upgrade_menu(building_id)
+	_show_panel("upgrade_menu")
+
+
+## Another building was clicked while the menu is open: follow the selection.
+func _sync_upgrade_menu_with_selection(building: Node3D) -> void:
+	if not panels["upgrade_menu"]["shown"]:
+		return
+	var building_id: String = building.building_id if "building_id" in building else ""
+	if UpgradeManager.has_menu(building_id):
+		if building_id != _upgrade_menu_building_id:
+			_rebuild_upgrade_menu(building_id)
+	else:
+		_hide_panel("upgrade_menu")
+
+
+func _rebuild_upgrade_menu(building_id: String) -> void:
+	_upgrade_menu_building_id = building_id
+	_clear_children(upgrade_list)
+	_upgrade_rows.clear()
+	upgrade_menu_title.text = UpgradeManager.get_menu_title(building_id)
+
+	var track_ids: Array = UpgradeManager.get_track_ids_for_building(building_id)
+	if track_ids.is_empty():
+		var empty := tpl_category_header.duplicate() as Label
+		empty.text = "No upgrades available yet"
+		upgrade_list.add_child(empty)
+		return
+
+	var last_group := ""
+	for track_id in track_ids:
+		var track: Dictionary = UpgradeManager.get_track(track_id)
+
+		var group: String = track.get("group", "")
+		if group != "" and group != last_group:
+			var header := tpl_category_header.duplicate() as Label
+			header.text = "── " + group + " ──"
+			upgrade_list.add_child(header)
+			last_group = group
+
+		var row := tpl_upgrade_row.duplicate() as Control
+		row.name = str(track_id) + "_upgrade_row"
+		(row.get_node("HBox/Info/NameLabel") as Label).text = track.get("name", str(track_id).capitalize())
+		var desc := row.get_node("HBox/Info/DescLabel") as Label
+		desc.text = track.get("description", "")
+		desc.visible = desc.text != ""
+
+		var minus := row.get_node("HBox/Controls/LevelRow/MinusButton") as Button
+		var plus := row.get_node("HBox/Controls/LevelRow/PlusButton") as Button
+		var buy := row.get_node("HBox/Controls/BuyButton") as Button
+		minus.pressed.connect(_on_upgrade_level_step.bind(track_id, -1))
+		plus.pressed.connect(_on_upgrade_level_step.bind(track_id, 1))
+		buy.pressed.connect(_on_upgrade_buy.bind(track_id))
+
+		upgrade_list.add_child(row)
+		_setup_hover(minus)
+		_setup_hover(plus)
+		_setup_hover(buy)
+
+		_upgrade_rows[track_id] = {
+			"minus": minus,
+			"plus": plus,
+			"buy": buy,
+			"level_label": row.get_node("HBox/Controls/LevelRow/LevelLabel") as Label,
+			"effect_label": row.get_node("HBox/Info/EffectLabel") as Label,
+			"cost_label": row.get_node("HBox/Controls/CostLabel") as Label,
+		}
+
+	_refresh_upgrade_rows()
+
+
+## Updates texts/enabled states only (no rebuild), so scroll position and hover survive.
+func _refresh_upgrade_rows() -> void:
+	for track_id in _upgrade_rows.keys():
+		var r: Dictionary = _upgrade_rows[track_id]
+		var buy := r["buy"] as Button
+		if not is_instance_valid(buy):
+			continue
+
+		var owned: int = UpgradeManager.get_owned_level(track_id)
+		var active: int = UpgradeManager.get_active_level(track_id)
+		var max_level: int = UpgradeManager.get_max_level(track_id)
+
+		(r["level_label"] as Label).text = "Active %d / %d" % [active, owned]
+		(r["minus"] as Button).disabled = active <= 0
+		(r["plus"] as Button).disabled = active >= owned
+
+		# Effect lines (only for tracks that define "effects")
+		var effect_label := r["effect_label"] as Label
+		var lines: Array[String] = []
+		if not UpgradeManager.get_track(track_id).get("effects", []).is_empty():
+			var now_text: String = UpgradeManager.get_effect_text(track_id, active)
+			lines.append("Now: " + (now_text if now_text != "" else "no bonus"))
+			if owned < max_level:
+				var next_text: String = UpgradeManager.get_effect_text(track_id, owned + 1)
+				if next_text != "":
+					lines.append("Next: " + next_text)
+		effect_label.text = "\n".join(lines)
+		effect_label.visible = not lines.is_empty()
+
+		var cost_label := r["cost_label"] as Label
+		if UpgradeManager.is_maxed(track_id):
+			buy.text = "Maxed (%d / %d)" % [owned, max_level]
+			buy.disabled = true
+			cost_label.text = ""
+		else:
+			var cost: Dictionary = UpgradeManager.get_next_level_cost(track_id)
+			var affordable: bool = ResourceManager.can_afford(cost)
+			buy.text = "Buy Lv %d / %d" % [owned + 1, max_level]
+			buy.disabled = not affordable
+			cost_label.text = _format_cost(cost)
+			cost_label.add_theme_color_override("font_color",
+				Color(0.4, 0.9, 0.4) if affordable else Color(0.9, 0.4, 0.4))
+
+
+func _on_upgrade_level_step(track_id: String, step: int) -> void:
+	UpgradeManager.set_active_level(track_id, UpgradeManager.get_active_level(track_id) + step)
+
+
+func _on_upgrade_buy(track_id: String) -> void:
+	UpgradeManager.purchase(track_id)
 
 
 # ============================================
@@ -802,6 +1071,8 @@ func _on_resource_changed(resource_name: String, _old_amount: int, new_amount: i
 	resource_updated.emit(resource_name, new_amount)
 	_refresh_resource_display(resource_name)
 	_refresh_building_buttons()
+	if panels["upgrade_menu"]["shown"]:
+		_refresh_upgrade_rows()
 	if current_state == UIState.BUILDING_SELECTED and is_instance_valid(selected_placed_building):
 		_update_building_selection_info(selected_placed_building)
 
@@ -828,6 +1099,10 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		if awaiting_destroy_confirm:
 			_on_destroy_cancel()
+		elif BuildingManager.is_merging:
+			BuildingManager.cancel_merge()
+		elif panels["upgrade_menu"]["shown"]:
+			_hide_panel("upgrade_menu")
 		elif current_state == UIState.BUILDING_SELECTED:
 			_deselect_building()
 		elif current_state == UIState.BUILDING_MODE:

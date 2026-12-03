@@ -1,0 +1,30 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" uid="uid://yvq46f55jofk" path="res://Scripts/Citybuilder/Building.gd" id="1_building"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_body"]
+size = Vector3(3.8, 2.0, 1.8)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_body"]
+albedo_color = Color(0.35, 0.65, 0.85, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_collision"]
+size = Vector3(3.8, 2.0, 1.8)
+
+[node name="WaterCollectorLv2" type="Node3D"]
+script = ExtResource("1_building")
+building_id = "water_collector2"
+building_name = "WaterCollectorLv2"
+
+[node name="Model" type="Node3D" parent="."]
+
+[node name="Body" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, 0)
+material_override = SubResource("StandardMaterial3D_body")
+mesh = SubResource("BoxMesh_body")
+
+[node name="Area3D" type="Area3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Area3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, 0)
+shape = SubResource("BoxShape3D_collision")

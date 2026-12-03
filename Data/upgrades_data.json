@@ -1,0 +1,25 @@
+{
+	"menus": {
+		"cannon_workshop": {
+			"title": "Cannon Workshop",
+			"tracks": []
+		},
+		"armory": {
+			"title": "Armory",
+			"tracks": []
+		},
+		"small_mech_bay": {
+			"title": "Small Mech Bay",
+			"tracks": []
+		},
+		"medium_mech_bay": {
+			"title": "Medium Mech Bay",
+			"tracks": []
+		},
+		"large_mech_bay": {
+			"title": "Large Mech Bay",
+			"tracks": []
+		}
+	},
+	"tracks": {}
+}
