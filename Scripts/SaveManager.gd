@@ -110,6 +110,7 @@ func save_game():
 	save_data["version"] = 1
 	save_data["last_save_timestamp"] = Time.get_unix_time_from_system()
 	save_data["resources"] = ResourceManager.resources.duplicate()
+	save_data["research"] = ResearchManager.get_save_data()
 
 	if _can_save_buildings():
 		var buildings_data := BuildingManager.get_save_data()
@@ -263,6 +264,10 @@ func load_game():
 				ResourceManager.resources[res_id] = int(amount)
 		ResourceManager.resources_loaded.emit()
 
+	# Load research (what the player has unlocked).
+	if save_data.has("research"):
+		ResearchManager.load_save_data(save_data["research"])
+
 	# Load buildings (recreates nodes).
 	if save_data.has("buildings"):
 		_cached_buildings_data = save_data["buildings"]
@@ -390,6 +395,9 @@ func delete_save():
 	# Reset session state so the next load is a fresh, full load.
 	_initial_load_done = false
 	_cached_buildings_data = []
+	# Research and minigame upgrades are part of the same progress: start over too.
+	ResearchManager.reset_research()
+	UpgradeManager.reset_upgrades()
 
 func has_save() -> bool:
 	return FileAccess.file_exists(SAVE_PATH)

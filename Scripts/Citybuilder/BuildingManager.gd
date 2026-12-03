@@ -170,6 +170,10 @@ func start_placement(building_id: String):
 		push_error("BuildingManager: Unknown building: " + building_id)
 		return
 
+	if not ResearchManager.is_unlocked(building_id):
+		push_warning("BuildingManager: %s has not been researched" % building_id)
+		return
+
 	if not can_build_more(building_id):
 		push_warning("BuildingManager: Limit reached for " + building_id)
 		return
@@ -434,6 +438,8 @@ func try_place_building() -> bool:
 
 func place_building(building_id: String, grid_pos: Vector2i) -> bool:
 	if not is_valid_placement(grid_pos):
+		return false
+	if not ResearchManager.is_unlocked(building_id):
 		return false
 	if not can_build_more(building_id):
 		return false
@@ -733,11 +739,28 @@ func get_upgrade_info(building_id: String) -> Dictionary:
 		"target_production": target_def.get("production", null)
 	}
 
+## What this building turns into when upgraded: the merge result if it merges,
+## otherwise the paid upgrade target ("" if it can't be upgraded).
+func get_upgrade_target_id(building: Node3D) -> String:
+	if not building or not ("building_id" in building):
+		return ""
+	var def := get_building_definition(building.building_id)
+	if has_merge_path(building):
+		return def.get("merge_into", "")
+	return def.get("upgrades_to", "")
+
+## False while the research for the upgrade/merge result is still missing.
+func is_upgrade_unlocked(building: Node3D) -> bool:
+	var target_id := get_upgrade_target_id(building)
+	return target_id == "" or ResearchManager.is_unlocked(target_id)
+
 func can_upgrade_building(building: Node3D) -> bool:
 	if not building or not ("building_id" in building):
 		return false
 	var upgrade_info := get_upgrade_info(building.building_id)
 	if upgrade_info.is_empty():
+		return false
+	if not ResearchManager.is_unlocked(upgrade_info.get("upgrades_to", "")):
 		return false
 	return ResourceManager.can_afford(upgrade_info.get("upgrade_cost", {}))
 
@@ -755,6 +778,9 @@ func upgrade_building(building: Node3D) -> Node3D:
 	var new_def := get_building_definition(new_id)
 	if new_def.is_empty():
 		push_warning("BuildingManager: Unknown upgrade target " + new_id)
+		return null
+	if not ResearchManager.is_unlocked(new_id):
+		push_warning("BuildingManager: %s has not been researched" % new_id)
 		return null
 
 	var grid_pos: Vector2i = building.grid_position
@@ -968,6 +994,8 @@ func get_merge_candidates(building: Node3D) -> Array:
 ## Enters merge mode: lights up every valid partner. Returns false if there is none.
 func start_merge(building: Node3D) -> bool:
 	if is_placing or is_merging:
+		return false
+	if not is_upgrade_unlocked(building):
 		return false
 	var candidates := get_merge_candidates(building)
 	if candidates.is_empty():

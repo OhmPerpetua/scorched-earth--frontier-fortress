@@ -520,18 +520,19 @@ value = 1.0
 [node name="ResearchMenu" type="PanelContainer" parent="UIRoot"]
 unique_name_in_owner = true
 layout_mode = 1
-anchors_preset = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -300.0
-offset_top = 70.0
-offset_right = 300.0
-offset_bottom = 470.0
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 70.0
+offset_top = 60.0
+offset_right = -70.0
+offset_bottom = -60.0
 grow_horizontal = 2
+grow_vertical = 2
 
 [node name="VBox" type="VBoxContainer" parent="UIRoot/ResearchMenu"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
 
 [node name="Header" type="HBoxContainer" parent="UIRoot/ResearchMenu/VBox"]
 layout_mode = 2
@@ -539,7 +540,7 @@ layout_mode = 2
 [node name="Title" type="Label" parent="UIRoot/ResearchMenu/VBox/Header"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 22
 text = "Research"
 horizontal_alignment = 1
 
@@ -548,12 +549,18 @@ custom_minimum_size = Vector2(40, 40)
 layout_mode = 2
 text = "X"
 
-[node name="Content" type="Label" parent="UIRoot/ResearchMenu/VBox"]
+[node name="Hint" type="Label" parent="UIRoot/ResearchMenu/VBox"]
 layout_mode = 2
-size_flags_vertical = 3
-text = "Coming soon"
+theme_override_colors/font_color = Color(0.7, 0.7, 0.7, 1)
+theme_override_font_sizes/font_size = 12
+text = "Hover a node for details. Buildings and upgrades stay locked until researched."
 horizontal_alignment = 1
-vertical_alignment = 1
+
+[node name="ResearchTabs" type="TabContainer" parent="UIRoot/ResearchMenu/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
 
 [node name="DeploymentMenu" type="PanelContainer" parent="UIRoot"]
 unique_name_in_owner = true
@@ -960,3 +967,50 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 12
 horizontal_alignment = 1
 autowrap_mode = 3
+
+[node name="ResearchTabTemplate" type="ScrollContainer" parent="UIRoot/Templates"]
+unique_name_in_owner = true
+layout_mode = 0
+horizontal_scroll_mode = 1
+vertical_scroll_mode = 1
+
+[node name="Canvas" type="Control" parent="UIRoot/Templates/ResearchTabTemplate"]
+layout_mode = 2
+
+[node name="ResearchNodeTemplate" type="PanelContainer" parent="UIRoot/Templates"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(230, 130)
+layout_mode = 0
+mouse_filter = 1
+theme_type_variation = &"ItemCell"
+
+[node name="VBox" type="VBoxContainer" parent="UIRoot/Templates/ResearchNodeTemplate"]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="NameLabel" type="Label" parent="UIRoot/Templates/ResearchNodeTemplate/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.5, 1)
+theme_override_font_sizes/font_size = 15
+text = "Research"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="StatusLabel" type="Label" parent="UIRoot/Templates/ResearchNodeTemplate/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="CostLabel" type="Label" parent="UIRoot/Templates/ResearchNodeTemplate/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="ResearchButton" type="Button" parent="UIRoot/Templates/ResearchNodeTemplate/VBox"]
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+text = "Research"

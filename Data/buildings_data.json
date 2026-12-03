@@ -8,7 +8,7 @@
 			"category": "production",
 			"size": [1, 1],
 			"cost": {
-				"scrap": 10
+				"iron_ore": 10
 			},
 			"production": {
 				"resource": "mushrooms",
@@ -27,7 +27,7 @@
 			"category": "production",
 			"size": [1, 1],
 			"cost": {
-				"scrap": 25
+				"iron_ore": 25
 			},
 			"production": {
 				"resource": "water",
@@ -46,7 +46,7 @@
 			"category": "production",
 			"size": [1, 1],
 			"cost": {
-				"scrap": 80
+				"iron_ore": 80
 			},
 			"production": {
 				"resource": "iron_ore",
@@ -63,7 +63,7 @@
 			"category": "production",
 			"size": [2, 2],
 			"cost": {
-				"scrap": 120
+				"iron_ore": 120
 			},
 			"production": {
 				"resource": "steel",
@@ -88,7 +88,7 @@
 			"category": "housing",
 			"size": [1, 1],
 			"cost": {
-				"scrap": 60
+				"iron_ore": 60
 			},
 			"production": null,
 			"population_bonus": 5,
@@ -102,7 +102,7 @@
 			"category": "military",
 			"size": [2, 2],
 			"cost": {
-				"scrap": 150,
+				"iron_ore": 150,
 				"steel": 20
 			},
 			"production": null,
@@ -117,7 +117,7 @@
 			"category": "military",
 			"size": [3, 3],
 			"cost": {
-				"scrap": 150,
+				"iron_ore": 150,
 				"steel": 20
 			},
 			"production": null,
@@ -132,7 +132,7 @@
 			"category": "military",
 			"size": [4, 4],
 			"cost": {
-				"scrap": 300,
+				"iron_ore": 300,
 				"steel": 60
 			},
 			"production": null,
@@ -147,7 +147,7 @@
 			"category": "military",
 			"size": [6, 6],
 			"cost": {
-				"scrap": 600,
+				"iron_ore": 600,
 				"steel": 150
 			},
 			"production": null,
@@ -162,7 +162,7 @@
 			"category": "military",
 			"size": [10, 10],
 			"cost": {
-				"scrap": 1200,
+				"iron_ore": 1200,
 				"steel": 400
 			},
 			"production": null,
@@ -177,7 +177,7 @@
 			"category": "defense",
 			"size": [1, 1],
 			"cost": {
-				"scrap": 5
+				"iron_ore": 5
 			},
 			"production": null,
 			"build_time": 1.0

@@ -18,16 +18,16 @@
 		}
 	},
 	"resources": {
-		"scrap": {
-			"name": "Scrap",
-			"description": "Salvage from the ruins of the old world. Currency and basic building material.",
-			"icon_path": "res://Textures/icons/scrap.png",
+		"iron_ore": {
+			"name": "Iron Ore",
+			"description": "Raw ore dug out of the ground. Your currency and main building material; smelters turn it into steel.",
+			"icon_path": "res://Textures/icons/iron_ore.png",
 			"category": "currency",
 			"default_amount": 300,
 			"max_amount": -1,
 			"show_in_bar": true,
 			"bar_priority": 1,
-			"color": "#C8A165"
+			"color": "#B87333"
 		},
 		"mushrooms": {
 			"name": "Mushrooms",
@@ -51,17 +51,6 @@
 			"bar_priority": 3,
 			"color": "#4FA3D9"
 		},
-		"iron_ore": {
-			"name": "Iron Ore",
-			"description": "Raw ore dug out of the ground. Needs smelting.",
-			"icon_path": "res://Textures/icons/iron_ore.png",
-			"category": "basic",
-			"default_amount": 0,
-			"max_amount": -1,
-			"show_in_bar": true,
-			"bar_priority": 4,
-			"color": "#8A6F5A"
-		},
 		"steel": {
 			"name": "Steel",
 			"description": "Smelted iron for military hardware and heavy construction.",
@@ -70,7 +59,7 @@
 			"default_amount": 0,
 			"max_amount": -1,
 			"show_in_bar": true,
-			"bar_priority": 5,
+			"bar_priority": 4,
 			"color": "#B8C2CC"
 		},
 		"population": {
@@ -81,7 +70,7 @@
 			"default_amount": 10,
 			"max_amount": 1000,
 			"show_in_bar": true,
-			"bar_priority": 6,
+			"bar_priority": 5,
 			"color": "#87CEEB"
 		},
 		"hardwood": {

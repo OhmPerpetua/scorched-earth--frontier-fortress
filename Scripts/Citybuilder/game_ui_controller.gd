@@ -90,6 +90,9 @@ enum SlideDirection { LEFT, RIGHT, TOP, BOTTOM }
 @onready var merge_prompt_label: Label = %MergePromptLabel
 @onready var merge_cancel_button: Button = %MergeCancelButton
 
+# Research menu
+@onready var research_tabs: TabContainer = %ResearchTabs
+
 # Build info panel
 @onready var build_info_name: Label = %BuildInfoName
 @onready var build_info_desc: Label = %BuildInfoDesc
@@ -123,6 +126,8 @@ enum SlideDirection { LEFT, RIGHT, TOP, BOTTOM }
 @onready var tpl_category_grid: GridContainer = %CategoryGridTemplate
 @onready var tpl_building_button: Button = %BuildingButtonTemplate
 @onready var tpl_upgrade_row: Control = %UpgradeRowTemplate
+@onready var tpl_research_tab: ScrollContainer = %ResearchTabTemplate
+@onready var tpl_research_node: Control = %ResearchNodeTemplate
 
 # ---------------------------------------------------------------------------
 # State
@@ -140,6 +145,17 @@ var _inv_labels: Dictionary = {}       # resource id -> Label (inventory)
 var _building_buttons: Dictionary = {} # building id -> Button
 var _upgrade_rows: Dictionary = {}     # track id -> {minus, plus, level_label, effect_label, buy, cost_label}
 var _upgrade_menu_building_id: String = ""
+var _research_rows: Dictionary = {}    # research id -> {card, button, status_label, cost_label}
+var _research_edges: Array = []        # {line: Line2D, from: String, to: String}
+var _research_tab_pages: Dictionary = {} # category id -> {page, ids}
+
+# Research tree layout (pixels). The gap between columns is where connection lines run.
+const RESEARCH_GAP := Vector2(80, 26)
+const RESEARCH_MARGIN := Vector2(24, 12)
+const RESEARCH_HEADER_HEIGHT := 26.0
+const EDGE_COLOR_LOCKED := Color(0.4, 0.4, 0.43)
+const EDGE_COLOR_OPEN := Color(0.5, 0.7, 1.0)
+const EDGE_COLOR_DONE := Color(0.4, 0.9, 0.4)
 var _hold_tooltip_shown: bool = false
 
 
@@ -156,6 +172,7 @@ func _ready() -> void:
 	_build_resource_bar()
 	_build_inventory()
 	_build_building_bar()
+	_build_research_menu()
 	_setup_minigame_buttons()
 
 	# Hover effect on every static button (dynamic ones get it when created)
@@ -181,6 +198,7 @@ func _ready() -> void:
 	UpgradeManager.upgrade_purchased.connect(func(_id: String, _lvl: int): _refresh_upgrade_rows())
 	UpgradeManager.active_level_changed.connect(func(_id: String, _lvl: int): _refresh_upgrade_rows())
 	UpgradeManager.upgrades_loaded.connect(_refresh_upgrade_rows)
+	ResearchManager.research_state_changed.connect(_on_research_state_changed)
 
 	# Buildings with a build limit (max_count) need their button refreshed on place/remove
 	BuildingManager.building_placed.connect(func(_b: Node3D, _p: Vector2i): _on_buildings_changed())
@@ -508,6 +526,8 @@ func _refresh_building_buttons() -> void:
 		var affordable: bool = ResourceManager.can_afford(def.get("cost", {}))
 		var available: bool = BuildingManager.can_build_more(building_id)
 		var btn := _building_buttons[building_id] as Button
+		# Not researched yet: the button isn't shown at all
+		btn.visible = ResearchManager.is_unlocked(building_id)
 		if not available:
 			btn.modulate = Color(0.6, 0.6, 0.6)
 		else:
@@ -556,7 +576,8 @@ func _process(_delta: float) -> void:
 	if hovered != null:
 		over = inventory_scroll.is_ancestor_of(hovered) or hovered == inventory_scroll \
 			or build_scroll.is_ancestor_of(hovered) or hovered == build_scroll \
-			or upgrade_scroll.is_ancestor_of(hovered) or hovered == upgrade_scroll
+			or upgrade_scroll.is_ancestor_of(hovered) or hovered == upgrade_scroll \
+			or research_tabs.is_ancestor_of(hovered) or hovered == research_tabs
 	if over != mouse_over_scrollable:
 		mouse_over_scrollable = over
 		ui_scroll_active.emit(over)
@@ -608,6 +629,12 @@ func _on_upgrade_button_up() -> void:
 
 func _show_upgrade_tooltip_content() -> void:
 	if not selected_placed_building or not "building_id" in selected_placed_building:
+		return
+
+	if not BuildingManager.is_upgrade_unlocked(selected_placed_building):
+		var needed_id := ResearchManager.get_research_for(BuildingManager.get_upgrade_target_id(selected_placed_building))
+		show_tooltip("Research Required",
+			"Research \"%s\" to unlock this upgrade." % ResearchManager.get_research_name(needed_id))
 		return
 
 	if BuildingManager.has_merge_path(selected_placed_building):
@@ -724,6 +751,9 @@ func _update_building_selection_info(building: Node3D) -> void:
 
 	# Upgrade info
 	if "building_id" in building:
+		if not BuildingManager.is_upgrade_unlocked(building):
+			_show_research_required(building)
+			return
 		if BuildingManager.has_merge_path(building):
 			_update_merge_info(building, display_name)
 			return
@@ -845,6 +875,272 @@ func _open_minigame(scene_path: String) -> void:
 		get_tree().change_scene_to_file(scene_path)
 	else:
 		push_error("Minigame scene not found: " + scene_path)
+
+
+# ============================================
+# RESEARCH MENU
+# ============================================
+# One tab per research category. Nodes come from ResearchManager (research_data.json),
+# are built once from ResearchNodeTemplate and laid out in tiers; afterwards only
+# their texts, colours and connection lines are refreshed.
+
+func _build_research_menu() -> void:
+	_clear_children(research_tabs)
+	_research_rows.clear()
+	_research_edges.clear()
+	_research_tab_pages.clear()
+
+	var node_size: Vector2 = tpl_research_node.custom_minimum_size
+	var step := node_size + RESEARCH_GAP
+
+	# One tab per category, each with its own tree
+	for category_id in ResearchManager.get_category_ids():
+		var ids: Array = ResearchManager.get_research_ids_in_category(category_id)
+		if ids.is_empty():
+			continue
+
+		var layout := _compute_research_layout(ids)
+		var cells: Dictionary = layout["cells"]
+		var cols: int = layout["cols"]
+		var rows: int = layout["rows"]
+
+		var page := tpl_research_tab.duplicate() as ScrollContainer
+		page.name = str(category_id)
+		research_tabs.add_child(page)
+		var canvas := page.get_node("Canvas") as Control
+		canvas.custom_minimum_size = Vector2(
+			RESEARCH_MARGIN.x * 2.0 + cols * node_size.x + (cols - 1) * RESEARCH_GAP.x,
+			RESEARCH_MARGIN.y * 2.0 + RESEARCH_HEADER_HEIGHT + rows * node_size.y + (rows - 1) * RESEARCH_GAP.y)
+
+		var top := RESEARCH_MARGIN.y + RESEARCH_HEADER_HEIGHT
+		var positions := {}
+		for research_id in ids:
+			var cell: Vector2i = cells[research_id]
+			positions[research_id] = Vector2(RESEARCH_MARGIN.x + cell.x * step.x, top + cell.y * step.y)
+
+		# Tier headers: each column is one step further along the tree
+		for c in cols:
+			var tier := tpl_category_header.duplicate() as Label
+			tier.text = "Tier %d" % (c + 1)
+			tier.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			tier.position = Vector2(RESEARCH_MARGIN.x + c * step.x, RESEARCH_MARGIN.y)
+			tier.size = Vector2(node_size.x, RESEARCH_HEADER_HEIGHT)
+			canvas.add_child(tier)
+
+		# Connection lines first, so the nodes are drawn on top of them
+		for research_id in ids:
+			for req in ResearchManager.get_research(research_id).get("requires", []):
+				if not positions.has(req):
+					continue  # prerequisite lives in another tab (named on the node instead)
+				var from_pos: Vector2 = positions[req] + Vector2(node_size.x, node_size.y / 2.0)
+				var to_pos: Vector2 = positions[research_id] + Vector2(0.0, node_size.y / 2.0)
+				var mid_x := from_pos.x + RESEARCH_GAP.x / 2.0
+				var line := Line2D.new()
+				line.width = 3.0
+				line.default_color = EDGE_COLOR_LOCKED
+				line.points = PackedVector2Array([from_pos, Vector2(mid_x, from_pos.y), Vector2(mid_x, to_pos.y), to_pos])
+				canvas.add_child(line)
+				_research_edges.append({"line": line, "from": req, "to": research_id})
+
+		for research_id in ids:
+			var def: Dictionary = ResearchManager.get_research(research_id)
+			var card := tpl_research_node.duplicate() as Control
+			card.name = str(research_id) + "_node"
+			card.position = positions[research_id]
+			card.size = node_size
+			(card.get_node("VBox/NameLabel") as Label).text = def.get("name", str(research_id).capitalize())
+
+			var btn := card.get_node("VBox/ResearchButton") as Button
+			btn.pressed.connect(_on_research_pressed.bind(research_id))
+			card.mouse_entered.connect(_on_research_node_hover.bind(research_id))
+			card.mouse_exited.connect(hide_tooltip)
+
+			canvas.add_child(card)
+			_setup_hover(btn)
+
+			_research_rows[research_id] = {
+				"card": card,
+				"button": btn,
+				"status_label": card.get_node("VBox/StatusLabel") as Label,
+				"cost_label": card.get_node("VBox/CostLabel") as Label,
+			}
+
+		_research_tab_pages[category_id] = {"page": page, "ids": ids}
+
+	_refresh_research_rows()
+
+
+## Places research in a grid inside one tab. Column = tier (longest chain of
+## prerequisites inside this tab); rows are chosen so chains stay level.
+## Returns {cells: {id: Vector2i(column, row)}, cols, rows}.
+func _compute_research_layout(ids: Array) -> Dictionary:
+	var columns := {}
+	for id in ids:
+		_research_column(id, ids, columns, 0)
+
+	var max_col := 0
+	for id in ids:
+		max_col = maxi(max_col, columns[id])
+
+	var cells := {}
+	var row_of := {}
+	var row_count := 0
+	for c in max_col + 1:
+		# Ideal row = average row of the prerequisites in this tab
+		var entries: Array = []
+		for index in ids.size():
+			var id: String = ids[index]
+			if columns[id] != c:
+				continue
+			var sum := 0.0
+			var count := 0
+			for req in ResearchManager.get_research(id).get("requires", []):
+				if row_of.has(req):
+					sum += row_of[req]
+					count += 1
+			entries.append([sum / count if count > 0 else 0.0, index, id])
+		entries.sort_custom(func(a, b):
+			if a[0] != b[0]:
+				return a[0] < b[0]
+			return a[1] < b[1])
+
+		var next_free := 0
+		for entry in entries:
+			var row := maxi(roundi(entry[0]), next_free)
+			row_of[entry[2]] = row
+			cells[entry[2]] = Vector2i(c, row)
+			next_free = row + 1
+			row_count = maxi(row_count, row + 1)
+
+	return {"cells": cells, "cols": max_col + 1, "rows": maxi(row_count, 1)}
+
+
+func _research_column(id: String, ids: Array, memo: Dictionary, guard: int) -> int:
+	if memo.has(id):
+		return memo[id]
+	if guard > 32:  # circular "requires" in the data
+		return 0
+	var column := 0
+	for req in ResearchManager.get_research(id).get("requires", []):
+		if ids.has(req):
+			column = maxi(column, _research_column(req, ids, memo, guard + 1) + 1)
+	memo[id] = column
+	return column
+
+
+func _refresh_research_rows() -> void:
+	for research_id in _research_rows.keys():
+		var r: Dictionary = _research_rows[research_id]
+		var btn := r["button"] as Button
+		if not is_instance_valid(btn):
+			continue
+
+		var card := r["card"] as Control
+		var status := r["status_label"] as Label
+		var cost_label := r["cost_label"] as Label
+		var cost: Dictionary = ResearchManager.get_cost(research_id)
+		var missing: Array = ResearchManager.get_missing_prerequisites(research_id)
+
+		if ResearchManager.is_researched(research_id):
+			status.text = "Researched"
+			status.add_theme_color_override("font_color", Color(0.4, 0.9, 0.4))
+			btn.text = "Researched"
+			btn.disabled = true
+			cost_label.text = ""
+			card.modulate = Color(0.8, 1.0, 0.8)
+		elif not missing.is_empty():
+			var names: Array[String] = []
+			for req in missing:
+				names.append(ResearchManager.get_research_name(req))
+			status.text = "Requires: " + ", ".join(names)
+			status.add_theme_color_override("font_color", Color(0.9, 0.7, 0.3))
+			btn.text = "Locked"
+			btn.disabled = true
+			cost_label.text = _format_cost(cost)
+			cost_label.add_theme_color_override("font_color", Color(0.6, 0.6, 0.6))
+			card.modulate = Color(1, 1, 1, 0.6)
+		else:
+			var affordable: bool = ResourceManager.can_afford(cost)
+			status.text = "Available"
+			status.add_theme_color_override("font_color", Color(0.7, 0.85, 1.0))
+			btn.text = "Research"
+			btn.disabled = not affordable
+			cost_label.text = _format_cost(cost)
+			cost_label.add_theme_color_override("font_color",
+				Color(0.4, 0.9, 0.4) if affordable else Color(0.9, 0.4, 0.4))
+			card.modulate = Color.WHITE
+
+	# Connection lines: green = done, blue = next step is open, grey = still locked
+	for edge in _research_edges:
+		var line := edge["line"] as Line2D
+		if not is_instance_valid(line):
+			continue
+		if ResearchManager.is_researched(edge["to"]):
+			line.default_color = EDGE_COLOR_DONE
+		elif ResearchManager.is_researched(edge["from"]):
+			line.default_color = EDGE_COLOR_OPEN
+		else:
+			line.default_color = EDGE_COLOR_LOCKED
+
+	# Tab titles show progress, e.g. "Economy  2/6"
+	for category_id in _research_tab_pages:
+		var info: Dictionary = _research_tab_pages[category_id]
+		var done := 0
+		for id in info["ids"]:
+			if ResearchManager.is_researched(id):
+				done += 1
+		var page := info["page"] as Control
+		if is_instance_valid(page):
+			research_tabs.set_tab_title(research_tabs.get_tab_idx_from_control(page),
+				"%s  %d/%d" % [ResearchManager.get_category_name(category_id), done, info["ids"].size()])
+
+
+## Hovering a node: full description, what it unlocks, what it needs.
+func _on_research_node_hover(research_id: String) -> void:
+	var def: Dictionary = ResearchManager.get_research(research_id)
+	var desc: String = def.get("description", "")
+
+	var unlock_names: Array[String] = []
+	for unlocked_id in def.get("unlocks", []):
+		unlock_names.append(BuildingManager.get_building_definition(unlocked_id).get("name", str(unlocked_id).capitalize()))
+	if not unlock_names.is_empty():
+		desc += "\nUnlocks: " + ", ".join(unlock_names)
+
+	if ResearchManager.is_researched(research_id):
+		show_tooltip(def.get("name", str(research_id).capitalize()), desc, "Researched", Color(0.4, 0.9, 0.4))
+		return
+
+	var missing: Array = ResearchManager.get_missing_prerequisites(research_id)
+	if not missing.is_empty():
+		var names: Array[String] = []
+		for req in missing:
+			names.append(ResearchManager.get_research_name(req))
+		desc += "\nRequires: " + ", ".join(names)
+
+	var cost: Dictionary = ResearchManager.get_cost(research_id)
+	show_tooltip(def.get("name", str(research_id).capitalize()), desc, "Cost: " + _format_cost(cost),
+		Color(0.4, 0.9, 0.4) if ResourceManager.can_afford(cost) else Color(0.9, 0.4, 0.4))
+
+
+func _on_research_pressed(research_id: String) -> void:
+	ResearchManager.research_tech(research_id)
+
+
+## Research finished (or loaded/reset): refresh everything that depends on unlocks.
+func _on_research_state_changed() -> void:
+	_refresh_research_rows()
+	_refresh_building_buttons()
+	if current_state == UIState.BUILDING_SELECTED and is_instance_valid(selected_placed_building) \
+			and not BuildingManager.is_merging:
+		_update_building_selection_info(selected_placed_building)
+
+
+func _show_research_required(building: Node3D) -> void:
+	var target_id := BuildingManager.get_upgrade_target_id(building)
+	var research_id := ResearchManager.get_research_for(target_id)
+	upgrade_cost_label.text = "Research required: " + ResearchManager.get_research_name(research_id)
+	upgrade_cost_label.add_theme_color_override("font_color", Color(0.9, 0.7, 0.3))
+	upgrade_button.disabled = true
 
 
 # ============================================
@@ -1073,6 +1369,8 @@ func _on_resource_changed(resource_name: String, _old_amount: int, new_amount: i
 	_refresh_building_buttons()
 	if panels["upgrade_menu"]["shown"]:
 		_refresh_upgrade_rows()
+	if panels["research_menu"]["shown"]:
+		_refresh_research_rows()
 	if current_state == UIState.BUILDING_SELECTED and is_instance_valid(selected_placed_building):
 		_update_building_selection_info(selected_placed_building)
 

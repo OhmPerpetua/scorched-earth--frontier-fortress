@@ -1,0 +1,151 @@
+{
+	"starting_unlocks": ["farm", "water_collector", "mine"],
+	"categories": {
+		"economy": {
+			"name": "Economy",
+			"order": 1
+		},
+		"industry": {
+			"name": "Industry",
+			"order": 2
+		},
+		"military": {
+			"name": "Military",
+			"order": 3
+		},
+		"settlement": {
+			"name": "Settlement",
+			"order": 4
+		}
+	},
+	"research": {
+		"farming_2": {
+			"name": "Fungiculture II",
+			"description": "Better spore beds. Lets you merge Mushroom Farms into Lv.2.",
+			"category": "economy",
+			"cost": {"iron_ore": 120, "mushrooms": 40},
+			"requires": [],
+			"unlocks": ["farm2"]
+		},
+		"farming_3": {
+			"name": "Fungiculture III",
+			"description": "Large-scale cultivation. Lv.3 Mushroom Farms.",
+			"category": "economy",
+			"cost": {"iron_ore": 300, "mushrooms": 120},
+			"requires": ["farming_2"],
+			"unlocks": ["farm3"]
+		},
+		"farming_4": {
+			"name": "Fungiculture IV",
+			"description": "Industrial mushroom halls. Lv.4 Mushroom Farms.",
+			"category": "economy",
+			"cost": {"iron_ore": 800, "mushrooms": 300},
+			"requires": ["farming_3"],
+			"unlocks": ["farm4"]
+		},
+		"water_2": {
+			"name": "Condensers II",
+			"description": "Larger condensing surfaces. Lv.2 Water Collectors.",
+			"category": "economy",
+			"cost": {"iron_ore": 120, "water": 40},
+			"requires": [],
+			"unlocks": ["water_collector2"]
+		},
+		"water_3": {
+			"name": "Condensers III",
+			"description": "Cooling towers. Lv.3 Water Collectors.",
+			"category": "economy",
+			"cost": {"iron_ore": 300, "water": 120},
+			"requires": ["water_2"],
+			"unlocks": ["water_collector3"]
+		},
+		"water_4": {
+			"name": "Condensers IV",
+			"description": "Atmospheric harvesting plants. Lv.4 Water Collectors.",
+			"category": "economy",
+			"cost": {"iron_ore": 800, "water": 300},
+			"requires": ["water_3"],
+			"unlocks": ["water_collector4"]
+		},
+		"housing_1": {
+			"name": "Bunk Shelters",
+			"description": "Cramped but safe sleeping quarters for your survivors.",
+			"category": "settlement",
+			"cost": {"iron_ore": 100, "mushrooms": 30, "water": 30},
+			"requires": [],
+			"unlocks": ["house"]
+		},
+		"smelting_1": {
+			"name": "Smelting",
+			"description": "Burn ore down into steel. Unlocks the Smelter.",
+			"category": "industry",
+			"cost": {"iron_ore": 150, "water": 40},
+			"requires": [],
+			"unlocks": ["smelter"]
+		},
+		"smelting_2": {
+			"name": "Heavy Smelting",
+			"description": "Bigger furnaces with a better ore-to-steel ratio. Smelter upgrade.",
+			"category": "industry",
+			"cost": {"iron_ore": 300, "steel": 30},
+			"requires": ["smelting_1"],
+			"unlocks": ["heavy_smelter"]
+		},
+		"smelting_3": {
+			"name": "Arc Smelting",
+			"description": "Electric arc furnaces powered by luminous pollen. Smelter upgrade.",
+			"category": "industry",
+			"cost": {"steel": 120, "luminous_pollen": 3},
+			"requires": ["smelting_2"],
+			"unlocks": ["arc_smelter"]
+		},
+		"cannon_workshop": {
+			"name": "Cannon Engineering",
+			"description": "Unlocks the Cannon Workshop (Minigame 1 upgrades).",
+			"category": "military",
+			"cost": {"iron_ore": 200, "steel": 10},
+			"requires": ["smelting_1"],
+			"unlocks": ["cannon_workshop"]
+		},
+		"armory": {
+			"name": "Armory Engineering",
+			"description": "Unlocks the Armory (Minigame 2 weapon and armor upgrades).",
+			"category": "military",
+			"cost": {"iron_ore": 200, "steel": 10},
+			"requires": ["smelting_1"],
+			"unlocks": ["armory"]
+		},
+		"mech_small": {
+			"name": "Mech Engineering",
+			"description": "Unlocks the Small Mech Bay (Minigame 3 upgrades).",
+			"category": "military",
+			"cost": {"steel": 50, "spore_sacs": 3},
+			"requires": ["armory"],
+			"unlocks": ["small_mech_bay"]
+		},
+		"mech_medium": {
+			"name": "Heavy Mech Engineering",
+			"description": "Unlocks the Medium Mech Bay (Minigame 4 upgrades).",
+			"category": "military",
+			"cost": {"steel": 120, "luminous_pollen": 3},
+			"requires": ["mech_small"],
+			"unlocks": ["medium_mech_bay"]
+		},
+		"mech_large": {
+			"name": "Titan-Class Engineering",
+			"description": "Unlocks the Large Mech Bay (Minigame 5 upgrades).",
+			"category": "military",
+			"cost": {"steel": 300, "titan_heart": 1},
+			"requires": ["mech_medium"],
+			"unlocks": ["large_mech_bay"]
+		},
+		"walls": {
+			"name": "Perimeter Walls",
+			"description": "Build walls to expand your settlement's borders.",
+			"category": "settlement",
+			"cost": {"iron_ore": 50},
+			"requires": [],
+			"unlocks": ["wall"]
+		}
+	}
+}
