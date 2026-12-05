@@ -2,7 +2,9 @@ extends Node
 
 # ResearchManager - Global Autoload Singleton
 # The research tree. A building (or building upgrade / merge result) can only be
-# built until the research that unlocks it has been completed.
+# built once the research that unlocks it has been completed.
+# Research is paid for up front (resources), then takes TOKENS: every token earned in a
+# minigame advances all running research by 1 (see TokenManager).
 # Add to Project > Project Settings > Autoload as "ResearchManager".
 #
 # Asking "may the player use this?" (building ids and upgrade/merge target ids
@@ -12,17 +14,23 @@ extends Node
 # ---------------------------------------------------------------------------
 # research_data.json format
 # ---------------------------------------------------------------------------
-# "starting_unlocks": ["farm", "mine", ...]      unlocked from the start
+# "starting_unlocks": ["farm", "mine", ...]      unlocked from the start WITHOUT a tree node
+#                                                (normally empty - give the building a node instead)
 # "categories": { "<id>": {"name": "Economy", "order": 1} }
 # "research": {
 #     "<research_id>": {
 #         "name": "...", "description": "...", "category": "<category id>",
-#         "cost":     {"iron_ore": 100},          paid when researching
+#         "cost":     {"iron_ore": 100},          paid when the research is started
+#         "tokens":   3,                          tokens it takes to finish (0 = instant)
+#         "default":  true,                       optional: already researched from the start
+#                                                 (use an empty "cost"). This is how the first
+#                                                 buildings appear in the tree, unlocked.
 #         "requires": ["<research_id>", ...],     must be researched first
 #         "unlocks":  ["<building or upgrade id>", ...]
 #     }
 # }
 
+signal research_started(research_id: String)
 signal research_completed(research_id: String)
 ## Emitted after any change (researched, loaded, reset) so UIs can refresh.
 signal research_state_changed()
@@ -34,12 +42,14 @@ var categories: Dictionary = {}
 var research: Dictionary = {}       # research_id -> definition
 
 var researched: Dictionary = {}     # research_id -> true
+var in_progress: Dictionary = {}    # research_id -> TokenManager.tokens_total when it was started
 var _unlock_source: Dictionary = {} # building/upgrade id -> research_id that unlocks it
 var _depth_cache: Dictionary = {}
 
 
 func _ready() -> void:
 	_load_data()
+	TokenManager.token_earned.connect(_on_token_earned)
 	# After every autoload (BuildingManager included) has finished loading.
 	call_deferred("_validate_against_buildings")
 
@@ -79,6 +89,15 @@ func _load_data() -> void:
 		for unlocked_id in research[research_id].get("unlocks", []):
 			if not _unlock_source.has(unlocked_id):
 				_unlock_source[unlocked_id] = research_id
+
+	_apply_defaults()
+
+
+## Research marked "default" is known from the start and can never be lost.
+func _apply_defaults() -> void:
+	for research_id in research:
+		if research[research_id].get("default", false):
+			researched[research_id] = true
 
 
 ## Warns about buildings nobody can ever unlock (typo in the data), instead of
@@ -132,6 +151,27 @@ func is_researched(research_id: String) -> bool:
 	return researched.has(research_id)
 
 
+## True for the nodes the player starts with (researched without paying).
+func is_default(research_id: String) -> bool:
+	return get_research(research_id).get("default", false)
+
+
+func is_in_progress(research_id: String) -> bool:
+	return in_progress.has(research_id)
+
+
+## Tokens the research takes in total.
+func get_required_tokens(research_id: String) -> int:
+	return int(get_research(research_id).get("tokens", 0))
+
+
+## Tokens already earned toward a running research (progress = tokens since it started).
+func get_progress(research_id: String) -> int:
+	if not in_progress.has(research_id):
+		return get_required_tokens(research_id) if is_researched(research_id) else 0
+	return clampi(TokenManager.tokens_total - int(in_progress[research_id]), 0, get_required_tokens(research_id))
+
+
 func get_missing_prerequisites(research_id: String) -> Array:
 	var missing: Array = []
 	for req in get_research(research_id).get("requires", []):
@@ -145,7 +185,7 @@ func prerequisites_met(research_id: String) -> bool:
 
 
 func can_research(research_id: String) -> bool:
-	if not research.has(research_id) or is_researched(research_id):
+	if not research.has(research_id) or is_researched(research_id) or is_in_progress(research_id):
 		return false
 	if not prerequisites_met(research_id):
 		return false
@@ -196,15 +236,41 @@ func get_research_ids_in_category(category_id: String) -> Array:
 # ACTIONS
 # ============================================
 
+## Pays for the research and starts it. It finishes after its token count
+## (or immediately when it takes 0 tokens).
 func research_tech(research_id: String) -> bool:
 	if not can_research(research_id):
 		return false
 	if not ResourceManager.spend(get_cost(research_id)):
 		return false
+	if get_required_tokens(research_id) <= 0:
+		_complete(research_id)
+		return true
+	in_progress[research_id] = TokenManager.tokens_total
+	research_started.emit(research_id)
+	research_state_changed.emit()
+	return true
+
+
+func _on_token_earned(_total_tokens: int, _source: String) -> void:
+	# Every token advances all running research by 1; research_state_changed lets UIs redraw.
+	if in_progress.is_empty():
+		return
+	_check_completions()
+	research_state_changed.emit()
+
+
+func _check_completions() -> void:
+	for research_id in in_progress.keys():
+		if get_progress(research_id) >= get_required_tokens(research_id):
+			_complete(research_id)
+
+
+func _complete(research_id: String) -> void:
+	in_progress.erase(research_id)
 	researched[research_id] = true
 	research_completed.emit(research_id)
 	research_state_changed.emit()
-	return true
 
 
 # ============================================
@@ -212,17 +278,27 @@ func research_tech(research_id: String) -> bool:
 # ============================================
 
 func get_save_data() -> Dictionary:
-	return {"researched": researched.keys()}
+	return {"researched": researched.keys(), "in_progress": in_progress.duplicate()}
 
 
 func load_save_data(data: Dictionary) -> void:
 	researched.clear()
+	_apply_defaults()
+	in_progress.clear()
 	for research_id in data.get("researched", []):
 		if research.has(research_id):  # ignore research that no longer exists
 			researched[research_id] = true
+	var saved_progress: Dictionary = data.get("in_progress", {})
+	for research_id in saved_progress:
+		if research.has(research_id) and not researched.has(research_id):
+			in_progress[research_id] = int(saved_progress[research_id])
+	# Tokens earned in a minigame after the last save may already have finished some
+	_check_completions()
 	research_state_changed.emit()
 
 
 func reset_research() -> void:
 	researched.clear()
+	in_progress.clear()
+	_apply_defaults()
 	research_state_changed.emit()

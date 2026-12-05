@@ -11,11 +11,24 @@ const SAVE_PATH := "user://game_save.json"
 const TEMP_SAVE_PATH := "user://game_save.tmp"
 const MAX_OFFLINE_HOURS := 24.0
 
+# Safety copies. BACKUP is the save as it was when this play session started,
+# BACKUP2 the one from the session before. CORRUPT keeps a damaged save for inspection.
+const BACKUP_PATH := "user://game_save.bak"
+const BACKUP2_PATH := "user://game_save.bak2"
+const CORRUPT_PATH := "user://game_save.corrupt.json"
+
 @export var autosave_interval: float = 60.0
 var autosave_enabled: bool = true
 
 var _autosave_timer: Timer = null
 var _is_saving: bool = false
+
+# Saving is blocked until load_game() has run to the very end. Before that the
+# in-memory state is just the defaults, and writing it would wipe the real save
+# (e.g. closing the window or alt-tabbing while still on a menu). If loading
+# aborts halfway because of a script error this stays false, protecting the file.
+var _save_allowed: bool = false
+var _blocked_warning_shown: bool = false
 
 # Cache of last known-good buildings data.
 # Used to prevent an invalid-state autosave from wiping the buildings list.
@@ -105,11 +118,17 @@ func save_game():
 	building data is preserved)."""
 	if _is_saving:
 		return
+	if not _save_allowed:
+		if not _blocked_warning_shown:
+			push_warning("SaveManager: Not saving - the game has not finished loading, so this would overwrite your save with default data")
+			_blocked_warning_shown = true
+		return
 	_is_saving = true
 
 	save_data["version"] = 1
 	save_data["last_save_timestamp"] = Time.get_unix_time_from_system()
 	save_data["resources"] = ResourceManager.resources.duplicate()
+	save_data["tokens"] = TokenManager.get_save_data()
 	save_data["research"] = ResearchManager.get_save_data()
 
 	if _can_save_buildings():
@@ -201,8 +220,33 @@ func _promote_temp_save() -> void:
 	else:
 		push_error("SaveManager: Could not promote temp save file!")
 
+## The parsed save at `path`, or {} if it is missing, unreadable or not a JSON object.
+func _read_save_file(path: String) -> Dictionary:
+	var file := FileAccess.open(path, FileAccess.READ)
+	if not file:
+		return {}
+	var text := file.get_as_text()
+	file.close()
+	var json := JSON.new()
+	if text.is_empty() or json.parse(text) != OK:
+		return {}
+	var data = json.get_data()
+	return data if data is Dictionary else {}
+
+
+## Keeps copies of the save as this session found it (two sessions deep).
+func _snapshot_save_at_startup() -> void:
+	if FileAccess.file_exists(BACKUP_PATH):
+		DirAccess.copy_absolute(BACKUP_PATH, BACKUP2_PATH)
+	DirAccess.copy_absolute(SAVE_PATH, BACKUP_PATH)
+
+
 func load_game():
 	"""Load game and calculate offline production."""
+
+	# Nothing may be saved until this function has run to the end.
+	_save_allowed = false
+	_blocked_warning_shown = false
 
 	# Recover interrupted write. The temp file is only trusted if it is a complete,
 	# parseable save - a half-written one must never replace a good main save.
@@ -214,62 +258,75 @@ func load_game():
 			push_warning("SaveManager: Temp save is incomplete - discarding it, keeping main save")
 			DirAccess.remove_absolute(TEMP_SAVE_PATH)
 
-	if not FileAccess.file_exists(SAVE_PATH):
-		print("SaveManager: No save file found, starting fresh")
+	var loaded: Dictionary = {}
+	var loaded_from_main := false
+	if FileAccess.file_exists(SAVE_PATH):
+		loaded = _read_save_file(SAVE_PATH)
+		loaded_from_main = not loaded.is_empty()
+		if loaded.is_empty():
+			# Damaged save: keep it for inspection, then fall back to the newest good backup.
+			push_error("SaveManager: The save file is damaged - copy kept as %s, trying backups" % CORRUPT_PATH)
+			DirAccess.copy_absolute(SAVE_PATH, CORRUPT_PATH)
+			for backup_path in [BACKUP_PATH, BACKUP2_PATH]:
+				loaded = _read_save_file(backup_path)
+				if not loaded.is_empty():
+					push_warning("SaveManager: Restored the game from " + backup_path)
+					break
+
+	if loaded.is_empty():
+		print("SaveManager: No usable save found, starting fresh")
 		_initial_load_done = true
+		_save_allowed = true
 		game_loaded.emit()
 		return
 
-	var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
-	if not file:
-		push_error("SaveManager: Could not open save file")
-		_initial_load_done = true
-		game_loaded.emit()
-		return
-
-	var json_text := file.get_as_text()
-	file.close()
-
-	var json := JSON.new()
-	if json.parse(json_text) != OK:
-		push_error("SaveManager: Failed to parse save file")
-		_initial_load_done = true
-		game_loaded.emit()
-		return
-
-	save_data = json.get_data()
+	save_data = loaded
 
 	# [SCENE-REENTRY] On second and subsequent main_world._ready() calls
 	# (i.e., returning from a minigame), only rebuild building NODES.
-	# Do NOT overwrite runtime resources — they may have been modified
+	# Do NOT overwrite runtime resources - they may have been modified
 	# during the minigame (rewards, costs) and the autoload state is
 	# already the source of truth.
 	if _initial_load_done:
-		print("SaveManager: Scene re-entry — rebuilding building nodes only")
+		print("SaveManager: Scene re-entry - rebuilding building nodes only")
 		if save_data.has("buildings"):
 			BuildingManager.load_save_data(save_data["buildings"])
 		if save_data.has("wall_system"):
 			WallManager.load_save_data(save_data["wall_system"])
+		_save_allowed = true
 		game_loaded.emit()
 		return
 
 	_initial_load_done = true
 
+	# Safety copy of the save exactly as this session found it.
+	if loaded_from_main:
+		_snapshot_save_at_startup()
+
 	# Load resources.
 	if save_data.has("resources"):
 		for res_id in save_data["resources"]:
+			# Resources that no longer exist (e.g. scrap before the economy rework) are dropped.
+			if not ResourceManager.resource_definitions.has(res_id):
+				continue
 			# JSON has no int type: whole numbers come back as floats. Store ints.
 			var amount = save_data["resources"][res_id]
 			if typeof(amount) == TYPE_INT or typeof(amount) == TYPE_FLOAT:
 				ResourceManager.resources[res_id] = int(amount)
 		ResourceManager.resources_loaded.emit()
 
+	# Load tokens first: research and construction measure their progress against them.
+	if save_data.has("tokens"):
+		TokenManager.load_save_data(save_data["tokens"])
+
 	# Load research (what the player has unlocked).
 	if save_data.has("research"):
 		ResearchManager.load_save_data(save_data["research"])
 
 	# Load buildings (recreates nodes).
+	var saved_building_count := 0
 	if save_data.has("buildings"):
+		saved_building_count = save_data["buildings"].size()
 		_cached_buildings_data = save_data["buildings"]
 		BuildingManager.load_save_data(save_data["buildings"])
 
@@ -279,7 +336,18 @@ func load_game():
 
 	_calculate_offline_production()
 
-	print("SaveManager: Game loaded")
+	var created_count: int = BuildingManager.get_all_buildings().size()
+	print("SaveManager: Game loaded - %d of %d saved buildings created, %d researched, %d tokens" % [
+		created_count, saved_building_count, ResearchManager.researched.size(), TokenManager.tokens_total])
+
+	# A save full of buildings that produced none means loading went wrong. Keep saving
+	# blocked so the good file on disk is not overwritten with an empty world.
+	if saved_building_count > 0 and created_count == 0:
+		push_error("SaveManager: The save lists %d buildings but none could be created - saving stays blocked so the file is not overwritten. Check the errors above." % saved_building_count)
+		game_loaded.emit()
+		return
+
+	_save_allowed = true
 	game_loaded.emit()
 
 # ============================================
@@ -392,10 +460,15 @@ func delete_save():
 		print("SaveManager: Save deleted")
 	if FileAccess.file_exists(TEMP_SAVE_PATH):
 		DirAccess.remove_absolute(TEMP_SAVE_PATH)
+	for extra_path in [BACKUP_PATH, BACKUP2_PATH, CORRUPT_PATH]:
+		if FileAccess.file_exists(extra_path):
+			DirAccess.remove_absolute(extra_path)
 	# Reset session state so the next load is a fresh, full load.
+	_save_allowed = false
 	_initial_load_done = false
 	_cached_buildings_data = []
 	# Research and minigame upgrades are part of the same progress: start over too.
+	TokenManager.reset_tokens()
 	ResearchManager.reset_research()
 	UpgradeManager.reset_upgrades()
 

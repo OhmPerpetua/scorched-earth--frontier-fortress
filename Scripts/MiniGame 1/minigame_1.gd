@@ -129,6 +129,7 @@ func _start_game() -> void:
 	game_over.visible = false
 	_clear_field()
 	stats.reset()
+	_tokens_awarded = 0.0
 	_spawn_timer = 0.0
 	_next_spawn = 0.5
 	_shake = 0.0
@@ -171,7 +172,19 @@ func _return_to_menu() -> void:
 	_show_menu()
 
 
+# Score already reported to TokenManager this run (tokens advance construction and research).
+var _tokens_awarded: float = 0.0
+
+## Reports newly gained score to TokenManager. Cheap, so it can run every frame.
+func _sync_tokens() -> void:
+	var score := float(stats.combat_score())
+	if score > _tokens_awarded:
+		TokenManager.add_score("minigame_1", score - _tokens_awarded)
+		_tokens_awarded = score
+
+
 func _exit_to_main_world() -> void:
+	_sync_tokens()
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 	if ResourceLoader.exists(MAIN_WORLD_SCENE):
 		get_tree().change_scene_to_file(MAIN_WORLD_SCENE)
@@ -180,6 +193,7 @@ func _exit_to_main_world() -> void:
 
 
 func _end_game() -> void:
+	_sync_tokens()
 	state = State.GAME_OVER
 	_set_game_active(false)
 	hud.visible = false
@@ -235,6 +249,7 @@ func _process(delta: float) -> void:
 
 
 func _update_hud() -> void:
+	_sync_tokens()
 	hud.set_score(stats.combat_score())
 	hud.set_escaped(stats.escaped, max_escaped)
 	hud.set_threat(_speed_mult())

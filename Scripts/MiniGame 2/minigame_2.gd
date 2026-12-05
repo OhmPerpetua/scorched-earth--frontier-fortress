@@ -210,6 +210,7 @@ func _on_player_hurt() -> void:
 
 func _on_enemy_killed(weapon_type: String, points: int, pos: Vector2) -> void:
 	stats.add_kill(weapon_type, points)
+	TokenManager.add_score("minigame_2", points)  # tokens advance construction and research
 	if weapon_type == "knife":
 		_spawn_popup(pos + Vector2(0.0, -200.0), "+%d  KNIFE" % points, Color(1.0, 0.82, 0.3), 34)
 	else:

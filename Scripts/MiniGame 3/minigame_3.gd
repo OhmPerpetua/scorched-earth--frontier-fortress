@@ -180,6 +180,7 @@ func _reset_run() -> void:
 	_pending_levels = 0
 	_current_options = []
 	stats.reset(MG3Player.START_HP)
+	_tokens_awarded = 0.0
 	hud.hide_boss()
 	player.reset()
 	_refresh_xp_hud()
@@ -218,7 +219,19 @@ func _return_to_menu() -> void:
 	_show_menu()
 
 
+# Score already reported to TokenManager this run (tokens advance construction and research).
+var _tokens_awarded: float = 0.0
+
+## Reports newly gained score to TokenManager. Cheap, so it can run every frame.
+func _sync_tokens() -> void:
+	var score := float(stats.total_points())
+	if score > _tokens_awarded:
+		TokenManager.add_score("minigame_3", score - _tokens_awarded)
+		_tokens_awarded = score
+
+
 func _exit_to_main_world() -> void:
+	_sync_tokens()
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 	if ResourceLoader.exists(MAIN_WORLD_SCENE):
 		get_tree().change_scene_to_file(MAIN_WORLD_SCENE)
@@ -602,6 +615,7 @@ func _continue_endless() -> void:
 
 
 func _on_player_died() -> void:
+	_sync_tokens()
 	state = State.GAME_OVER
 	# Let the killing blow play out for a moment before showing the screen.
 	await get_tree().create_timer(0.6).timeout
@@ -615,6 +629,7 @@ func _on_player_died() -> void:
 
 # =================================================================== HUD
 func _update_hud(delta: float) -> void:
+	_sync_tokens()
 	hud.set_time(stats.time)
 	hud.set_score(stats.total_points())
 	hud.set_kills(stats.kills)

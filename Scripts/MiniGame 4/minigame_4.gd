@@ -154,6 +154,7 @@ func _reset_run() -> void:
 	_death_countdown = 0.0
 	_shake = 0.0
 	stats.reset()
+	_tokens_awarded = 0.0
 	hud.hide_boss()
 	player.reset()
 
@@ -199,7 +200,19 @@ func _return_to_menu() -> void:
 	_show_menu()
 
 
+# Score already reported to TokenManager this run (tokens advance construction and research).
+var _tokens_awarded: float = 0.0
+
+## Reports newly gained score to TokenManager. Cheap, so it can run every frame.
+func _sync_tokens() -> void:
+	var score := float(stats.total_points())
+	if score > _tokens_awarded:
+		TokenManager.add_score("minigame_4", score - _tokens_awarded)
+		_tokens_awarded = score
+
+
 func _exit_to_main_world() -> void:
+	_sync_tokens()
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 	if ResourceLoader.exists(MAIN_WORLD_SCENE):
 		get_tree().change_scene_to_file(MAIN_WORLD_SCENE)
@@ -417,6 +430,7 @@ func _on_player_died() -> void:
 
 
 func _show_game_over() -> void:
+	_sync_tokens()
 	state = State.GAME_OVER
 	_set_world_active(false)
 	hud.visible = false
@@ -426,6 +440,7 @@ func _show_game_over() -> void:
 
 # =================================================================== HUD
 func _update_hud(delta: float) -> void:
+	_sync_tokens()
 	hud.set_score(stats.total_points())
 	if boss != null and is_instance_valid(boss) and not boss.dead:
 		hud.set_boss(boss.boss_name, boss.current_phase_name(), boss.hp, boss.max_hp)

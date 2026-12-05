@@ -31,7 +31,6 @@ material = SubResource("ShaderMaterial_grass")
 script = ExtResource("1_xxdxq")
 
 [node name="GameUIController" parent="." instance=ExtResource("2_x4118")]
-position = Vector2(355.23773, 109.99545)
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
 transform = Transform3D(0.9154239, 0.18838727, -0.35568157, 0.40249115, -0.4284671, 0.8089604, 0, -0.88370025, -0.46805328, -12.726541, 19.15626, -6.66518)

@@ -1,5 +1,5 @@
 {
-	"starting_unlocks": ["farm", "water_collector", "mine"],
+	"starting_unlocks": [],
 	"categories": {
 		"economy": {
 			"name": "Economy",
@@ -19,12 +19,23 @@
 		}
 	},
 	"research": {
+		"farming_1": {
+			"name": "Fungiculture I",
+			"description": "Basic spore beds. Grows mushrooms to feed your people.",
+			"category": "economy",
+			"default": true,
+			"cost": {},
+			"tokens": 0,
+			"requires": [],
+			"unlocks": ["farm"]
+		},
 		"farming_2": {
 			"name": "Fungiculture II",
 			"description": "Better spore beds. Lets you merge Mushroom Farms into Lv.2.",
 			"category": "economy",
 			"cost": {"iron_ore": 120, "mushrooms": 40},
-			"requires": [],
+			"tokens": 2,
+			"requires": ["farming_1"],
 			"unlocks": ["farm2"]
 		},
 		"farming_3": {
@@ -32,6 +43,7 @@
 			"description": "Large-scale cultivation. Lv.3 Mushroom Farms.",
 			"category": "economy",
 			"cost": {"iron_ore": 300, "mushrooms": 120},
+			"tokens": 4,
 			"requires": ["farming_2"],
 			"unlocks": ["farm3"]
 		},
@@ -40,15 +52,27 @@
 			"description": "Industrial mushroom halls. Lv.4 Mushroom Farms.",
 			"category": "economy",
 			"cost": {"iron_ore": 800, "mushrooms": 300},
+			"tokens": 6,
 			"requires": ["farming_3"],
 			"unlocks": ["farm4"]
+		},
+		"water_1": {
+			"name": "Condensers I",
+			"description": "Simple dew traps that collect clean water from the air.",
+			"category": "economy",
+			"default": true,
+			"cost": {},
+			"tokens": 0,
+			"requires": [],
+			"unlocks": ["water_collector"]
 		},
 		"water_2": {
 			"name": "Condensers II",
 			"description": "Larger condensing surfaces. Lv.2 Water Collectors.",
 			"category": "economy",
 			"cost": {"iron_ore": 120, "water": 40},
-			"requires": [],
+			"tokens": 2,
+			"requires": ["water_1"],
 			"unlocks": ["water_collector2"]
 		},
 		"water_3": {
@@ -56,6 +80,7 @@
 			"description": "Cooling towers. Lv.3 Water Collectors.",
 			"category": "economy",
 			"cost": {"iron_ore": 300, "water": 120},
+			"tokens": 4,
 			"requires": ["water_2"],
 			"unlocks": ["water_collector3"]
 		},
@@ -64,23 +89,27 @@
 			"description": "Atmospheric harvesting plants. Lv.4 Water Collectors.",
 			"category": "economy",
 			"cost": {"iron_ore": 800, "water": 300},
+			"tokens": 6,
 			"requires": ["water_3"],
 			"unlocks": ["water_collector4"]
 		},
-		"housing_1": {
-			"name": "Bunk Shelters",
-			"description": "Cramped but safe sleeping quarters for your survivors.",
-			"category": "settlement",
-			"cost": {"iron_ore": 100, "mushrooms": 30, "water": 30},
+		"mining_1": {
+			"name": "Mining",
+			"description": "Dig ore out of the ground. Your income and building material.",
+			"category": "industry",
+			"default": true,
+			"cost": {},
+			"tokens": 0,
 			"requires": [],
-			"unlocks": ["house"]
+			"unlocks": ["mine"]
 		},
 		"smelting_1": {
 			"name": "Smelting",
 			"description": "Burn ore down into steel. Unlocks the Smelter.",
 			"category": "industry",
 			"cost": {"iron_ore": 150, "water": 40},
-			"requires": [],
+			"tokens": 2,
+			"requires": ["mining_1"],
 			"unlocks": ["smelter"]
 		},
 		"smelting_2": {
@@ -88,6 +117,7 @@
 			"description": "Bigger furnaces with a better ore-to-steel ratio. Smelter upgrade.",
 			"category": "industry",
 			"cost": {"iron_ore": 300, "steel": 30},
+			"tokens": 4,
 			"requires": ["smelting_1"],
 			"unlocks": ["heavy_smelter"]
 		},
@@ -96,6 +126,7 @@
 			"description": "Electric arc furnaces powered by luminous pollen. Smelter upgrade.",
 			"category": "industry",
 			"cost": {"steel": 120, "luminous_pollen": 3},
+			"tokens": 6,
 			"requires": ["smelting_2"],
 			"unlocks": ["arc_smelter"]
 		},
@@ -104,6 +135,7 @@
 			"description": "Unlocks the Cannon Workshop (Minigame 1 upgrades).",
 			"category": "military",
 			"cost": {"iron_ore": 200, "steel": 10},
+			"tokens": 3,
 			"requires": ["smelting_1"],
 			"unlocks": ["cannon_workshop"]
 		},
@@ -112,6 +144,7 @@
 			"description": "Unlocks the Armory (Minigame 2 weapon and armor upgrades).",
 			"category": "military",
 			"cost": {"iron_ore": 200, "steel": 10},
+			"tokens": 3,
 			"requires": ["smelting_1"],
 			"unlocks": ["armory"]
 		},
@@ -120,6 +153,7 @@
 			"description": "Unlocks the Small Mech Bay (Minigame 3 upgrades).",
 			"category": "military",
 			"cost": {"steel": 50, "spore_sacs": 3},
+			"tokens": 4,
 			"requires": ["armory"],
 			"unlocks": ["small_mech_bay"]
 		},
@@ -128,6 +162,7 @@
 			"description": "Unlocks the Medium Mech Bay (Minigame 4 upgrades).",
 			"category": "military",
 			"cost": {"steel": 120, "luminous_pollen": 3},
+			"tokens": 6,
 			"requires": ["mech_small"],
 			"unlocks": ["medium_mech_bay"]
 		},
@@ -136,14 +171,25 @@
 			"description": "Unlocks the Large Mech Bay (Minigame 5 upgrades).",
 			"category": "military",
 			"cost": {"steel": 300, "titan_heart": 1},
+			"tokens": 9,
 			"requires": ["mech_medium"],
 			"unlocks": ["large_mech_bay"]
+		},
+		"housing_1": {
+			"name": "Bunk Shelters",
+			"description": "Cramped but safe sleeping quarters for your survivors.",
+			"category": "settlement",
+			"cost": {"iron_ore": 100, "mushrooms": 30, "water": 30},
+			"tokens": 2,
+			"requires": [],
+			"unlocks": ["house"]
 		},
 		"walls": {
 			"name": "Perimeter Walls",
 			"description": "Build walls to expand your settlement's borders.",
 			"category": "settlement",
 			"cost": {"iron_ore": 50},
+			"tokens": 1,
 			"requires": [],
 			"unlocks": ["wall"]
 		}

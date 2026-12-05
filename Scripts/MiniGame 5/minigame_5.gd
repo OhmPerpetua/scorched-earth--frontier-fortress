@@ -251,8 +251,12 @@ func _finish_turn() -> void:
 	hud.show_banner("ROUND %d" % _round_number(), "%s\n%s" % [boss.boss_name, hint], 2.6)
 
 
+# Extra token score for beating a boss (on top of the damage dealt).
+const TOKEN_SCORE_PER_BOSS := 100.0
+
 func _on_boss_defeated() -> void:
 	stats.bosses_defeated += 1
+	TokenManager.add_score("minigame_5", TOKEN_SCORE_PER_BOSS)
 	player.input_enabled = false
 	hud.hide_boss()
 	hud.clear_warning()
@@ -404,6 +408,7 @@ func _on_punch(zone: int, power: float, _arm_side: int) -> void:
 		return
 	var amount: float = res["damage"]
 	stats.damage_dealt += amount
+	TokenManager.add_score("minigame_5", amount)  # tokens advance construction and research
 	var pos := boss.zone_global_point(zone)
 	if res["guarded"]:
 		_spawn_fx(pos, "BLOCKED", Color(0.7, 0.75, 0.8), 40.0, 26)

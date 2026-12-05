@@ -15,7 +15,7 @@
 				"amount": 1,
 				"interval": 1.0
 			},
-			"build_time": 0.0,
+			"build_tokens": 0,
 			"merge_into": "farm2",
 			"merge_bonus": 0.5
 		},
@@ -34,7 +34,7 @@
 				"amount": 1,
 				"interval": 2.0
 			},
-			"build_time": 1.0,
+			"build_tokens": 1,
 			"merge_into": "water_collector2",
 			"merge_bonus": 0.5
 		},
@@ -53,7 +53,7 @@
 				"amount": 2,
 				"interval": 3.0
 			},
-			"build_time": 3.0
+			"build_tokens": 1
 		},
 		"smelter": {
 			"name": "Smelter",
@@ -73,7 +73,7 @@
 					"iron_ore": 2
 				}
 			},
-			"build_time": 4.0,
+			"build_tokens": 2,
 			"upgrades_to": "heavy_smelter",
 			"upgrade_cost": {
 				"steel": 40,
@@ -92,7 +92,7 @@
 			},
 			"production": null,
 			"population_bonus": 5,
-			"build_time": 2.0
+			"build_tokens": 1
 		},
 		"cannon_workshop": {
 			"name": "Cannon Workshop",
@@ -107,7 +107,7 @@
 			},
 			"production": null,
 			"max_count": 1,
-			"build_time": 5.0
+			"build_tokens": 2
 		},
 		"armory": {
 			"name": "Armory",
@@ -122,7 +122,7 @@
 			},
 			"production": null,
 			"max_count": 1,
-			"build_time": 5.0
+			"build_tokens": 2
 		},
 		"small_mech_bay": {
 			"name": "Small Mech Bay",
@@ -137,7 +137,7 @@
 			},
 			"production": null,
 			"max_count": 1,
-			"build_time": 8.0
+			"build_tokens": 3
 		},
 		"medium_mech_bay": {
 			"name": "Medium Mech Bay",
@@ -152,7 +152,7 @@
 			},
 			"production": null,
 			"max_count": 1,
-			"build_time": 12.0
+			"build_tokens": 4
 		},
 		"large_mech_bay": {
 			"name": "Large Mech Bay",
@@ -167,7 +167,7 @@
 			},
 			"production": null,
 			"max_count": 1,
-			"build_time": 20.0
+			"build_tokens": 6
 		},
 		"wall": {
 			"name": "Wall",
@@ -180,7 +180,7 @@
 				"iron_ore": 5
 			},
 			"production": null,
-			"build_time": 1.0
+			"build_tokens": 0
 		}
 	},
 	"categories": {
@@ -215,7 +215,7 @@
 				"amount": 2.5,
 				"interval": 1.0
 			},
-			"build_time": 0.0,
+			"build_tokens": 0,
 			"merge_into": "farm3",
 			"merge_bonus": 0.5
 		},
@@ -232,7 +232,7 @@
 				"amount": 5.5,
 				"interval": 1.0
 			},
-			"build_time": 0.0,
+			"build_tokens": 0,
 			"merge_into": "farm4",
 			"merge_bonus": 0.5
 		},
@@ -249,7 +249,7 @@
 				"amount": 11.5,
 				"interval": 1.0
 			},
-			"build_time": 0.0
+			"build_tokens": 0
 		},
 		"water_collector2": {
 			"name": "Water Collector Lv.2",
@@ -264,7 +264,7 @@
 				"amount": 2.5,
 				"interval": 2.0
 			},
-			"build_time": 0.0,
+			"build_tokens": 0,
 			"merge_into": "water_collector3",
 			"merge_bonus": 0.5
 		},
@@ -281,7 +281,7 @@
 				"amount": 5.5,
 				"interval": 2.0
 			},
-			"build_time": 0.0,
+			"build_tokens": 0,
 			"merge_into": "water_collector4",
 			"merge_bonus": 0.5
 		},
@@ -298,7 +298,7 @@
 				"amount": 11.5,
 				"interval": 2.0
 			},
-			"build_time": 0.0
+			"build_tokens": 0
 		},
 		"heavy_smelter": {
 			"name": "Heavy Smelter",
@@ -316,7 +316,7 @@
 					"iron_ore": 3
 				}
 			},
-			"build_time": 0.0,
+			"build_tokens": 0,
 			"upgrades_to": "arc_smelter",
 			"upgrade_cost": {
 				"steel": 120,
@@ -340,7 +340,7 @@
 					"iron_ore": 5
 				}
 			},
-			"build_time": 0.0
+			"build_tokens": 0
 		}
 	}
 }

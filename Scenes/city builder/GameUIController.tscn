@@ -1010,6 +1010,13 @@ horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
 
+[node name="ResearchProgress" type="ProgressBar" parent="UIRoot/Templates/ResearchNodeTemplate/VBox"]
+visible = false
+custom_minimum_size = Vector2(0, 10)
+layout_mode = 2
+max_value = 1.0
+show_percentage = false
+
 [node name="ResearchButton" type="Button" parent="UIRoot/Templates/ResearchNodeTemplate/VBox"]
 custom_minimum_size = Vector2(0, 30)
 layout_mode = 2

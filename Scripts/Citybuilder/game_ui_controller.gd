@@ -200,6 +200,10 @@ func _ready() -> void:
 	UpgradeManager.upgrades_loaded.connect(_refresh_upgrade_rows)
 	ResearchManager.research_state_changed.connect(_on_research_state_changed)
 
+	# Progress on construction and research advances in the background (the player never
+	# sees tokens), so the displays just need to redraw when it happens.
+	TokenManager.token_earned.connect(_on_progress_advanced)
+
 	# Buildings with a build limit (max_count) need their button refreshed on place/remove
 	BuildingManager.building_placed.connect(func(_b: Node3D, _p: Vector2i): _on_buildings_changed())
 	BuildingManager.building_removed.connect(func(_id: String, _p: Vector2i): _on_buildings_changed())
@@ -749,6 +753,10 @@ func _update_building_selection_info(building: Node3D) -> void:
 	else:
 		production_label.text = "Produces: ---"
 
+	# Under construction: simply how far along it is, "x/n"
+	if "state" in building and building.state == Building.BuildingState.CONSTRUCTING:
+		production_label.text = "Under construction: %d/%d" % [building.get_construction_done(), building.build_tokens]
+
 	# Upgrade info
 	if "building_id" in building:
 		if not BuildingManager.is_upgrade_unlocked(building):
@@ -878,6 +886,17 @@ func _open_minigame(scene_path: String) -> void:
 
 
 # ============================================
+# BACKGROUND PROGRESS (construction and research)
+# ============================================
+
+func _on_progress_advanced(_total: int, _source: String) -> void:
+	_refresh_research_rows()
+	if current_state == UIState.BUILDING_SELECTED and is_instance_valid(selected_placed_building) \
+			and not BuildingManager.is_merging:
+		_update_building_selection_info(selected_placed_building)
+
+
+# ============================================
 # RESEARCH MENU
 # ============================================
 # One tab per research category. Nodes come from ResearchManager (research_data.json),
@@ -963,6 +982,7 @@ func _build_research_menu() -> void:
 				"button": btn,
 				"status_label": card.get_node("VBox/StatusLabel") as Label,
 				"cost_label": card.get_node("VBox/CostLabel") as Label,
+				"progress": card.get_node("VBox/ResearchProgress") as ProgressBar,
 			}
 
 		_research_tab_pages[category_id] = {"page": page, "ids": ids}
@@ -1038,16 +1058,32 @@ func _refresh_research_rows() -> void:
 		var card := r["card"] as Control
 		var status := r["status_label"] as Label
 		var cost_label := r["cost_label"] as Label
+		var progress := r["progress"] as ProgressBar
 		var cost: Dictionary = ResearchManager.get_cost(research_id)
 		var missing: Array = ResearchManager.get_missing_prerequisites(research_id)
+		var needed_steps: int = ResearchManager.get_required_tokens(research_id)
+		var cost_text := _format_cost(cost)
+		progress.visible = false
 
 		if ResearchManager.is_researched(research_id):
-			status.text = "Researched"
+			var is_start: bool = ResearchManager.is_default(research_id)
+			status.text = "Starting technology" if is_start else "Researched"
 			status.add_theme_color_override("font_color", Color(0.4, 0.9, 0.4))
-			btn.text = "Researched"
+			btn.text = "Unlocked" if is_start else "Researched"
 			btn.disabled = true
 			cost_label.text = ""
 			card.modulate = Color(0.8, 1.0, 0.8)
+		elif ResearchManager.is_in_progress(research_id):
+			var done: int = ResearchManager.get_progress(research_id)
+			status.text = "Researching: %d/%d" % [done, needed_steps]
+			status.add_theme_color_override("font_color", Color(1.0, 0.85, 0.4))
+			btn.text = "In progress"
+			btn.disabled = true
+			cost_label.text = ""
+			progress.visible = true
+			progress.max_value = maxf(needed_steps, 1)
+			progress.value = done
+			card.modulate = Color(1.0, 0.95, 0.8)
 		elif not missing.is_empty():
 			var names: Array[String] = []
 			for req in missing:
@@ -1056,7 +1092,7 @@ func _refresh_research_rows() -> void:
 			status.add_theme_color_override("font_color", Color(0.9, 0.7, 0.3))
 			btn.text = "Locked"
 			btn.disabled = true
-			cost_label.text = _format_cost(cost)
+			cost_label.text = cost_text
 			cost_label.add_theme_color_override("font_color", Color(0.6, 0.6, 0.6))
 			card.modulate = Color(1, 1, 1, 0.6)
 		else:
@@ -1065,7 +1101,7 @@ func _refresh_research_rows() -> void:
 			status.add_theme_color_override("font_color", Color(0.7, 0.85, 1.0))
 			btn.text = "Research"
 			btn.disabled = not affordable
-			cost_label.text = _format_cost(cost)
+			cost_label.text = cost_text
 			cost_label.add_theme_color_override("font_color",
 				Color(0.4, 0.9, 0.4) if affordable else Color(0.9, 0.4, 0.4))
 			card.modulate = Color.WHITE
@@ -1106,8 +1142,15 @@ func _on_research_node_hover(research_id: String) -> void:
 	if not unlock_names.is_empty():
 		desc += "\nUnlocks: " + ", ".join(unlock_names)
 
+	if ResearchManager.is_in_progress(research_id):
+		show_tooltip(def.get("name", str(research_id).capitalize()), desc,
+			"Researching: %d/%d" % [ResearchManager.get_progress(research_id), ResearchManager.get_required_tokens(research_id)],
+			Color(1.0, 0.85, 0.4))
+		return
+
 	if ResearchManager.is_researched(research_id):
-		show_tooltip(def.get("name", str(research_id).capitalize()), desc, "Researched", Color(0.4, 0.9, 0.4))
+		show_tooltip(def.get("name", str(research_id).capitalize()), desc,
+			"Starting technology" if ResearchManager.is_default(research_id) else "Researched", Color(0.4, 0.9, 0.4))
 		return
 
 	var missing: Array = ResearchManager.get_missing_prerequisites(research_id)

@@ -1,0 +1,38 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Citybuilder/ConstructionProgress.gd" id="1_progress"]
+[ext_resource type="Shader" path="res://Shaders/progress_ring.gdshader" id="2_ring"]
+
+[sub_resource type="QuadMesh" id="QuadMesh_ring"]
+size = Vector2(1.8, 1.8)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ring"]
+resource_local_to_scene = true
+render_priority = 10
+shader = ExtResource("2_ring")
+shader_parameter/progress = 0.0
+shader_parameter/fill_color = Color(0.45, 0.9, 0.5, 1)
+shader_parameter/track_color = Color(0.12, 0.12, 0.12, 0.85)
+shader_parameter/inner_radius = 0.34
+shader_parameter/outer_radius = 0.48
+shader_parameter/backdrop_alpha = 0.45
+
+[node name="ConstructionProgress" type="Node3D"]
+script = ExtResource("1_progress")
+
+[node name="Ring" type="MeshInstance3D" parent="."]
+material_override = SubResource("ShaderMaterial_ring")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_ring")
+
+[node name="Label" type="Label3D" parent="."]
+pixel_size = 0.008
+billboard = 1
+no_depth_test = true
+render_priority = 11
+outline_render_priority = 10
+modulate = Color(1, 1, 1, 1)
+outline_modulate = Color(0, 0, 0, 1)
+text = "0/1"
+font_size = 64
+outline_size = 12

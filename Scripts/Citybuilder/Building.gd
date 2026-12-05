@@ -33,8 +33,13 @@ var production_interval: float = 1.0
 var consumes: Dictionary = {}
 
 # Construction
-var build_time: float = 0.0
+# Construction is measured in TOKENS (earned in minigames), not seconds.
+var build_tokens: int = 0
+# Value of TokenManager.tokens_total when construction began (-1 = not started yet).
+var construction_start_token: int = -1
+# 0..1, derived from the tokens above. Kept for the UI.
 var build_progress: float = 0.0
+var _progress_indicator: Node3D = null
 
 # Deferred start flag (for loading before _ready)
 var _pending_production_start: bool = false
@@ -51,6 +56,8 @@ var is_selected: bool = false
 const SELECTION_COLOR := Color(0.2, 0.8, 1.0, 1.0)  # Light blue
 const HOVER_COLOR := Color(1.0, 1.0, 0.5, 0.8)  # Light yellow
 const OUTLINE_SHADER_PATH := "res://Shaders/outline.gdshader"
+# Loading circle shown in front of the building while it is being constructed
+const CONSTRUCTION_PROGRESS_SCENE := "res://Scenes/city builder/ConstructionProgress.tscn"
 var outline_shader: Shader = null
 
 # Merge mode: candidates light up green while the player picks a partner
@@ -74,13 +81,19 @@ func _ready():
 		return
 	
 	# Start production if building doesn't require construction
-	if build_time <= 0:
+	if build_tokens <= 0:
 		state = BuildingState.ACTIVE
 		_start_production()
 		_play_animation("idle")
 	else:
 		state = BuildingState.CONSTRUCTING
+		if construction_start_token < 0:
+			construction_start_token = TokenManager.tokens_total
+		TokenManager.token_earned.connect(_on_token_earned)
+		_show_progress_indicator()
 		_play_animation("construct")
+		# Tokens may have been earned while the city was not loaded (inside a minigame)
+		_check_construction()
 
 func _setup_production_timer():
 	production_timer = Timer.new()
@@ -109,12 +122,6 @@ func _setup_interaction():
 		area.mouse_entered.connect(_on_mouse_entered)
 		area.mouse_exited.connect(_on_mouse_exited)
 
-func _process(delta: float):
-	if state == BuildingState.CONSTRUCTING:
-		build_progress += delta
-		if build_progress >= build_time:
-			_complete_construction()
-
 # ============================================
 # INITIALIZATION
 # ============================================
@@ -123,7 +130,7 @@ func initialize(data: Dictionary):
 	"""Initialize building with data from BuildingManager"""
 	building_id = data.get("id", "")
 	building_name = data.get("name", "Building")
-	build_time = data.get("build_time", 0.0)
+	build_tokens = int(data.get("build_tokens", 0))
 	level = int(data.get("level", 1))
 	
 	# Production settings
@@ -189,17 +196,66 @@ func get_production_info() -> Dictionary:
 # CONSTRUCTION
 # ============================================
 
+func _on_token_earned(_total_tokens: int, _source: String) -> void:
+	_check_construction()
+
+
+## Progress = tokens earned since construction began. Every token advances it by 1.
+func _check_construction() -> void:
+	if state != BuildingState.CONSTRUCTING:
+		return
+	var done := TokenManager.tokens_total - construction_start_token
+	build_progress = clampf(float(done) / float(maxi(build_tokens, 1)), 0.0, 1.0)
+	_update_progress_indicator(done)
+	if done >= build_tokens:
+		_complete_construction()
+
+
 func _complete_construction():
+	if TokenManager.token_earned.is_connected(_on_token_earned):
+		TokenManager.token_earned.disconnect(_on_token_earned)
 	state = BuildingState.ACTIVE
-	build_progress = build_time
+	build_progress = 1.0
+	_remove_progress_indicator()
 	construction_complete.emit(self)
 	_start_production()
 	_play_animation("idle")
 
 func get_build_progress() -> float:
-	if build_time <= 0:
+	if build_tokens <= 0:
 		return 1.0
-	return clamp(build_progress / build_time, 0.0, 1.0)
+	if state == BuildingState.CONSTRUCTING:
+		_check_construction()
+	return build_progress
+
+## Construction steps finished so far (shown to the player as "x/n" together with build_tokens).
+func get_construction_done() -> int:
+	if state != BuildingState.CONSTRUCTING:
+		return build_tokens
+	return clampi(TokenManager.tokens_total - construction_start_token, 0, build_tokens)
+
+
+# ---- loading circle in front of the building ----
+
+func _show_progress_indicator() -> void:
+	if _progress_indicator or not ResourceLoader.exists(CONSTRUCTION_PROGRESS_SCENE):
+		return
+	_progress_indicator = (load(CONSTRUCTION_PROGRESS_SCENE) as PackedScene).instantiate()
+	# Bigger buildings get a bigger circle, floating at about half their height
+	var footprint := BuildingManager.get_building_footprint(self)
+	var factor := clampf(1.0 + 0.3 * (maxi(footprint.x, footprint.y) - 1), 1.0, 3.5)
+	_progress_indicator.scale = Vector3.ONE * factor
+	_progress_indicator.position = Vector3(0.0, 1.5 * factor, 0.0)
+	add_child(_progress_indicator)  # added first: the indicator's nodes are ready when set_progress runs
+
+func _update_progress_indicator(done: int) -> void:
+	if is_instance_valid(_progress_indicator):
+		_progress_indicator.set_progress(clampi(done, 0, build_tokens), build_tokens)
+
+func _remove_progress_indicator() -> void:
+	if is_instance_valid(_progress_indicator):
+		_progress_indicator.queue_free()
+	_progress_indicator = null
 
 func is_constructed() -> bool:
 	return state == BuildingState.ACTIVE
@@ -372,6 +428,8 @@ func get_save_data() -> Dictionary:
 		"build_progress": build_progress,
 		"state": state
 	}
+	if state == BuildingState.CONSTRUCTING:
+		data["start_token"] = construction_start_token
 	# Only merged buildings have their own footprint and rotation to remember
 	if footprint_size != Vector2i.ZERO:
 		data["footprint_x"] = footprint_size.x
@@ -387,7 +445,8 @@ func load_save_data(data: Dictionary):
 	if saved_footprint != Vector2i.ZERO:
 		footprint_size = saved_footprint
 		rotation.y = float(data.get("rotation_y", rotation.y))
-	build_progress = data.get("build_progress", build_time)
+	build_progress = data.get("build_progress", 1.0)
+	construction_start_token = int(data.get("start_token", -1))
 	state = data.get("state", BuildingState.ACTIVE)
 	
 	if state == BuildingState.ACTIVE:
