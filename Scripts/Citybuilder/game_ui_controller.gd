@@ -43,6 +43,9 @@ enum SlideDirection { LEFT, RIGHT, TOP, BOTTOM }
 @export_group("Minigames")
 ## One scene path per button in the Deployment menu (in order). Empty = button disabled.
 @export var minigame_scenes: Array[String] = ["res://Scenes/Minigame 1/Minigame1.tscn"]
+## Building that must be FINISHED before each minigame button works (same order as the buttons).
+@export var minigame_required_buildings: Array[String] = ["cannon_workshop", "armory", "small_mech_bay", "medium_mech_bay", "large_mech_bay"]
+var _minigame_buttons: Array[Button] = []
 
 # ---------------------------------------------------------------------------
 # Node references (all defined in the .tscn with "Access as Unique Name")
@@ -84,6 +87,9 @@ enum SlideDirection { LEFT, RIGHT, TOP, BOTTOM }
 @onready var upgrade_scroll: ScrollContainer = %UpgradeScroll
 @onready var upgrade_list: Container = %UpgradeList
 @onready var upgrades_button: Button = %UpgradesButton
+@onready var action_button_1: Button = %ActionButton1
+@onready var action_button_2: Button = %ActionButton2
+var _action_refresh_timer: float = 0.0
 
 # Merge prompt
 @onready var merge_prompt: Control = %MergePrompt
@@ -393,6 +399,8 @@ func _connect_static_buttons() -> void:
 	upgrade_button.button_up.connect(_on_upgrade_button_up)
 
 	upgrades_button.pressed.connect(_on_open_upgrade_menu)
+	action_button_1.pressed.connect(_on_action_pressed.bind(0))
+	action_button_2.pressed.connect(_on_action_pressed.bind(1))
 	merge_cancel_button.pressed.connect(func(): BuildingManager.cancel_merge())
 	move_button.pressed.connect(_on_move_building)
 	destroy_button.pressed.connect(_on_destroy_building_request)
@@ -529,9 +537,37 @@ func _setup_minigame_buttons() -> void:
 	for child in minigame_list.get_children():
 		if child is Button:
 			var path: String = minigame_scenes[idx] if idx < minigame_scenes.size() else ""
-			child.disabled = (path == "")
 			child.pressed.connect(_open_minigame.bind(path))
+			child.set_meta("base_text", child.text)
+			_minigame_buttons.append(child)
 			idx += 1
+	SaveManager.game_loaded.connect(_refresh_minigame_buttons)
+	_refresh_minigame_buttons()
+
+
+## A minigame is playable once its building (e.g. the Cannon Workshop) is finished.
+func _is_building_finished(building_id: String) -> bool:
+	for building in BuildingManager.get_all_buildings():
+		if "building_id" in building and building.building_id == building_id \
+				and building.has_method("is_constructed") and building.is_constructed():
+			return true
+	return false
+
+
+func _refresh_minigame_buttons() -> void:
+	for i in _minigame_buttons.size():
+		var button := _minigame_buttons[i]
+		var path: String = minigame_scenes[i] if i < minigame_scenes.size() else ""
+		var required: String = minigame_required_buildings[i] if i < minigame_required_buildings.size() else ""
+		var unlocked: bool = required == "" or _is_building_finished(required)
+		button.disabled = (path == "") or not unlocked
+		if unlocked:
+			button.text = str(button.get_meta("base_text"))
+			button.tooltip_text = ""
+		else:
+			var building_name: String = BuildingManager.get_building_definition(required).get("name", required)
+			button.text = str(button.get_meta("base_text")) + " (locked)"
+			button.tooltip_text = "Build the %s to unlock" % building_name
 
 
 func _refresh_building_buttons() -> void:
@@ -580,6 +616,15 @@ func _set_ignore_mouse_recursive(node: Node) -> void:
 # ============================================
 
 func _process(_delta: float) -> void:
+	# Buildings with a status line (generator timer) refresh twice a second
+	if current_state == UIState.BUILDING_SELECTED and is_instance_valid(selected_placed_building) \
+			and selected_placed_building.has_method("get_status_text"):
+		_action_refresh_timer -= _delta
+		if _action_refresh_timer <= 0.0:
+			_action_refresh_timer = 0.5
+			if selected_placed_building.get_status_text() != "":
+				_update_building_selection_info(selected_placed_building)
+
 	# Follow mouse (positions are in ui_root space)
 	if tooltip.visible:
 		_position_tooltip()
@@ -758,10 +803,26 @@ func _update_building_selection_info(building: Node3D) -> void:
 	upgrades_button.visible = "building_id" in building and UpgradeManager.has_menu(building.building_id)
 
 	if produces_resource != "" and production_amount > 0:
-		var rate = production_amount / production_interval
+		var mult := 1.0
+		if building is Building:
+			mult = BuildingEffects.get_production_multiplier(building)
+		var rate = production_amount * mult / production_interval
 		production_label.text = "Produces: " + str(snappedf(rate, 0.01)) + " " + produces_resource.capitalize() + "/s"
+		if mult > 1.001:
+			production_label.text += " (+%d%%)" % roundi((mult - 1.0) * 100.0)
 	else:
 		production_label.text = "Produces: ---"
+		var effect_text := BuildingEffects.get_effect_text(building)
+		if effect_text != "":
+			production_label.text = effect_text
+
+	# Status line + action buttons (generator, trading post)
+	var status_text := ""
+	if building.has_method("get_status_text"):
+		status_text = building.get_status_text()
+	if status_text != "":
+		production_label.text += "\n" + status_text
+	_refresh_action_buttons(building)
 
 	# Under construction: simply how far along it is, "x/n"
 	if "state" in building and building.state == Building.BuildingState.CONSTRUCTING:
@@ -787,6 +848,27 @@ func _update_building_selection_info(building: Node3D) -> void:
 			upgrade_cost_label.text = "Max Level"
 			upgrade_cost_label.add_theme_color_override("font_color", Color(0.6, 0.6, 0.6))
 			upgrade_button.disabled = true
+
+
+func _refresh_action_buttons(building: Node3D) -> void:
+	var buttons: Array[Button] = [action_button_1, action_button_2]
+	var actions: Array = []
+	if is_instance_valid(building) and building.has_method("get_actions"):
+		actions = building.get_actions()
+	for i in buttons.size():
+		if i < actions.size():
+			buttons[i].visible = true
+			buttons[i].text = str(actions[i].get("text", "Action"))
+			buttons[i].disabled = not bool(actions[i].get("enabled", true))
+		else:
+			buttons[i].visible = false
+
+
+func _on_action_pressed(index: int) -> void:
+	if not is_instance_valid(selected_placed_building) or not selected_placed_building.has_method("perform_action"):
+		return
+	selected_placed_building.perform_action(index)
+	_update_building_selection_info(selected_placed_building)
 
 
 func _deselect_building() -> void:
@@ -900,6 +982,7 @@ func _open_minigame(scene_path: String) -> void:
 # ============================================
 
 func _on_progress_advanced(_total: int, _source: String) -> void:
+	_refresh_minigame_buttons()
 	_refresh_research_rows()
 	if current_state == UIState.BUILDING_SELECTED and is_instance_valid(selected_placed_building) \
 			and not BuildingManager.is_merging:
@@ -1231,6 +1314,7 @@ func _update_merge_info(building: Node3D, display_name: String) -> void:
 
 ## Something was built/removed: neighbours may have changed, so refresh what depends on them.
 func _on_buildings_changed() -> void:
+	_refresh_minigame_buttons()
 	_refresh_building_buttons()
 	if current_state == UIState.BUILDING_SELECTED and is_instance_valid(selected_placed_building) \
 			and not BuildingManager.is_merging:

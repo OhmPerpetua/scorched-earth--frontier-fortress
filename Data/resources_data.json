@@ -35,7 +35,7 @@
 			"icon_path": "res://Textures/icons/mushrooms.png",
 			"category": "basic",
 			"default_amount": 100,
-			"max_amount": -1,
+			"max_amount": 300,
 			"show_in_bar": true,
 			"bar_priority": 2,
 			"color": "#E8C9A0"
@@ -46,7 +46,7 @@
 			"icon_path": "res://Textures/icons/water.png",
 			"category": "basic",
 			"default_amount": 100,
-			"max_amount": -1,
+			"max_amount": 300,
 			"show_in_bar": true,
 			"bar_priority": 3,
 			"color": "#4FA3D9"

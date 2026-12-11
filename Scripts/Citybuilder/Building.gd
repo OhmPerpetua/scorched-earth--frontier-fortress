@@ -31,6 +31,8 @@ var _production_remainder: float = 0.0
 var production_interval: float = 1.0
 # Optional inputs eaten on every production tick, e.g. {"iron_ore": 2}. Empty = free.
 var consumes: Dictionary = {}
+# The full data-file entry this building was created from (effects like storage, boost, ...).
+var definition: Dictionary = {}
 
 # Construction
 # Construction is measured in TOKENS (earned in minigames), not seconds.
@@ -128,6 +130,7 @@ func _setup_interaction():
 
 func initialize(data: Dictionary):
 	"""Initialize building with data from BuildingManager"""
+	definition = data.duplicate(true)
 	building_id = data.get("id", "")
 	building_name = data.get("name", "Building")
 	build_tokens = int(data.get("build_tokens", 0))
@@ -167,13 +170,17 @@ func _on_production_tick():
 	if state != BuildingState.ACTIVE:
 		return
 	
+	# Output is capped (full silo, no free housing): idle instead of wasting the inputs.
+	if BuildingEffects.is_output_full(produces_resource):
+		return
+	
 	# Inputs: if the player can't pay this tick, the building idles until they can.
 	if not consumes.is_empty():
 		if not ResourceManager.spend(consumes):
 			return
 	
 	# Fractional production (e.g. 2.5 per tick): pay whole units, carry the rest over.
-	_production_remainder += production_amount
+	_production_remainder += production_amount * BuildingEffects.get_production_multiplier(self)
 	var whole_amount := int(floor(_production_remainder))
 	_production_remainder -= whole_amount
 	
@@ -191,6 +198,27 @@ func get_production_info() -> Dictionary:
 		"amount": production_amount,
 		"interval": production_interval
 	}
+
+# ============================================
+# ACTIONS & EFFECTS
+# Buildings can add up to two buttons to the selection panel (generator, trading post).
+# Override these in the building's own script.
+# ============================================
+
+## Each entry: {"text": String, "enabled": bool}. Return [] for no buttons.
+func get_actions() -> Array:
+	return []
+
+func perform_action(_index: int) -> void:
+	pass
+
+## Extra line under the production label (e.g. the generator timer).
+func get_status_text() -> String:
+	return ""
+
+## Whether this building's "boost" applies right now (the generator overrides it).
+func is_effect_active() -> bool:
+	return state == BuildingState.ACTIVE
 
 # ============================================
 # CONSTRUCTION

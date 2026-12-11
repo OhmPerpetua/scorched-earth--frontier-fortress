@@ -144,7 +144,8 @@ func get_research_name(research_id: String) -> String:
 
 
 func get_cost(research_id: String) -> Dictionary:
-	return get_research(research_id).get("cost", {})
+	# The Research Lab makes everything cheaper (the UI, can_research and research_tech all use this)
+	return BuildingEffects.scale_cost(get_research(research_id).get("cost", {}))
 
 
 func is_researched(research_id: String) -> bool:

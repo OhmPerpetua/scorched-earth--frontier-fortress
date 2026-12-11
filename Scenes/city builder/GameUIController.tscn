@@ -491,6 +491,20 @@ custom_minimum_size = Vector2(0, 35)
 layout_mode = 2
 text = "Minigame Upgrades"
 
+[node name="ActionButton1" type="Button" parent="UIRoot/BuildingSelection/VBox"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 35)
+layout_mode = 2
+text = "Action"
+
+[node name="ActionButton2" type="Button" parent="UIRoot/BuildingSelection/VBox"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 35)
+layout_mode = 2
+text = "Action"
+
 [node name="MoveButton" type="Button" parent="UIRoot/BuildingSelection/VBox"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 35)

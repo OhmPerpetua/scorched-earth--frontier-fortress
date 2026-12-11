@@ -24,6 +24,8 @@ WallManager="*res://Scripts/Citybuilder/WallManager.gd"
 UpgradeManager="*res://Scripts/Citybuilder/UpgradeManager.gd"
 ResearchManager="*res://Scripts/Citybuilder/ResearchManager.gd"
 TokenManager="*res://Scripts/TokenManager.gd"
+BuildingEffects="*res://Scripts/Citybuilder/BuildingEffects.gd"
+PlatformManager="*res://Scripts/PlatformManager.gd"
 
 [display]
 

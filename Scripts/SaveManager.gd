@@ -371,6 +371,9 @@ func _calculate_offline_production():
 	if seconds_away < 10:
 		return
 
+	# Buildings were just rebuilt from the save: make sure boosts/caps see them
+	BuildingEffects.invalidate()
+
 	var resources_gained: Dictionary = {}   # net change per resource, for the report
 	var consumers: Array = []               # buildings that eat inputs (smelters), handled second
 
@@ -394,6 +397,10 @@ func _calculate_offline_production():
 		if "state" in building and building.state != Building.BuildingState.ACTIVE:
 			continue
 
+		# Irrigation towers, running generators and global bonuses
+		if building is Building:
+			production_amount *= BuildingEffects.get_production_multiplier(building)
+
 		var ticks := floorf(seconds_away / production_interval)
 		if ticks <= 0:
 			continue
@@ -414,6 +421,10 @@ func _calculate_offline_production():
 			var per_tick: float = float(consumer["consumes"][res_id])
 			if per_tick > 0:
 				run_ticks = minf(run_ticks, floorf(ResourceManager.get_amount(res_id) / per_tick))
+		# Output with a limit (population needs housing): don't burn inputs on output that won't fit
+		var room := BuildingEffects.get_room(consumer["resource"])
+		if room >= 0:
+			run_ticks = minf(run_ticks, floorf(room / float(consumer["amount"])))
 		if run_ticks <= 0:
 			continue
 

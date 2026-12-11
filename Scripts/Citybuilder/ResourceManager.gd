@@ -200,10 +200,13 @@ func set_amount(resource_id: String, amount: int):
 		return
 	
 	var old_amount = resources.get(resource_id, 0)
-	var max_amt: int = int(resource_definitions[resource_id].get("max_amount", -1))
+	# Silos raise the cap, housing limits population (see BuildingEffects)
+	var max_amt: int = BuildingEffects.get_cap(resource_id, int(resource_definitions[resource_id].get("max_amount", -1)))
 	
 	if max_amt >= 0:
-		amount = min(amount, max_amt)
+		# Only limits increases: a missing silo (e.g. inside a minigame) never eats what you already have
+		if amount > old_amount:
+			amount = max(old_amount, min(amount, max_amt))
 	amount = int(max(0, amount))
 	
 	resources[resource_id] = amount

@@ -141,7 +141,7 @@
 		},
 		"armory": {
 			"name": "Armory Engineering",
-			"description": "Unlocks the Armory (Minigame 2 weapon and armor upgrades).",
+			"description": "Unlocks the Armory (Minigame 2).",
 			"category": "military",
 			"cost": {"iron_ore": 200, "steel": 10},
 			"tokens": 3,
@@ -150,27 +150,27 @@
 		},
 		"mech_small": {
 			"name": "Mech Engineering",
-			"description": "Unlocks the Small Mech Bay (Minigame 3 upgrades).",
+			"description": "Unlocks the Small Mech Bay (Minigame 3).",
 			"category": "military",
-			"cost": {"steel": 50, "spore_sacs": 3},
+			"cost": {"steel": 50, "neural_fibers": 5},
 			"tokens": 4,
 			"requires": ["armory"],
 			"unlocks": ["small_mech_bay"]
 		},
 		"mech_medium": {
 			"name": "Heavy Mech Engineering",
-			"description": "Unlocks the Medium Mech Bay (Minigame 4 upgrades).",
+			"description": "Unlocks the Medium Mech Bay (Minigame 4).",
 			"category": "military",
-			"cost": {"steel": 120, "luminous_pollen": 3},
+			"cost": {"steel": 120, "spore_sacs": 3},
 			"tokens": 6,
 			"requires": ["mech_small"],
 			"unlocks": ["medium_mech_bay"]
 		},
 		"mech_large": {
 			"name": "Titan-Class Engineering",
-			"description": "Unlocks the Large Mech Bay (Minigame 5 upgrades).",
+			"description": "Unlocks the Large Mech Bay (Minigame 5).",
 			"category": "military",
-			"cost": {"steel": 300, "titan_heart": 1},
+			"cost": {"steel": 300, "luminous_pollen": 3},
 			"tokens": 9,
 			"requires": ["mech_medium"],
 			"unlocks": ["large_mech_bay"]
@@ -192,6 +192,114 @@
 			"tokens": 1,
 			"requires": [],
 			"unlocks": ["wall"]
+		},
+		"storage_1": {
+			"name": "Storage Silos",
+			"description": "Big sealed silos. Raises the mushroom and water storage limit.",
+			"category": "economy",
+			"cost": {"iron_ore": 150},
+			"tokens": 2,
+			"requires": ["farming_1"],
+			"unlocks": ["storage_silo"]
+		},
+		"irrigation_1": {
+			"name": "Irrigation",
+			"description": "Pumps and channels that boost neighbouring farms and collectors.",
+			"category": "economy",
+			"cost": {"iron_ore": 200, "water": 80},
+			"tokens": 3,
+			"requires": ["farming_2"],
+			"unlocks": ["irrigation_tower"]
+		},
+		"mycology_1": {
+			"name": "Mycology",
+			"description": "Controlled spore cultures. Unlocks the Mycology Lab.",
+			"category": "economy",
+			"cost": {"steel": 40, "spore_sacs": 3},
+			"tokens": 4,
+			"requires": ["farming_3"],
+			"unlocks": ["mycology_lab"]
+		},
+		"power_1": {
+			"name": "Diesel Power",
+			"description": "Noisy, hungry and worth it. Unlocks the Diesel Generator.",
+			"category": "industry",
+			"cost": {"iron_ore": 250, "steel": 30},
+			"tokens": 3,
+			"requires": ["smelting_1"],
+			"unlocks": ["diesel_generator"]
+		},
+		"sawmill_1": {
+			"name": "Hardwood Milling",
+			"description": "Cut monster hardwood into mine props. Unlocks the Sawmill.",
+			"category": "industry",
+			"cost": {"iron_ore": 200, "hardwood": 5},
+			"tokens": 3,
+			"requires": ["smelting_1"],
+			"unlocks": ["sawmill"]
+		},
+		"pollen_1": {
+			"name": "Pollen Cultivation",
+			"description": "Grow luminous pollen under glass. Unlocks the Pollen Greenhouse.",
+			"category": "industry",
+			"cost": {"steel": 60, "luminous_pollen": 3},
+			"tokens": 5,
+			"requires": ["smelting_2"],
+			"unlocks": ["pollen_greenhouse"]
+		},
+		"reactor_1": {
+			"name": "Titan Reactor",
+			"description": "Wrap a reactor around a titan heart. Unlocks the Titan Reactor.",
+			"category": "industry",
+			"cost": {"steel": 250, "titan_heart": 1},
+			"tokens": 8,
+			"requires": ["smelting_3"],
+			"unlocks": ["titan_reactor"]
+		},
+		"housing_2": {
+			"name": "Tenement Blocks",
+			"description": "Stacked bunks. Lets you upgrade Bunk Shelters into Tenement Blocks.",
+			"category": "settlement",
+			"cost": {"iron_ore": 300, "steel": 20},
+			"tokens": 3,
+			"requires": ["housing_1"],
+			"unlocks": ["tenement_block"]
+		},
+		"canteen_1": {
+			"name": "Canteen",
+			"description": "Hot meals for the settlement. Turns mushrooms and water into new survivors.",
+			"category": "settlement",
+			"cost": {"iron_ore": 150, "mushrooms": 60, "water": 60},
+			"tokens": 2,
+			"requires": ["housing_1"],
+			"unlocks": ["canteen"]
+		},
+		"clinic_1": {
+			"name": "Clinic",
+			"description": "Basic medicine. Slowly grows the population.",
+			"category": "settlement",
+			"cost": {"iron_ore": 250, "water": 100, "neural_fibers": 3},
+			"tokens": 3,
+			"requires": ["housing_1"],
+			"unlocks": ["clinic"]
+		},
+		"research_lab_1": {
+			"name": "Research Lab",
+			"description": "A proper place to think. Makes all research cheaper.",
+			"category": "settlement",
+			"cost": {"iron_ore": 300, "steel": 20},
+			"tokens": 3,
+			"requires": ["smelting_1"],
+			"unlocks": ["research_lab"]
+		},
+		"trade_1": {
+			"name": "Trade Routes",
+			"description": "Barter with other settlements. Unlocks the Trading Post.",
+			"category": "settlement",
+			"cost": {"iron_ore": 200, "mushrooms": 50},
+			"tokens": 2,
+			"requires": ["housing_1"],
+			"unlocks": ["trading_post"]
 		}
 	}
 }

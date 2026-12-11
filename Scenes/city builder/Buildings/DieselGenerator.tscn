@@ -1,0 +1,60 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Citybuilder/DieselGenerator.gd" id="1_script"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_body"]
+size = Vector3(3.7, 2.0, 3.7)
+
+[sub_resource type="StandardMaterial3D" id="Mat_body"]
+albedo_color = Color(0.25, 0.25, 0.28, 1)
+roughness = 0.85
+
+[sub_resource type="BoxMesh" id="BoxMesh_accent"]
+size = Vector3(2.035, 0.6, 2.035)
+
+[sub_resource type="StandardMaterial3D" id="Mat_accent"]
+albedo_color = Color(0.95, 0.6, 0.15, 1)
+roughness = 0.85
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_collision"]
+size = Vector3(3.7, 2.0, 3.7)
+
+[sub_resource type="BoxMesh" id="BoxMesh_light"]
+size = Vector3(0.5, 0.5, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="Mat_light"]
+albedo_color = Color(1, 0.85, 0.2, 1)
+emission_enabled = true
+emission = Color(1, 0.75, 0.1, 1)
+emission_energy_multiplier = 2.0
+
+[node name="DieselGenerator" type="Node3D"]
+script = ExtResource("1_script")
+building_id = "diesel_generator"
+building_name = "Diesel Generator"
+
+[node name="Model" type="Node3D" parent="."]
+
+[node name="Body" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, 0)
+mesh = SubResource("BoxMesh_body")
+surface_material_override/0 = SubResource("Mat_body")
+
+[node name="Accent" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0)
+mesh = SubResource("BoxMesh_accent")
+surface_material_override/0 = SubResource("Mat_accent")
+
+[node name="Light" type="Node3D" parent="."]
+visible = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.45, 2.25, 1.45)
+
+[node name="LightMesh" type="MeshInstance3D" parent="Light"]
+mesh = SubResource("BoxMesh_light")
+surface_material_override/0 = SubResource("Mat_light")
+
+[node name="Area3D" type="Area3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Area3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, 0)
+shape = SubResource("BoxShape3D_collision")

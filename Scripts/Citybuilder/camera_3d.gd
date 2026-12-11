@@ -1,5 +1,23 @@
 extends Camera3D
 
+@export_group("Height limits")
+## Lowest the camera can go (keep it above your tallest building and the ground).
+@export var min_height: float = 5.0
+## Highest the camera can go (higher shows more of the map edges).
+@export var max_height: float = 30.0
+
+@export_group("Map bounds")
+## Centre of the allowed square (world X, Z).
+@export var bounds_center: Vector2 = Vector2.ZERO
+## Half the side of the square. The point the camera looks at can never leave it.
+@export var bounds_half_size: float = 110.0
+## Width of the zone inside the edge where the camera starts pushing back.
+@export var soft_margin: float = 25.0
+## How hard it pulls back, in world units per second, at the very edge.
+@export var return_speed: float = 40.0
+## How much dragging outward is slowed at the edge (0 = not at all, 1 = fully blocked).
+@export_range(0.0, 1.0) var drag_resistance: float = 0.9
+
 var drag_active := false
 var last_pos := Vector2.ZERO
 var drag_speed := 0.05
@@ -89,7 +107,9 @@ func _move(delta: Vector2) -> void:
 	forward = forward.normalized()
 	# ruch: delta.x → przesunięcie w prawo, delta.y → przesunięcie w przód
 	var move = (-delta.x * drag_speed) * right + (delta.y * drag_speed) * forward
+	move = _apply_edge_resistance(move)
 	global_translate(move)
+	_clamp_to_bounds()
 
 func _zoom(event: InputEvent) -> void:
 	# Don't zoom if UI scroll is active
@@ -102,10 +122,78 @@ func _zoom(event: InputEvent) -> void:
 	# Zoom kółkiem myszki
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
-			global_translate(forward * zoom_speed)  # Move forward (zoom in)
+			_zoom_by(forward * zoom_speed)  # Move forward (zoom in)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
-			global_translate(-forward * zoom_speed)  # Move backward (zoom out)
+			_zoom_by(-forward * zoom_speed)  # Move backward (zoom out)
 	
 	# Zoom mobilny
 	if event is InputEventMagnifyGesture:
-		global_translate(forward * event.factor * zoom_speed)
+		_zoom_by(forward * event.factor * zoom_speed)
+
+
+# ============================================
+# LIMITS: height and map bounds
+# ============================================
+
+## Zoom step that stops exactly at the height limits (keeps the direction, no sliding sideways).
+func _zoom_by(step: Vector3) -> void:
+	var new_y := global_position.y + step.y
+	var limited_y := clampf(new_y, min_height, max_height)
+	if not is_equal_approx(new_y, limited_y) and absf(step.y) > 0.0001:
+		step *= clampf((limited_y - global_position.y) / step.y, 0.0, 1.0)
+	global_translate(step)
+
+
+## The point on the ground (y = 0) at the centre of the screen. The bounds apply to this
+## point, so they behave the same at every zoom level.
+func _get_focus() -> Vector3:
+	var forward := -global_transform.basis.z
+	if forward.y > -0.01:
+		return global_position
+	return global_position + forward * (-global_position.y / forward.y)
+
+
+func _get_focus_offset() -> Vector3:
+	return _get_focus() - Vector3(bounds_center.x, 0.0, bounds_center.y)
+
+
+## 0 = free, 1 = at the edge of the square.
+func _edge_ratio(offset: float) -> float:
+	var start := maxf(bounds_half_size - soft_margin, 0.0)
+	return clampf((absf(offset) - start) / maxf(soft_margin, 0.001), 0.0, 1.0)
+
+
+## Dragging towards the edge gets harder the closer you are.
+func _apply_edge_resistance(move: Vector3) -> Vector3:
+	var offset := _get_focus_offset()
+	if offset.x * move.x > 0.0:
+		move.x *= 1.0 - _edge_ratio(offset.x) * drag_resistance
+	if offset.z * move.z > 0.0:
+		move.z *= 1.0 - _edge_ratio(offset.z) * drag_resistance
+	return move
+
+
+## The camera pulls itself back in, harder the closer it is to the edge.
+func _process(delta: float) -> void:
+	var offset := _get_focus_offset()
+	var pull := Vector3.ZERO
+	var ratio_x := _edge_ratio(offset.x)
+	var ratio_z := _edge_ratio(offset.z)
+	if ratio_x > 0.0:
+		pull.x = -signf(offset.x) * ratio_x * ratio_x * return_speed * delta
+	if ratio_z > 0.0:
+		pull.z = -signf(offset.z) * ratio_z * ratio_z * return_speed * delta
+	if pull != Vector3.ZERO:
+		global_translate(pull)
+	_clamp_to_bounds()
+
+
+## Last line of defence: the focus point can never be outside the square.
+func _clamp_to_bounds() -> void:
+	var offset := _get_focus_offset()
+	var fix := Vector3(
+		clampf(offset.x, -bounds_half_size, bounds_half_size) - offset.x,
+		0.0,
+		clampf(offset.z, -bounds_half_size, bounds_half_size) - offset.z)
+	if fix != Vector3.ZERO:
+		global_translate(fix)

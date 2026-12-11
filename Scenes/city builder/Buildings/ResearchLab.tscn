@@ -1,0 +1,43 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" uid="uid://yvq46f55jofk" path="res://Scripts/Citybuilder/Building.gd" id="1_building"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_body"]
+size = Vector3(3.7, 2.2, 3.7)
+
+[sub_resource type="StandardMaterial3D" id="Mat_body"]
+albedo_color = Color(0.45, 0.35, 0.75, 1)
+roughness = 0.85
+
+[sub_resource type="BoxMesh" id="BoxMesh_accent"]
+size = Vector3(2.035, 0.6, 2.035)
+
+[sub_resource type="StandardMaterial3D" id="Mat_accent"]
+albedo_color = Color(0.75, 0.65, 1.0, 1)
+roughness = 0.85
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_collision"]
+size = Vector3(3.7, 2.2, 3.7)
+
+[node name="ResearchLab" type="Node3D"]
+script = ExtResource("1_building")
+building_id = "research_lab"
+building_name = "Research Lab"
+
+[node name="Model" type="Node3D" parent="."]
+
+[node name="Body" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+mesh = SubResource("BoxMesh_body")
+surface_material_override/0 = SubResource("Mat_body")
+
+[node name="Accent" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 0)
+mesh = SubResource("BoxMesh_accent")
+surface_material_override/0 = SubResource("Mat_accent")
+
+[node name="Area3D" type="Area3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Area3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+shape = SubResource("BoxShape3D_collision")

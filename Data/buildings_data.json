@@ -92,7 +92,12 @@
 			},
 			"production": null,
 			"population_bonus": 5,
-			"build_tokens": 1
+			"build_tokens": 1,
+			"upgrades_to": "tenement_block",
+			"upgrade_cost": {
+				"iron_ore": 120,
+				"steel": 15
+			}
 		},
 		"cannon_workshop": {
 			"name": "Cannon Workshop",
@@ -169,6 +174,210 @@
 			"max_count": 1,
 			"build_tokens": 6
 		},
+		"storage_silo": {
+			"name": "Storage Silo",
+			"description": "Raises the mushroom and water storage limit",
+			"scene_path": "res://Scenes/city builder/Buildings/StorageSilo.tscn",
+			"icon_path": "res://Textures/icons/building_storage_silo.png",
+			"category": "production",
+			"size": [2, 2],
+			"cost": {
+				"iron_ore": 80
+			},
+			"production": null,
+			"storage": {
+				"mushrooms": 500,
+				"water": 500
+			},
+			"build_tokens": 1
+		},
+		"irrigation_tower": {
+			"name": "Irrigation Tower",
+			"description": "Boosts neighbouring farms and water collectors",
+			"scene_path": "res://Scenes/city builder/Buildings/IrrigationTower.tscn",
+			"icon_path": "res://Textures/icons/building_irrigation_tower.png",
+			"category": "production",
+			"size": [1, 1],
+			"cost": {
+				"iron_ore": 60
+			},
+			"production": null,
+			"boost": {
+				"target_resources": ["mushrooms", "water"],
+				"bonus": 0.25
+			},
+			"build_tokens": 1
+		},
+		"diesel_generator": {
+			"name": "Diesel Generator",
+			"description": "Boosts neighbouring production while running. Burns for one real-time day per start.",
+			"scene_path": "res://Scenes/city builder/Buildings/DieselGenerator.tscn",
+			"icon_path": "res://Textures/icons/building_diesel_generator.png",
+			"category": "production",
+			"size": [2, 2],
+			"cost": {
+				"iron_ore": 150,
+				"steel": 10
+			},
+			"production": null,
+			"boost": {
+				"target_resources": ["any"],
+				"bonus": 0.5,
+				"requires_power": true
+			},
+			"activation": {
+				"cost": {
+					"iron_ore": 40,
+					"water": 20
+				},
+				"duration": 86400
+			},
+			"build_tokens": 2
+		},
+		"sawmill": {
+			"name": "Sawmill",
+			"description": "Mine props and scaffolding from monster hardwood. Increases iron ore output",
+			"scene_path": "res://Scenes/city builder/Buildings/Sawmill.tscn",
+			"icon_path": "res://Textures/icons/building_sawmill.png",
+			"category": "production",
+			"size": [2, 2],
+			"cost": {
+				"iron_ore": 200,
+				"hardwood": 8
+			},
+			"production": null,
+			"max_count": 1,
+			"global_bonus": {
+				"iron_ore": 0.15
+			},
+			"build_tokens": 2
+		},
+		"mycology_lab": {
+			"name": "Mycology Lab",
+			"description": "Spore cultures that make every farm more productive",
+			"scene_path": "res://Scenes/city builder/Buildings/MycologyLab.tscn",
+			"icon_path": "res://Textures/icons/building_mycology_lab.png",
+			"category": "production",
+			"size": [2, 2],
+			"cost": {
+				"iron_ore": 200,
+				"steel": 30,
+				"spore_sacs": 3
+			},
+			"production": null,
+			"max_count": 1,
+			"global_bonus": {
+				"mushrooms": 0.25
+			},
+			"build_tokens": 3
+		},
+		"pollen_greenhouse": {
+			"name": "Pollen Greenhouse",
+			"description": "Glowing pollen feeds the furnaces. Increases steel output",
+			"scene_path": "res://Scenes/city builder/Buildings/PollenGreenhouse.tscn",
+			"icon_path": "res://Textures/icons/building_pollen_greenhouse.png",
+			"category": "production",
+			"size": [2, 2],
+			"cost": {
+				"iron_ore": 300,
+				"steel": 50,
+				"luminous_pollen": 4
+			},
+			"production": null,
+			"max_count": 1,
+			"global_bonus": {
+				"steel": 0.25
+			},
+			"build_tokens": 3
+		},
+		"titan_reactor": {
+			"name": "Titan Reactor",
+			"description": "A reactor wrapped around a titan heart. Increases the output of everything",
+			"scene_path": "res://Scenes/city builder/Buildings/TitanReactor.tscn",
+			"icon_path": "res://Textures/icons/building_titan_reactor.png",
+			"category": "production",
+			"size": [4, 4],
+			"cost": {
+				"iron_ore": 800,
+				"steel": 200,
+				"titan_heart": 1
+			},
+			"production": null,
+			"max_count": 1,
+			"global_bonus": {
+				"all": 0.2
+			},
+			"build_tokens": 6
+		},
+		"canteen": {
+			"name": "Canteen",
+			"description": "Turns mushrooms and water into new survivors",
+			"scene_path": "res://Scenes/city builder/Buildings/Canteen.tscn",
+			"icon_path": "res://Textures/icons/building_canteen.png",
+			"category": "housing",
+			"size": [2, 2],
+			"cost": {
+				"iron_ore": 100
+			},
+			"production": {
+				"resource": "population",
+				"amount": 1,
+				"interval": 8.0,
+				"consumes": {
+					"mushrooms": 4,
+					"water": 4
+				}
+			},
+			"build_tokens": 1
+		},
+		"clinic": {
+			"name": "Clinic",
+			"description": "Keeps survivors healthy. Slowly grows the population",
+			"scene_path": "res://Scenes/city builder/Buildings/Clinic.tscn",
+			"icon_path": "res://Textures/icons/building_clinic.png",
+			"category": "housing",
+			"size": [2, 2],
+			"cost": {
+				"iron_ore": 150
+			},
+			"production": {
+				"resource": "population",
+				"amount": 1,
+				"interval": 20.0
+			},
+			"build_tokens": 2
+		},
+		"research_lab": {
+			"name": "Research Lab",
+			"description": "Makes all research cheaper",
+			"scene_path": "res://Scenes/city builder/Buildings/ResearchLab.tscn",
+			"icon_path": "res://Textures/icons/building_research_lab.png",
+			"category": "services",
+			"size": [2, 2],
+			"cost": {
+				"iron_ore": 250,
+				"steel": 20
+			},
+			"production": null,
+			"max_count": 1,
+			"research_discount": 0.15,
+			"build_tokens": 2
+		},
+		"trading_post": {
+			"name": "Trading Post",
+			"description": "Swaps one resource for another, at a bad rate",
+			"scene_path": "res://Scenes/city builder/Buildings/TradingPost.tscn",
+			"icon_path": "res://Textures/icons/building_trading_post.png",
+			"category": "services",
+			"size": [2, 2],
+			"cost": {
+				"iron_ore": 150
+			},
+			"production": null,
+			"max_count": 1,
+			"trades": [{"give": {"iron_ore": 100}, "get": {"water": 40}}, {"give": {"iron_ore": 100}, "get": {"mushrooms": 40}}, {"give": {"mushrooms": 100}, "get": {"iron_ore": 40}}, {"give": {"water": 100}, "get": {"iron_ore": 40}}],
+			"build_tokens": 2
+		},
 		"wall": {
 			"name": "Wall",
 			"description": "Marks the edge of your settlement and expands the buildable area",
@@ -198,6 +407,10 @@
 		},
 		"defense": {
 			"name": "Fortifications",
+			"order": 5
+		},
+		"services": {
+			"name": "Services",
 			"order": 4
 		}
 	},
@@ -340,6 +553,18 @@
 					"iron_ore": 5
 				}
 			},
+			"build_tokens": 0
+		},
+		"tenement_block": {
+			"name": "Tenement Block",
+			"level": 2,
+			"description": "Stacked bunks. Much more population capacity than a shelter",
+			"scene_path": "res://Scenes/city builder/Buildings/TenementBlock.tscn",
+			"icon_path": "res://Textures/icons/building_tenement_block.png",
+			"category": "housing",
+			"size": [1, 1],
+			"production": null,
+			"population_bonus": 15,
 			"build_tokens": 0
 		}
 	}
