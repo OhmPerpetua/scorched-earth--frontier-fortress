@@ -41,6 +41,9 @@ var invuln := 0.0
 var bounds := Rect2(0, 0, 576, 768)   # set by the minigame
 
 var _fire_cd := 0.0
+var _base := {}                    # editor values, captured once; every run starts from these
+var _hitbox_base_scale := Vector2.ONE
+var _invuln_time := INVULN_TIME    # INVULN_TIME with the Mech Bay recovery upgrade applied
 var _drag := Vector2.ZERO
 var _drag_vel := Vector2.ZERO
 var _input_x := 0.0
@@ -55,12 +58,18 @@ var _focusing := false
 
 func _ready() -> void:
 	z_index = 3
+	_base = {
+		"max_speed": max_speed, "focus_speed_mult": focus_speed_mult, "hit_radius": hit_radius,
+		"fire_rate": fire_rate, "shot_speed": shot_speed, "shot_damage": shot_damage,
+	}
+	_hitbox_base_scale = _hitbox.scale
 
 
 ## Called at the start of every run (after bounds is set).
 func reset() -> void:
-	hp = START_HP
-	max_hp = START_HP
+	_apply_mech_bay_upgrades()
+	max_hp = START_HP + int(UpgradeManager.get_active_stat("mech4_hull", "start_health"))
+	hp = max_hp
 	velocity = Vector2.ZERO
 	alive = true
 	invuln = 0.0
@@ -73,6 +82,21 @@ func reset() -> void:
 	_input_x = 0.0
 	_fire_cd = 0.3
 	health_changed.emit(hp, max_hp)
+
+
+## Medium Mech Bay upgrades (UpgradeManager). Every run starts from the editor values in _base
+## and applies the ACTIVE upgrade levels on top, so nothing stacks from run to run and a level
+## that is switched off in the Mech Bay menu really is off.
+func _apply_mech_bay_upgrades() -> void:
+	max_speed = float(_base["max_speed"]) * (1.0 + UpgradeManager.get_active_stat("mech4_jets", "move_speed") / 100.0)
+	focus_speed_mult = float(_base["focus_speed_mult"]) * (1.0 + UpgradeManager.get_active_stat("mech4_jets", "focus_speed") / 100.0)
+	hit_radius = float(_base["hit_radius"]) * (1.0 + UpgradeManager.get_active_stat("mech4_evasion", "hitbox") / 100.0)
+	fire_rate = float(_base["fire_rate"]) * (1.0 + UpgradeManager.get_active_stat("mech4_cannons", "fire_rate") / 100.0)
+	shot_damage = float(_base["shot_damage"]) * (1.0 + UpgradeManager.get_active_stat("mech4_rounds", "damage") / 100.0)
+	shot_speed = float(_base["shot_speed"]) * (1.0 + UpgradeManager.get_active_stat("mech4_rounds", "shot_speed") / 100.0)
+	_invuln_time = INVULN_TIME * (1.0 + UpgradeManager.get_active_stat("mech4_evasion", "recovery") / 100.0)
+	# The hitbox shown while focusing follows the real one
+	_hitbox.scale = _hitbox_base_scale * (hit_radius / float(_base["hit_radius"]))
 
 
 func _process(delta: float) -> void:
@@ -155,7 +179,7 @@ func take_hit() -> bool:
 	if not alive or invuln > 0.0:
 		return false
 	hp -= 1
-	invuln = INVULN_TIME
+	invuln = _invuln_time
 	health_changed.emit(hp, max_hp)
 	hit.emit()
 	if hp <= 0:

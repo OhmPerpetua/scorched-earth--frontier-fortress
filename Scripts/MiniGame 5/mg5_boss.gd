@@ -2,9 +2,11 @@ class_name MG5Boss
 extends Node2D
 ## A giant eldritch plant. Behaviour loop: IDLE -> (GUARD | TELEGRAPH -> STRIKE -> RECOVER) -> IDLE.
 ##
-## Hit zones: the face has four zones (TOP, RIGHT, BOTTOM, LEFT). The player's keys pick the zone.
-##  - a zone covered by petals (GUARD) takes only 15% damage
-##  - the glowing WEAK zone takes double damage
+## Hits: the player slashes through the air and the boss is hit wherever that PATH crosses its face
+## (see receive_slash). There are no target points; the face is an area:
+##  - the part of the face covered by petals (GUARD) takes only 15% damage
+##  - the glowing WEAK spot takes double damage (it can be anywhere around the face)
+##  - a slash is rated by everything it crosses, so one that grazes the weak spot only gets part of the bonus
 ##  - hitting during RECOVER (after an attack) is a COUNTER: x1.5; during STAGGER: x2
 ## Attacks are MG5Attack nodes under the "Attacks" child. Everything is placeholder-animated
 ## by transforming the Body / Face / VineL / VineR sprites.
@@ -23,7 +25,10 @@ const GUARD_SETS := [[0], [2], [1, 3], [0, 2]]       # zones a guard can cover: 
 
 @export var boss_name := "Boss"
 @export var max_hp := 600.0
-@export var face_radius := 105.0                       ## distance of the hit zones from the face centre (px)
+@export var face_radius := 105.0                       ## distance of the petals and the weak spot from the face centre (px)
+@export var slash_hit_radius := 150.0                  ## a slash only counts where it passes this close to the face centre (px)
+@export var weak_radius := 62.0                        ## size of the glowing weak spot (px)
+@export var guard_half_angle := 55.0                   ## degrees: how wide a petal guard covers around its direction
 
 @export_group("Rhythm")
 @export var idle_time := Vector2(0.9, 1.5)             ## min / max pause between actions
@@ -53,7 +58,7 @@ var _hits_left := 0
 var _resolved := false
 var _guard_zones: Array = []
 var _guard_cd := 0.0
-var _weak_zone := 0
+var _weak_angle := 0.0                    # where on the face the weak spot is (radians)
 var _weak_timer := 0.0
 var _stagger_acc := 0.0
 var _stagger_immune := 0.0
@@ -98,7 +103,7 @@ func _ready() -> void:
 	_face_rest = _face.position
 	_vl_rest = _vine_l.position
 	_vr_rest = _vine_r.position
-	_weak_zone = randi() % 4
+	_weak_angle = randf() * TAU
 	_update_shields()
 	_place_weak_glow()
 
@@ -111,6 +116,12 @@ func hp_fraction() -> float:
 	return hp / max_hp
 
 
+## The middle of the face in global coordinates (the arms place their swings around it).
+func face_global_position() -> Vector2:
+	return _face.to_global(Vector2.ZERO)
+
+
+## Legacy: a point on the face in one of the four directions (only the debug keys use it now).
 func zone_global_point(zone: int) -> Vector2:
 	return _face.to_global(ZONE_DIR[zone] * face_radius)
 
@@ -140,7 +151,7 @@ func _process(delta: float) -> void:
 		_weak_timer -= delta
 		if _weak_timer <= 0.0:
 			_weak_timer = weak_change_time
-			_weak_zone = (_weak_zone + 1 + randi() % 3) % 4
+			_weak_angle = wrapf(_weak_angle + randf_range(1.3, TAU - 1.3), 0.0, TAU)
 			_place_weak_glow()
 
 	match state:
@@ -264,17 +275,69 @@ func _resolve_attack() -> void:
 
 
 # =================================================================== taking punches
-## zone: 0 TOP, 1 RIGHT, 2 BOTTOM, 3 LEFT. Returns what happened so the minigame can react.
+## A SLASH hits the face wherever its path crosses it. `path` is the track of the fist through the
+## air (global points). Every bit of the path that is inside the face is rated: under a petal guard
+## it counts 0.15, on the glowing weak spot 2.0, anywhere else 1.0, and the damage is the average,
+## so a slash only gets the weak-spot bonus in proportion to how much of it goes through the spot.
+## Returns what happened so the minigame can react (it also says where, for the hit effect).
+func receive_slash(path: PackedVector2Array, base_damage: float) -> Dictionary:
+	if not can_be_hit() or path.size() < 2:
+		return {"hit": false}
+	var centre := _face.to_global(Vector2.ZERO)
+	var face_scale := absf(_face.global_scale.x)
+	var reach := slash_hit_radius * face_scale
+	var weak_point := _face.to_global(Vector2.from_angle(_weak_angle) * face_radius)
+	var weak_r := weak_radius * face_scale
+	var half_angle := deg_to_rad(guard_half_angle)
+
+	var count := 0
+	var weak_count := 0
+	var guard_count := 0
+	var mult_sum := 0.0
+	var pos_sum := Vector2.ZERO
+	for i in path.size() - 1:
+		var a := path[i]
+		var b := path[i + 1]
+		var steps := maxi(int(a.distance_to(b) / 8.0), 1)       # look at the path every few pixels
+		for s in steps:
+			var p := a.lerp(b, float(s) / float(steps))
+			if p.distance_to(centre) > reach:
+				continue
+			count += 1
+			pos_sum += p
+			var guarded_here := false
+			if state == State.GUARD:
+				var local_angle := _face.to_local(p).angle()
+				for zone in _guard_zones:
+					if absf(angle_difference(local_angle, (ZONE_DIR[zone] as Vector2).angle())) <= half_angle:
+						guarded_here = true
+						break
+			if guarded_here:
+				guard_count += 1
+				mult_sum += 0.15
+			elif p.distance_to(weak_point) <= weak_r:
+				weak_count += 1
+				mult_sum += 2.0
+			else:
+				mult_sum += 1.0
+	if count == 0:
+		return {"hit": false}
+
+	var guarded := guard_count * 10 >= count * 6               # most of the slash hit a guarded part
+	var weak := weak_count * 4 >= count                        # a real share of it went through the weak spot
+	var hit_pos := weak_point if weak else pos_sum / float(count)
+	return _apply_hit(base_damage, mult_sum / float(count), guarded, weak, hit_pos)
+
+
+## Legacy single-point hit (the debug keys). Not used by the player any more.
 func receive_punch(zone: int, base_damage: float) -> Dictionary:
 	if not can_be_hit():
 		return {"hit": false}
-	var mult := 1.0
-	var guarded := state == State.GUARD and _guard_zones.has(zone)
-	if guarded:
-		mult *= 0.15
-	var weak := zone == _weak_zone and not guarded
-	if weak:
-		mult *= 2.0
+	return _apply_hit(base_damage, 1.0, false, false, zone_global_point(zone))
+
+
+func _apply_hit(base_damage: float, area_mult: float, guarded: bool, weak: bool, hit_pos: Vector2) -> Dictionary:
+	var mult := area_mult
 	var counter := state == State.RECOVER
 	if counter:
 		mult *= 1.5
@@ -293,7 +356,7 @@ func receive_punch(zone: int, base_damage: float) -> Dictionary:
 		_stagger_acc += dmg
 		if _stagger_acc >= stagger_threshold:
 			_stagger()
-	return {"hit": true, "damage": dmg, "guarded": guarded, "weak": weak, "counter": counter}
+	return {"hit": true, "damage": dmg, "guarded": guarded, "weak": weak, "counter": counter, "position": hit_pos}
 
 
 func _stagger() -> void:
@@ -333,7 +396,7 @@ func _update_shields() -> void:
 
 func _place_weak_glow() -> void:
 	_weak_glow.visible = true
-	_weak_glow.position = ZONE_DIR[_weak_zone] * face_radius
+	_weak_glow.position = Vector2.from_angle(_weak_angle) * face_radius
 
 
 func _apply_pose() -> void:

@@ -102,10 +102,11 @@ func reset() -> void:
 	bullet_damage = float(_base["bullet_damage"])
 	range_diameter = float(_base["range_diameter"])
 	pickup_radius = float(_base["pickup_radius"])
+	_apply_mech_bay_upgrades()
 	for w in weapons.values():
 		(w as MG3Weapon).lock()
-	hp = START_HP
-	max_hp = START_HP
+	max_hp = mini(START_HP + int(UpgradeManager.get_active_stat("mech_armor", "start_health")), MAX_HP_CAP)
+	hp = max_hp
 	velocity = Vector2.ZERO
 	alive = true
 	invuln = 0.0
@@ -120,6 +121,18 @@ func reset() -> void:
 	_phase = 0.0
 	_recoil = 0.0
 	health_changed.emit(hp, max_hp)
+
+
+## Small Mech Bay upgrades (UpgradeManager), applied on top of the base stats at the start of
+## every run, so they never stack. They read the ACTIVE level, so switching a level off in the
+## Mech Bay menu really switches it off here. fire_rate is changed directly (it is not part of
+## _base), so cooldown_scale() speeds up every weapon too, just like the in-run Overclock pick.
+func _apply_mech_bay_upgrades() -> void:
+	move_speed *= 1.0 + UpgradeManager.get_active_stat("mech_servos", "move_speed") / 100.0
+	pickup_radius *= 1.0 + UpgradeManager.get_active_stat("mech_servos", "pickup_radius") / 100.0
+	range_diameter *= 1.0 + UpgradeManager.get_active_stat("mech_targeting", "range") / 100.0
+	fire_rate *= 1.0 + UpgradeManager.get_active_stat("mech_targeting", "fire_rate") / 100.0
+	bullet_damage *= 1.0 + UpgradeManager.get_active_stat("mech_ordnance", "damage") / 100.0
 
 
 # =================================================================== per frame

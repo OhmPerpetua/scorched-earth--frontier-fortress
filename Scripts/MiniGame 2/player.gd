@@ -37,12 +37,17 @@ var current_ammo: int = 8
 
 var health: int = 3
 var is_invulnerable: bool = false
+
+# Armory upgrades (UpgradeManager) turn these multipliers on; 1.0 = no upgrade.
+var _spread_scale: float = 1.0
+var _knife_reach_scale: float = 1.0
 var _hit_tween: Tween = null
 
 var current_weapon: Weapon = Weapon.SHOTGUN
 var is_attacking: bool = false
 
 func _ready() -> void:
+	_apply_armory_upgrades()
 	health = max_health
 	current_ammo = max_ammo
 	invuln_timer.timeout.connect(_on_invuln_timer_timeout)
@@ -53,6 +58,17 @@ func _ready() -> void:
 	# Initialize UI
 	ammo_changed.emit(current_ammo, max_ammo)
 	health_changed.emit(health, max_health)
+
+## Armory upgrades, applied on top of the values set in the editor. The player is created
+## fresh every run, so they never stack. Reads the ACTIVE level, so switching a level off in
+## the Armory menu really switches it off here.
+func _apply_armory_upgrades() -> void:
+	max_ammo += int(UpgradeManager.get_active_stat("armory_magazine", "ammo_capacity"))
+	max_health += int(UpgradeManager.get_active_stat("armory_plating", "max_health"))
+	move_speed *= 1.0 + UpgradeManager.get_active_stat("armory_boots", "move_speed") / 100.0
+	invuln_timer.wait_time *= 1.0 + UpgradeManager.get_active_stat("armory_plating", "recovery") / 100.0
+	_spread_scale = 1.0 + UpgradeManager.get_active_stat("armory_choke", "pellet_spread") / 100.0
+	_knife_reach_scale = 1.0 + UpgradeManager.get_active_stat("armory_blade", "knife_reach") / 100.0
 
 func _add_score(amount: int) -> void:
 	score += amount
@@ -150,7 +166,7 @@ func _fire_shotgun_pellets() -> void:
 	var facing_dir = 1.0 if rig.facing == 1 else -1.0
 
 	for i in range(6):
-		var angle_offset = deg_to_rad(randf_range(-2.5, 2.5))
+		var angle_offset = deg_to_rad(randf_range(-2.5, 2.5) * _spread_scale)
 		var dir = Vector2.RIGHT.rotated(angle_offset) * facing_dir
 		var max_dist = 1500.0
 		var end_pos = origin + dir * max_dist
@@ -208,11 +224,13 @@ func _check_knife_hit() -> void:
 	var facing_dir = 1.0 if rig.facing == 1 else -1.0
 
 	var shape = RectangleShape2D.new()
-	shape.size = Vector2(150, 100)
+	shape.size = Vector2(150.0 * _knife_reach_scale, 100)
 
 	var params = PhysicsShapeQueryParameters2D.new()
 	params.shape = shape
-	params.transform = Transform2D(0, global_position + Vector2(60 * facing_dir, -90))
+	# Longer reach grows the box forward only: its back edge stays where it was
+	var forward := 60.0 + 75.0 * (_knife_reach_scale - 1.0)
+	params.transform = Transform2D(0, global_position + Vector2(forward * facing_dir, -90))
 	params.collision_mask = 1
 	params.collide_with_areas = true
 	params.collide_with_bodies = true

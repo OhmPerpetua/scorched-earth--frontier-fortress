@@ -2,24 +2,281 @@
 	"menus": {
 		"cannon_workshop": {
 			"title": "Cannon Workshop",
-			"tracks": []
+			"tracks": ["cannon_blast", "cannon_barricade", "cannon_shells"]
 		},
 		"armory": {
 			"title": "Armory",
-			"tracks": []
+			"tracks": ["armory_magazine", "armory_choke", "armory_blade", "armory_plating", "armory_boots"]
 		},
 		"small_mech_bay": {
 			"title": "Small Mech Bay",
-			"tracks": []
+			"tracks": ["mech_armor", "mech_servos", "mech_targeting", "mech_ordnance"]
 		},
 		"medium_mech_bay": {
 			"title": "Medium Mech Bay",
-			"tracks": []
+			"tracks": ["mech4_hull", "mech4_evasion", "mech4_jets", "mech4_cannons", "mech4_rounds"]
 		},
 		"large_mech_bay": {
 			"title": "Large Mech Bay",
 			"tracks": []
 		}
 	},
-	"tracks": {}
+	"tracks": {
+		"cannon_blast": {
+			"name": "Explosive Shells",
+			"flavor": "Heavier powder charges and wider shrapnel cones. Bigger holes in the swarm.",
+			"image_text": "EXPLOSIVE SHELLS",
+			"group": "Cannon",
+			"costs": [
+				{"hardwood": 2, "steel": 10},
+				{"hardwood": 3, "steel": 20},
+				{"hardwood": 5, "steel": 35},
+				{"hardwood": 8, "steel": 55},
+				{"hardwood": 12, "steel": 80}
+			],
+			"stats": [
+				{"id": "blast_radius", "name": "Blast Radius", "format": "+{v}%", "base": 0, "values": [5, 10, 15, 20, 25]}
+			]
+		},
+		"cannon_barricade": {
+			"name": "Reinforced Barricade",
+			"flavor": "Sandbags and scrap plating let a few more monsters slip past before the line breaks.",
+			"image_text": "BARRICADE",
+			"group": "Defense",
+			"costs": [
+				{"hardwood": 3, "steel": 15},
+				{"hardwood": 6, "steel": 30},
+				{"hardwood": 10, "steel": 50}
+			],
+			"stats": [
+				{"id": "allowed_escapes", "name": "Allowed Escapes", "format": "+{v}", "base": 0, "values": [1, 2, 3]}
+			]
+		},
+		"cannon_shells": {
+			"name": "Light Casings",
+			"flavor": "Stripped-down shell casings leave the barrel faster and hit before the target moves.",
+			"image_text": "LIGHT CASINGS",
+			"group": "Cannon",
+			"costs": [
+				{"hardwood": 2, "steel": 10},
+				{"hardwood": 4, "steel": 20},
+				{"hardwood": 7, "steel": 35},
+				{"hardwood": 10, "steel": 50}
+			],
+			"stats": [
+				{"id": "flight_time", "name": "Shell Flight Time", "format": "{v}%", "base": 0, "values": [-10, -20, -30, -40]}
+			]
+		},
+		"armory_magazine": {
+			"name": "Extended Magazine",
+			"flavor": "Longer feed tubes hold a few extra shells. Fewer desperate trips with the knife.",
+			"image_text": "MAGAZINE",
+			"group": "Weapons",
+			"costs": [
+				{"neural_fibers": 2, "steel": 10},
+				{"neural_fibers": 3, "steel": 20},
+				{"neural_fibers": 5, "steel": 35},
+				{"neural_fibers": 8, "steel": 55}
+			],
+			"stats": [
+				{"id": "ammo_capacity", "name": "Ammo Capacity", "format": "+{v}", "base": 0, "values": [1, 2, 3, 4]}
+			]
+		},
+		"armory_choke": {
+			"name": "Choke Barrel",
+			"flavor": "A tighter choke keeps the pellets together, even at long range.",
+			"image_text": "CHOKE BARREL",
+			"group": "Weapons",
+			"costs": [
+				{"neural_fibers": 2, "steel": 10},
+				{"neural_fibers": 4, "steel": 25},
+				{"neural_fibers": 7, "steel": 45}
+			],
+			"stats": [
+				{"id": "pellet_spread", "name": "Pellet Spread", "format": "{v}%", "base": 0, "values": [-15, -30, -45]}
+			]
+		},
+		"armory_blade": {
+			"name": "Honed Blade",
+			"flavor": "A longer, sharper blade. Reach out and cut them down.",
+			"image_text": "BLADE",
+			"group": "Weapons",
+			"costs": [
+				{"neural_fibers": 2, "steel": 10},
+				{"neural_fibers": 4, "steel": 25},
+				{"neural_fibers": 7, "steel": 45}
+			],
+			"stats": [
+				{"id": "knife_reach", "name": "Knife Reach", "format": "+{v}%", "base": 0, "values": [15, 30, 45]}
+			]
+		},
+		"armory_plating": {
+			"name": "Ceramic Plating",
+			"flavor": "Layered ceramic over the exoskeleton shrugs off the first few hits and buys time to recover.",
+			"image_text": "PLATING",
+			"group": "Armor",
+			"costs": [
+				{"neural_fibers": 3, "steel": 15},
+				{"neural_fibers": 6, "steel": 30},
+				{"neural_fibers": 10, "steel": 55}
+			],
+			"stats": [
+				{"id": "max_health", "name": "Max Health", "format": "+{v}", "base": 0, "values": [1, 2, 3]},
+				{"id": "recovery", "name": "Recovery Window", "format": "+{v}%", "base": 0, "values": [15, 30, 45]}
+			]
+		},
+		"armory_boots": {
+			"name": "Servo Boots",
+			"flavor": "Reinforced servos let the exoskeleton move a lot faster than it should.",
+			"image_text": "SERVO BOOTS",
+			"group": "Armor",
+			"costs": [
+				{"neural_fibers": 2, "steel": 10},
+				{"neural_fibers": 3, "steel": 20},
+				{"neural_fibers": 5, "steel": 35},
+				{"neural_fibers": 8, "steel": 55}
+			],
+			"stats": [
+				{"id": "move_speed", "name": "Move Speed", "format": "+{v}%", "base": 0, "values": [5, 10, 15, 20]}
+			]
+		},
+		"mech_armor": {
+			"name": "Reactive Armor",
+			"flavor": "Extra plating bolted on before the run. Every hit that does not land is a good hit.",
+			"image_text": "REACTIVE ARMOR",
+			"group": "Chassis",
+			"costs": [
+				{"spore_sacs": 1, "steel": 20},
+				{"spore_sacs": 2, "steel": 45},
+				{"spore_sacs": 3, "steel": 80}
+			],
+			"stats": [
+				{"id": "start_health", "name": "Starting Health", "format": "+{v}", "base": 0, "values": [1, 2, 3]}
+			]
+		},
+		"mech_servos": {
+			"name": "Servo Overdrive",
+			"flavor": "Tuned leg actuators and a stronger salvage magnet. Faster on the field, quicker to the gems.",
+			"image_text": "SERVOS",
+			"group": "Chassis",
+			"costs": [
+				{"spore_sacs": 1, "steel": 10},
+				{"spore_sacs": 1, "steel": 20},
+				{"spore_sacs": 2, "steel": 35},
+				{"spore_sacs": 3, "steel": 55}
+			],
+			"stats": [
+				{"id": "move_speed", "name": "Move Speed", "format": "+{v}%", "base": 0, "values": [5, 10, 15, 20]},
+				{"id": "pickup_radius", "name": "Pickup Radius", "format": "+{v}%", "base": 0, "values": [10, 20, 30, 40]}
+			]
+		},
+		"mech_targeting": {
+			"name": "Targeting Suite",
+			"flavor": "A wider radar ring and a faster firing cycle. See them sooner, shoot them sooner.",
+			"image_text": "TARGETING",
+			"group": "Weapons",
+			"costs": [
+				{"spore_sacs": 1, "steel": 15},
+				{"spore_sacs": 2, "steel": 30},
+				{"spore_sacs": 3, "steel": 55}
+			],
+			"stats": [
+				{"id": "range", "name": "Attack Range", "format": "+{v}%", "base": 0, "values": [5, 10, 15]},
+				{"id": "fire_rate", "name": "Fire Rate", "format": "+{v}%", "base": 0, "values": [5, 10, 15]}
+			]
+		},
+		"mech_ordnance": {
+			"name": "Heavy Ordnance",
+			"flavor": "Denser rounds for every weapon on the chassis. Hits harder, drops them faster.",
+			"image_text": "HEAVY ORDNANCE",
+			"group": "Weapons",
+			"costs": [
+				{"spore_sacs": 1, "steel": 10},
+				{"spore_sacs": 1, "steel": 20},
+				{"spore_sacs": 2, "steel": 35},
+				{"spore_sacs": 3, "steel": 55},
+				{"spore_sacs": 4, "steel": 80}
+			],
+			"stats": [
+				{"id": "damage", "name": "Weapon Damage", "format": "+{v}%", "base": 0, "values": [5, 10, 15, 20, 25]}
+			]
+		},
+		"mech4_hull": {
+			"name": "Reinforced Hull",
+			"flavor": "Thicker plating over the engine bay. One more hit before the run ends.",
+			"image_text": "REINFORCED HULL",
+			"group": "Chassis",
+			"costs": [
+				{"luminous_pollen": 2, "steel": 30},
+				{"luminous_pollen": 4, "steel": 70}
+			],
+			"stats": [
+				{"id": "start_health", "name": "Starting Health", "format": "+{v}", "base": 0, "values": [1, 2]}
+			]
+		},
+		"mech4_evasion": {
+			"name": "Evasion Suite",
+			"flavor": "Sharper sensors and a smaller silhouette. Bullets that would have hit now slip past.",
+			"image_text": "EVASION SUITE",
+			"group": "Chassis",
+			"costs": [
+				{"luminous_pollen": 1, "steel": 20},
+				{"luminous_pollen": 2, "steel": 40},
+				{"luminous_pollen": 4, "steel": 75}
+			],
+			"stats": [
+				{"id": "hitbox", "name": "Hitbox Size", "format": "{v}%", "base": 0, "values": [-10, -20, -30]},
+				{"id": "recovery", "name": "Recovery Window", "format": "+{v}%", "base": 0, "values": [10, 20, 30]}
+			]
+		},
+		"mech4_jets": {
+			"name": "Vectored Jets",
+			"flavor": "Stronger knee jets for darting between shots, and finer control while you focus.",
+			"image_text": "VECTORED JETS",
+			"group": "Chassis",
+			"costs": [
+				{"luminous_pollen": 1, "steel": 15},
+				{"luminous_pollen": 1, "steel": 30},
+				{"luminous_pollen": 2, "steel": 50},
+				{"luminous_pollen": 3, "steel": 75}
+			],
+			"stats": [
+				{"id": "move_speed", "name": "Move Speed", "format": "+{v}%", "base": 0, "values": [5, 10, 15, 20]},
+				{"id": "focus_speed", "name": "Focus Speed", "format": "+{v}%", "base": 0, "values": [10, 20, 30, 40]}
+			]
+		},
+		"mech4_cannons": {
+			"name": "Rapid Cannons",
+			"flavor": "Faster feed mechanisms. The twin cannons never seem to stop.",
+			"image_text": "RAPID CANNONS",
+			"group": "Weapons",
+			"costs": [
+				{"luminous_pollen": 1, "steel": 15},
+				{"luminous_pollen": 1, "steel": 30},
+				{"luminous_pollen": 2, "steel": 50},
+				{"luminous_pollen": 3, "steel": 75},
+				{"luminous_pollen": 4, "steel": 110}
+			],
+			"stats": [
+				{"id": "fire_rate", "name": "Fire Rate", "format": "+{v}%", "base": 0, "values": [5, 10, 15, 20, 25]}
+			]
+		},
+		"mech4_rounds": {
+			"name": "Hardened Rounds",
+			"flavor": "Denser shot with a hotter charge. Hits harder and arrives sooner.",
+			"image_text": "HARDENED ROUNDS",
+			"group": "Weapons",
+			"costs": [
+				{"luminous_pollen": 1, "steel": 15},
+				{"luminous_pollen": 2, "steel": 30},
+				{"luminous_pollen": 2, "steel": 50},
+				{"luminous_pollen": 3, "steel": 75},
+				{"luminous_pollen": 4, "steel": 110}
+			],
+			"stats": [
+				{"id": "damage", "name": "Shot Damage", "format": "+{v}%", "base": 0, "values": [5, 10, 15, 20, 25]},
+				{"id": "shot_speed", "name": "Shot Speed", "format": "+{v}%", "base": 0, "values": [4, 8, 12, 16, 20]}
+			]
+		}
+	}
 }

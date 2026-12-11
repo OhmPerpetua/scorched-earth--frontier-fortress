@@ -82,6 +82,10 @@ var _rng := RandomNumberGenerator.new()
 # =================================================================== setup / flow
 func _ready() -> void:
 	_rng.randomize()
+	# The exported values are the BASE; Cannon Workshop upgrades are applied on top each run
+	_base_blast_radius = blast_radius
+	_base_max_escaped = max_escaped
+	_base_shell_travel_time = shell_travel_time
 	play_button.pressed.connect(_start_game)
 	menu_exit_button.pressed.connect(_exit_to_main_world)
 	pause_menu.resume_pressed.connect(_resume)
@@ -123,6 +127,17 @@ func _show_menu() -> void:
 	_clear_field()
 
 
+# Base values and the Cannon Workshop upgrades (UpgradeManager) applied on top of them.
+var _base_blast_radius: float
+var _base_max_escaped: int
+var _base_shell_travel_time: float
+
+func _apply_cannon_upgrades() -> void:
+	blast_radius = _base_blast_radius * (1.0 + UpgradeManager.get_active_stat("cannon_blast", "blast_radius") / 100.0)
+	max_escaped = _base_max_escaped + int(UpgradeManager.get_active_stat("cannon_barricade", "allowed_escapes"))
+	shell_travel_time = _base_shell_travel_time * (1.0 + UpgradeManager.get_active_stat("cannon_shells", "flight_time") / 100.0)
+
+
 func _start_game() -> void:
 	menu.visible = false
 	pause_menu.visible = false
@@ -130,6 +145,7 @@ func _start_game() -> void:
 	_clear_field()
 	stats.reset()
 	_tokens_awarded = 0.0
+	_apply_cannon_upgrades()
 	_spawn_timer = 0.0
 	_next_spawn = 0.5
 	_shake = 0.0

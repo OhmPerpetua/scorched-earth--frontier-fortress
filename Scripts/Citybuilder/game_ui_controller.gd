@@ -125,7 +125,11 @@ enum SlideDirection { LEFT, RIGHT, TOP, BOTTOM }
 @onready var tpl_category_header: Label = %CategoryHeaderTemplate
 @onready var tpl_category_grid: GridContainer = %CategoryGridTemplate
 @onready var tpl_building_button: Button = %BuildingButtonTemplate
-@onready var tpl_upgrade_row: Control = %UpgradeRowTemplate
+@onready var tpl_upgrade_card: Control = %UpgradeCardTemplate
+@onready var tpl_upgrade_stat_row: Control = %UpgradeStatRowTemplate
+@onready var tpl_dot_lit: Control = %UpgradeDotLit
+@onready var tpl_dot_owned: Control = %UpgradeDotOwned
+@onready var tpl_dot_dim: Control = %UpgradeDotDim
 @onready var tpl_research_tab: ScrollContainer = %ResearchTabTemplate
 @onready var tpl_research_node: Control = %ResearchNodeTemplate
 
@@ -143,7 +147,13 @@ var panels: Dictionary = {}            # key -> {node, dir, rest, amount, shown,
 var _bar_labels: Dictionary = {}       # resource id -> Label (top bar)
 var _inv_labels: Dictionary = {}       # resource id -> Label (inventory)
 var _building_buttons: Dictionary = {} # building id -> Button
-var _upgrade_rows: Dictionary = {}     # track id -> {minus, plus, level_label, effect_label, buy, cost_label}
+var _upgrade_rows: Dictionary = {}     # track id -> {minus, plus, dots_box, dots_key, cost_label, stat_values}
+var _upgrade_hover_track: String = ""  # card whose +/- button the mouse is over ("" = none)
+var _upgrade_hover_step: int = 0       # +1 over "+", -1 over "-"
+
+# Colours of the numbers in a card's stat preview
+const UPGRADE_UP_COLOR := "#6fdc6f"
+const UPGRADE_DOWN_COLOR := "#ff6b6b"
 var _upgrade_menu_building_id: String = ""
 var _research_rows: Dictionary = {}    # research id -> {card, button, status_label, cost_label}
 var _research_edges: Array = []        # {line: Line2D, from: String, to: String}
@@ -1257,7 +1267,7 @@ func _on_building_merged(new_building: Node3D, _grid_pos: Vector2i) -> void:
 # ============================================
 # UPGRADE MENU (military buildings)
 # ============================================
-# Rows are duplicated from UpgradeRowTemplate in the scene. Tracks come from
+# One card per upgrade, duplicated from UpgradeCardTemplate in the scene. Tracks come from
 # UpgradeManager (upgrades_data.json); this script only displays and forwards clicks.
 
 func _on_open_upgrade_menu() -> void:
@@ -1284,6 +1294,8 @@ func _sync_upgrade_menu_with_selection(building: Node3D) -> void:
 
 func _rebuild_upgrade_menu(building_id: String) -> void:
 	_upgrade_menu_building_id = building_id
+	_upgrade_hover_track = ""
+	_upgrade_hover_step = 0
 	_clear_children(upgrade_list)
 	_upgrade_rows.clear()
 	upgrade_menu_title.text = UpgradeManager.get_menu_title(building_id)
@@ -1295,98 +1307,145 @@ func _rebuild_upgrade_menu(building_id: String) -> void:
 		upgrade_list.add_child(empty)
 		return
 
-	var last_group := ""
+	# One card per upgrade, side by side (the list scrolls horizontally)
 	for track_id in track_ids:
 		var track: Dictionary = UpgradeManager.get_track(track_id)
+		var card := tpl_upgrade_card.duplicate() as Control
+		card.name = str(track_id) + "_card"
 
 		var group: String = track.get("group", "")
-		if group != "" and group != last_group:
-			var header := tpl_category_header.duplicate() as Label
-			header.text = "── " + group + " ──"
-			upgrade_list.add_child(header)
-			last_group = group
+		var group_label := card.get_node("VBox/GroupLabel") as Label
+		group_label.text = group
+		group_label.visible = group != ""
+		(card.get_node("VBox/NameLabel") as Label).text = track.get("name", str(track_id).capitalize())
+		(card.get_node("VBox/FlavorLabel") as Label).text = track.get("flavor", "")
 
-		var row := tpl_upgrade_row.duplicate() as Control
-		row.name = str(track_id) + "_upgrade_row"
-		(row.get_node("HBox/Info/NameLabel") as Label).text = track.get("name", str(track_id).capitalize())
-		var desc := row.get_node("HBox/Info/DescLabel") as Label
-		desc.text = track.get("description", "")
-		desc.visible = desc.text != ""
+		# Picture: placeholder text for now. Give the track an "image" path to show a real one.
+		var picture := card.get_node("VBox/PictureFrame/Picture") as TextureRect
+		var picture_label := card.get_node("VBox/PictureFrame/PictureLabel") as Label
+		var image_path: String = track.get("image", "")
+		if image_path != "" and ResourceLoader.exists(image_path):
+			picture.texture = load(image_path)
+			picture.visible = true
+			picture_label.visible = false
+		else:
+			picture_label.text = "[ %s ]" % track.get("image_text", "PICTURE")
 
-		var minus := row.get_node("HBox/Controls/LevelRow/MinusButton") as Button
-		var plus := row.get_node("HBox/Controls/LevelRow/PlusButton") as Button
-		var buy := row.get_node("HBox/Controls/BuyButton") as Button
-		minus.pressed.connect(_on_upgrade_level_step.bind(track_id, -1))
-		plus.pressed.connect(_on_upgrade_level_step.bind(track_id, 1))
-		buy.pressed.connect(_on_upgrade_buy.bind(track_id))
+		# Stats with their current numbers
+		var stat_box := card.get_node("VBox/StatsBox") as VBoxContainer
+		var stat_values: Array = []
+		for stat in UpgradeManager.get_stats(track_id):
+			var stat_row := tpl_upgrade_stat_row.duplicate() as Control
+			(stat_row.get_node("NameLabel") as Label).text = stat.get("name", "")
+			stat_box.add_child(stat_row)
+			stat_values.append(stat_row.get_node("ValueLabel") as RichTextLabel)
 
-		upgrade_list.add_child(row)
+		var minus := card.get_node("VBox/Controls/MinusButton") as Button
+		var plus := card.get_node("VBox/Controls/PlusButton") as Button
+		minus.pressed.connect(_on_upgrade_minus.bind(track_id))
+		plus.pressed.connect(_on_upgrade_plus.bind(track_id))
+		# Hovering a button previews what the numbers would become
+		minus.mouse_entered.connect(_on_upgrade_preview.bind(track_id, -1))
+		minus.mouse_exited.connect(_on_upgrade_preview.bind(track_id, 0))
+		plus.mouse_entered.connect(_on_upgrade_preview.bind(track_id, 1))
+		plus.mouse_exited.connect(_on_upgrade_preview.bind(track_id, 0))
+
+		upgrade_list.add_child(card)
 		_setup_hover(minus)
 		_setup_hover(plus)
-		_setup_hover(buy)
 
 		_upgrade_rows[track_id] = {
 			"minus": minus,
 			"plus": plus,
-			"buy": buy,
-			"level_label": row.get_node("HBox/Controls/LevelRow/LevelLabel") as Label,
-			"effect_label": row.get_node("HBox/Info/EffectLabel") as Label,
-			"cost_label": row.get_node("HBox/Controls/CostLabel") as Label,
+			"dots_box": card.get_node("VBox/Controls/DotsBox") as Container,
+			"dots_key": "",
+			"cost_label": card.get_node("VBox/CostLabel") as Label,
+			"stat_values": stat_values,
 		}
 
 	_refresh_upgrade_rows()
 
 
-## Updates texts/enabled states only (no rebuild), so scroll position and hover survive.
+## Updates the cards in place (no rebuild), so scroll position and hover survive.
 func _refresh_upgrade_rows() -> void:
 	for track_id in _upgrade_rows.keys():
 		var r: Dictionary = _upgrade_rows[track_id]
-		var buy := r["buy"] as Button
-		if not is_instance_valid(buy):
+		var plus := r["plus"] as Button
+		if not is_instance_valid(plus):
 			continue
+		var minus := r["minus"] as Button
 
 		var owned: int = UpgradeManager.get_owned_level(track_id)
 		var active: int = UpgradeManager.get_active_level(track_id)
 		var max_level: int = UpgradeManager.get_max_level(track_id)
 
-		(r["level_label"] as Label).text = "Active %d / %d" % [active, owned]
-		(r["minus"] as Button).disabled = active <= 0
-		(r["plus"] as Button).disabled = active >= owned
+		# Level dots: lit = active, outlined = bought but switched off, dim = not bought yet
+		var dots_key := "%d/%d/%d" % [active, owned, max_level]
+		if dots_key != r["dots_key"]:
+			r["dots_key"] = dots_key
+			var dots_box := r["dots_box"] as Container
+			_clear_children(dots_box)
+			for level in range(1, max_level + 1):
+				var dot_template := tpl_dot_dim
+				if level <= active:
+					dot_template = tpl_dot_lit
+				elif level <= owned:
+					dot_template = tpl_dot_owned
+				dots_box.add_child(dot_template.duplicate())
 
-		# Effect lines (only for tracks that define "effects")
-		var effect_label := r["effect_label"] as Label
-		var lines: Array[String] = []
-		if not UpgradeManager.get_track(track_id).get("effects", []).is_empty():
-			var now_text: String = UpgradeManager.get_effect_text(track_id, active)
-			lines.append("Now: " + (now_text if now_text != "" else "no bonus"))
-			if owned < max_level:
-				var next_text: String = UpgradeManager.get_effect_text(track_id, owned + 1)
-				if next_text != "":
-					lines.append("Next: " + next_text)
-		effect_label.text = "\n".join(lines)
-		effect_label.visible = not lines.is_empty()
+		# "+" raises the level: switches a bought level back on, or buys the next one
+		var can_buy: bool = active >= owned and not UpgradeManager.is_maxed(track_id) and UpgradeManager.can_purchase(track_id)
+		minus.disabled = active <= 0
+		plus.disabled = not (active < owned or can_buy)
 
 		var cost_label := r["cost_label"] as Label
-		if UpgradeManager.is_maxed(track_id):
-			buy.text = "Maxed (%d / %d)" % [owned, max_level]
-			buy.disabled = true
-			cost_label.text = ""
+		if active < owned:
+			cost_label.text = "Bought - switching it on is free"
+			cost_label.add_theme_color_override("font_color", Color(0.65, 0.65, 0.7))
+		elif UpgradeManager.is_maxed(track_id):
+			cost_label.text = "Max level"
+			cost_label.add_theme_color_override("font_color", Color(0.65, 0.65, 0.7))
 		else:
 			var cost: Dictionary = UpgradeManager.get_next_level_cost(track_id)
 			var affordable: bool = ResourceManager.can_afford(cost)
-			buy.text = "Buy Lv %d / %d" % [owned + 1, max_level]
-			buy.disabled = not affordable
-			cost_label.text = _format_cost(cost)
+			cost_label.text = "Next level: " + _format_cost(cost)
 			cost_label.add_theme_color_override("font_color",
 				Color(0.4, 0.9, 0.4) if affordable else Color(0.9, 0.4, 0.4))
 
+		# Stat numbers. Over a +/- button: "current -> new", green for up, red for down.
+		var step := 0
+		if _upgrade_hover_track == track_id:
+			if _upgrade_hover_step > 0 and not plus.disabled:
+				step = 1
+			elif _upgrade_hover_step < 0 and not minus.disabled:
+				step = -1
+		var stat_values: Array = r["stat_values"]
+		for i in stat_values.size():
+			var value_label := stat_values[i] as RichTextLabel
+			var current: String = UpgradeManager.get_stat_text(track_id, i, active)
+			if step == 0:
+				value_label.text = "[right]%s[/right]" % current
+			else:
+				var changed: String = UpgradeManager.get_stat_text(track_id, i, active + step)
+				var color := UPGRADE_UP_COLOR if step > 0 else UPGRADE_DOWN_COLOR
+				value_label.text = "[right][color=%s]%s -> %s[/color][/right]" % [color, current, changed]
 
-func _on_upgrade_level_step(track_id: String, step: int) -> void:
-	UpgradeManager.set_active_level(track_id, UpgradeManager.get_active_level(track_id) + step)
+
+func _on_upgrade_preview(track_id: String, step: int) -> void:
+	_upgrade_hover_track = track_id if step != 0 else ""
+	_upgrade_hover_step = step
+	_refresh_upgrade_rows()
 
 
-func _on_upgrade_buy(track_id: String) -> void:
-	UpgradeManager.purchase(track_id)
+func _on_upgrade_minus(track_id: String) -> void:
+	UpgradeManager.set_active_level(track_id, UpgradeManager.get_active_level(track_id) - 1)
+
+
+func _on_upgrade_plus(track_id: String) -> void:
+	if UpgradeManager.get_active_level(track_id) < UpgradeManager.get_owned_level(track_id):
+		UpgradeManager.set_active_level(track_id, UpgradeManager.get_active_level(track_id) + 1)
+	else:
+		UpgradeManager.purchase(track_id)
 
 
 # ============================================

@@ -76,7 +76,7 @@ func _ready() -> void:
 	play_button.pressed.connect(_start_game)
 	menu_exit_button.pressed.connect(_exit_to_main_world)
 
-	player.punched.connect(_on_punch)
+	player.slashed.connect(_on_slash)
 	player.part_changed.connect(_on_part_changed)
 	player.damaged.connect(_on_player_damaged)
 	player.avoided.connect(_on_avoided)
@@ -398,18 +398,20 @@ func _update_combo_timer(delta: float) -> void:
 			_break_combo()
 
 
-func _on_punch(zone: int, power: float, _arm_side: int) -> void:
+## The player's arm slashed through the air: `path` is the track of the fist. The boss works out
+## what the slash crossed (guard petals, the weak spot) and where it was hit.
+func _on_slash(path: PackedVector2Array, power: float, _arm_side: int, _technique: int) -> void:
 	if state != State.FIGHTING or boss == null or not is_instance_valid(boss) or not boss.can_be_hit():
 		_break_combo()
 		return
-	var res: Dictionary = boss.receive_punch(zone, power * _combo_mult())
+	var res: Dictionary = boss.receive_slash(path, power * _combo_mult())
 	if not res["hit"]:
-		_break_combo()
+		_break_combo()                                  # the slash missed the boss entirely
 		return
 	var amount: float = res["damage"]
 	stats.damage_dealt += amount
 	TokenManager.add_score("minigame_5", amount)  # tokens advance construction and research
-	var pos := boss.zone_global_point(zone)
+	var pos: Vector2 = res["position"]
 	if res["guarded"]:
 		_spawn_fx(pos, "BLOCKED", Color(0.7, 0.75, 0.8), 40.0, 26)
 		_shake = maxf(_shake, 2.0)

@@ -8,9 +8,9 @@ extends Node
 #   owned_level  - highest level the player has bought (only ever goes up)
 #   active_level - level currently applied, 0..owned_level (player can lower it)
 #
-# Minigames should only ever read the ACTIVE level:
-#   UpgradeManager.get_active_level("cannon_reload")
-#   UpgradeManager.get_active_value("cannon_reload", 0.0)
+# Minigames should only ever read the ACTIVE level / stats:
+#   UpgradeManager.get_active_level("cannon_blast")
+#   UpgradeManager.get_active_stat("cannon_blast", "blast_radius")   # 0.0 at level 0
 #
 # ---------------------------------------------------------------------------
 # upgrades_data.json format
@@ -18,14 +18,19 @@ extends Node
 # "menus": {
 #     "<building_id>": { "title": "Cannon Workshop", "tracks": ["track_id", ...] }
 # }
-# "tracks": {
+# "tracks": {                                   one track = one card in the menu
 #     "<track_id>": {
-#         "name": "Reload Speed",
-#         "description": "Shorter delay between shots.",
-#         "group": "Cannon",                     (optional, header in the menu)
-#         "costs": [ {"hardwood": 5, "steel": 10}, {"hardwood": 10, "steel": 25} ],
-#         "values": [0.1, 0.2],                  (optional, one number per level)
-#         "effects": ["-10% reload", "-20% reload"]   (optional, text per level)
+#         "name": "Blast Radius",
+#         "flavor": "Heavier powder charges...",     short flavor text on the card
+#         "image_text": "BLAST",                     placeholder picture text (or "image": "res://Textures/...png")
+#         "group": "Cannon",                         optional small tag at the top of the card
+#         "costs": [ {"hardwood": 2, "steel": 10}, ... ],   one entry per level
+#         "stats": [                                 numbers shown (and previewed) on the card
+#             { "id": "blast_radius", "name": "Blast Radius",
+#               "format": "+{v}%",                   {v} is replaced by the number
+#               "base": 0,                           value at level 0 (default 0)
+#               "values": [5, 10, 15] }              value at level 1, 2, 3 ...
+#         ]
 #     }
 # }
 # The number of levels is the number of entries in "costs".
@@ -133,21 +138,40 @@ func is_maxed(track_id: String) -> bool:
 	return get_owned_level(track_id) >= get_max_level(track_id)
 
 
-## Per-level text for the given level ("" if the track has none).
-func get_effect_text(track_id: String, level: int) -> String:
-	var effects: Array = get_track(track_id).get("effects", [])
-	if level < 1 or level > effects.size():
-		return ""
-	return str(effects[level - 1])
+## The stats shown on a card (see the format above). Empty array if the track has none.
+func get_stats(track_id: String) -> Array:
+	return get_track(track_id).get("stats", [])
 
 
-## Numeric value of the ACTIVE level (the "values" array), or default_value at level 0.
-func get_active_value(track_id: String, default_value: float = 0.0) -> float:
-	var level := get_active_level(track_id)
-	var values: Array = get_track(track_id).get("values", [])
+## Number of one stat at a level (level 0 = the stat's "base").
+func get_stat_value(track_id: String, stat_index: int, level: int) -> float:
+	var stats := get_stats(track_id)
+	if stat_index < 0 or stat_index >= stats.size():
+		return 0.0
+	var stat: Dictionary = stats[stat_index]
+	var values: Array = stat.get("values", [])
 	if level < 1 or level > values.size():
-		return default_value
+		return float(stat.get("base", 0.0))
 	return float(values[level - 1])
+
+
+## The same number written the way the card shows it, e.g. "+10%".
+func get_stat_text(track_id: String, stat_index: int, level: int) -> String:
+	var stats := get_stats(track_id)
+	if stat_index < 0 or stat_index >= stats.size():
+		return ""
+	var value := get_stat_value(track_id, stat_index, level)
+	var number := str(int(value)) if is_equal_approx(value, roundf(value)) else str(snappedf(value, 0.01))
+	return str(stats[stat_index].get("format", "{v}")).replace("{v}", number)
+
+
+## What the ACTIVE level gives for one stat (looked up by its "id"). This is what minigames read.
+func get_active_stat(track_id: String, stat_id: String, default_value: float = 0.0) -> float:
+	var stats := get_stats(track_id)
+	for i in stats.size():
+		if stats[i].get("id", "") == stat_id:
+			return get_stat_value(track_id, i, get_active_level(track_id))
+	return default_value
 
 
 # ============================================

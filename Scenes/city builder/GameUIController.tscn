@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3 uid="uid://ppdac1qbq26f"]
+[gd_scene load_steps=21 format=3 uid="uid://ppdac1qbq26f"]
 
 [ext_resource type="Script" uid="uid://deumqfvbp7bjb" path="res://Scripts/Citybuilder/game_ui_controller.gd" id="1_script"]
 [ext_resource type="Shader" uid="uid://3stjewdewwa1" path="res://Shaders/crt.gdshader" id="2_crt"]
@@ -153,6 +153,42 @@ ItemCell/styles/panel = SubResource("StyleBoxFlat_cell")
 PanelContainer/styles/panel = SubResource("StyleBoxTexture_panel")
 ResourceBar/base_type = &"PanelContainer"
 ResourceBar/styles/panel = SubResource("StyleBoxTexture_bar")
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dot_lit"]
+bg_color = Color(1, 0.85, 0.35, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.95, 0.6, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dot_owned"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.85, 0.35, 0.9)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dot_dim"]
+bg_color = Color(0.2, 0.2, 0.22, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.32, 0.32, 0.35, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
 
 [node name="GameUIController" type="CanvasLayer"]
 script = ExtResource("1_script")
@@ -635,16 +671,16 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -320.0
-offset_top = -260.0
-offset_right = 320.0
-offset_bottom = 260.0
+offset_left = -460.0
+offset_top = -300.0
+offset_right = 460.0
+offset_bottom = 300.0
 grow_horizontal = 2
 grow_vertical = 2
 
 [node name="VBox" type="VBoxContainer" parent="UIRoot/UpgradeMenu"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
 
 [node name="Header" type="HBoxContainer" parent="UIRoot/UpgradeMenu/VBox"]
 layout_mode = 2
@@ -653,7 +689,7 @@ layout_mode = 2
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 22
 text = "Upgrades"
 horizontal_alignment = 1
 
@@ -666,22 +702,22 @@ text = "X"
 layout_mode = 2
 theme_override_colors/font_color = Color(0.7, 0.7, 0.7, 1)
 theme_override_font_sizes/font_size = 12
-text = "Upgrades are permanent. Use - and + to lower or raise the level that is actually applied."
+text = "+ buys the next level or switches one back on, - switches a level off. Bought levels are never lost."
 horizontal_alignment = 1
-autowrap_mode = 3
 
 [node name="UpgradeScroll" type="ScrollContainer" parent="UIRoot/UpgradeMenu/VBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 340)
+custom_minimum_size = Vector2(0, 440)
 layout_mode = 2
 size_flags_vertical = 3
-horizontal_scroll_mode = 0
+horizontal_scroll_mode = 1
+vertical_scroll_mode = 0
 
-[node name="UpgradeList" type="VBoxContainer" parent="UIRoot/UpgradeMenu/VBox/UpgradeScroll"]
+[node name="UpgradeList" type="HBoxContainer" parent="UIRoot/UpgradeMenu/VBox/UpgradeScroll"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 8
+size_flags_vertical = 3
+theme_override_constants/separation = 16
 
 [node name="MergePrompt" type="PanelContainer" parent="UIRoot"]
 unique_name_in_owner = true
@@ -894,80 +930,6 @@ theme_override_font_sizes/font_size = 14
 text = "Building"
 autowrap_mode = 3
 
-[node name="UpgradeRowTemplate" type="PanelContainer" parent="UIRoot/Templates"]
-unique_name_in_owner = true
-layout_mode = 0
-size_flags_horizontal = 3
-theme_type_variation = &"ItemCell"
-
-[node name="HBox" type="HBoxContainer" parent="UIRoot/Templates/UpgradeRowTemplate"]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="Info" type="VBoxContainer" parent="UIRoot/Templates/UpgradeRowTemplate/HBox"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 2
-
-[node name="NameLabel" type="Label" parent="UIRoot/Templates/UpgradeRowTemplate/HBox/Info"]
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.9, 0.5, 1)
-theme_override_font_sizes/font_size = 16
-text = "Upgrade"
-
-[node name="DescLabel" type="Label" parent="UIRoot/Templates/UpgradeRowTemplate/HBox/Info"]
-custom_minimum_size = Vector2(200, 0)
-layout_mode = 2
-theme_override_colors/font_color = Color(0.8, 0.8, 0.8, 1)
-theme_override_font_sizes/font_size = 12
-autowrap_mode = 3
-
-[node name="EffectLabel" type="Label" parent="UIRoot/Templates/UpgradeRowTemplate/HBox/Info"]
-custom_minimum_size = Vector2(200, 0)
-layout_mode = 2
-theme_override_colors/font_color = Color(0.6, 0.9, 0.6, 1)
-theme_override_font_sizes/font_size = 12
-autowrap_mode = 3
-
-[node name="Controls" type="VBoxContainer" parent="UIRoot/Templates/UpgradeRowTemplate/HBox"]
-custom_minimum_size = Vector2(190, 0)
-layout_mode = 2
-theme_override_constants/separation = 4
-alignment = 1
-
-[node name="LevelRow" type="HBoxContainer" parent="UIRoot/Templates/UpgradeRowTemplate/HBox/Controls"]
-layout_mode = 2
-theme_override_constants/separation = 6
-alignment = 1
-
-[node name="MinusButton" type="Button" parent="UIRoot/Templates/UpgradeRowTemplate/HBox/Controls/LevelRow"]
-custom_minimum_size = Vector2(34, 34)
-layout_mode = 2
-text = "-"
-
-[node name="LevelLabel" type="Label" parent="UIRoot/Templates/UpgradeRowTemplate/HBox/Controls/LevelRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Active 0 / 0"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="PlusButton" type="Button" parent="UIRoot/Templates/UpgradeRowTemplate/HBox/Controls/LevelRow"]
-custom_minimum_size = Vector2(34, 34)
-layout_mode = 2
-text = "+"
-
-[node name="BuyButton" type="Button" parent="UIRoot/Templates/UpgradeRowTemplate/HBox/Controls"]
-custom_minimum_size = Vector2(0, 34)
-layout_mode = 2
-text = "Buy"
-
-[node name="CostLabel" type="Label" parent="UIRoot/Templates/UpgradeRowTemplate/HBox/Controls"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 12
-horizontal_alignment = 1
-autowrap_mode = 3
-
 [node name="ResearchTabTemplate" type="ScrollContainer" parent="UIRoot/Templates"]
 unique_name_in_owner = true
 layout_mode = 0
@@ -1021,3 +983,139 @@ show_percentage = false
 custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
 text = "Research"
+
+[node name="UpgradeCardTemplate" type="PanelContainer" parent="UIRoot/Templates"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(270, 0)
+layout_mode = 0
+size_flags_vertical = 3
+mouse_filter = 1
+theme_type_variation = &"ItemCell"
+
+[node name="VBox" type="VBoxContainer" parent="UIRoot/Templates/UpgradeCardTemplate"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="GroupLabel" type="Label" parent="UIRoot/Templates/UpgradeCardTemplate/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6, 0.6, 0.65, 1)
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 1
+
+[node name="PictureFrame" type="PanelContainer" parent="UIRoot/Templates/UpgradeCardTemplate/VBox"]
+custom_minimum_size = Vector2(0, 110)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Picture" type="TextureRect" parent="UIRoot/Templates/UpgradeCardTemplate/VBox/PictureFrame"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="PictureLabel" type="Label" parent="UIRoot/Templates/UpgradeCardTemplate/VBox/PictureFrame"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.5, 0.5, 0.55, 1)
+text = "[ PICTURE ]"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="NameLabel" type="Label" parent="UIRoot/Templates/UpgradeCardTemplate/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.5, 1)
+theme_override_font_sizes/font_size = 18
+text = "Upgrade"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="FlavorLabel" type="Label" parent="UIRoot/Templates/UpgradeCardTemplate/VBox"]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.7, 0.72, 1)
+theme_override_font_sizes/font_size = 12
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Separator" type="HSeparator" parent="UIRoot/Templates/UpgradeCardTemplate/VBox"]
+layout_mode = 2
+
+[node name="StatsBox" type="VBoxContainer" parent="UIRoot/Templates/UpgradeCardTemplate/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Spacer" type="Control" parent="UIRoot/Templates/UpgradeCardTemplate/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="CostLabel" type="Label" parent="UIRoot/Templates/UpgradeCardTemplate/VBox"]
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Controls" type="HBoxContainer" parent="UIRoot/Templates/UpgradeCardTemplate/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="MinusButton" type="Button" parent="UIRoot/Templates/UpgradeCardTemplate/VBox/Controls"]
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+text = "-"
+
+[node name="DotsBox" type="HBoxContainer" parent="UIRoot/Templates/UpgradeCardTemplate/VBox/Controls"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="PlusButton" type="Button" parent="UIRoot/Templates/UpgradeCardTemplate/VBox/Controls"]
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+text = "+"
+
+[node name="UpgradeStatRowTemplate" type="HBoxContainer" parent="UIRoot/Templates"]
+unique_name_in_owner = true
+layout_mode = 0
+mouse_filter = 2
+
+[node name="NameLabel" type="Label" parent="UIRoot/Templates/UpgradeStatRowTemplate"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
+text = "Stat"
+
+[node name="ValueLabel" type="RichTextLabel" parent="UIRoot/Templates/UpgradeStatRowTemplate"]
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/normal_font_size = 13
+bbcode_enabled = true
+text = "[right]0[/right]"
+fit_content = true
+scroll_active = false
+
+[node name="UpgradeDotLit" type="Panel" parent="UIRoot/Templates"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_dot_lit")
+
+[node name="UpgradeDotOwned" type="Panel" parent="UIRoot/Templates"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_dot_owned")
+
+[node name="UpgradeDotDim" type="Panel" parent="UIRoot/Templates"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_dot_dim")

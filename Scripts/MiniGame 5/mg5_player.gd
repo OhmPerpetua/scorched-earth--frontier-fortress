@@ -7,8 +7,10 @@ extends Node2D
 ##  - Damaged arms punch slower and weaker; a destroyed arm hangs limp.
 ##  - Damaged core makes dodging recover slower. Damaged head cracks / glitches the view.
 ##
-## Controls: W A S D = left arm, I J K L = right arm. Each key aims that fist at a zone of the
-## boss's face: up = TOP, left = LEFT, right = RIGHT, down = BOTTOM. Q / O = lean left / right.
+## Controls: W A S D = left arm, I J K L = right arm. Each key swings that arm in a direction, and
+## the direction is a technique: up = uppercut, down = hammer strike, and sideways a hook (out to the
+## arm's own side) or a backhand (back across the body). Nothing is aimed: the swing is a slash through
+## the air and the boss is hit wherever the slash crosses its face. Q / O = lean left / right.
 ## BLOCK: press D and J together (the two "inside" keys) and hold: both arms come up and absorb
 ## most of any blockable hit (the arms take the damage). Idle arms do NOT guard. Holding drains a
 ## guard meter; a block raised just before impact is a PARRY (no damage); an empty meter = GUARD BREAK.
@@ -18,12 +20,12 @@ signal damaged(part: int, amount: float, outcome: String)    # outcome: "hit" or
 signal avoided(perfect: bool)
 signal parried
 signal guard_broken
-signal punched(zone: int, power: float, arm_side: int)
+signal slashed(path: PackedVector2Array, power: float, arm_side: int, technique: int)   # the fist's track through the air (global points)
 signal destroyed(reason: String)
 
 enum Part { HEAD, CORE, ARM_L, ARM_R }
 
-# physical key -> [arm (0 = left, 1 = right), zone (0 TOP, 1 RIGHT, 2 BOTTOM, 3 LEFT)]
+# physical key -> [arm (0 = left, 1 = right), swing direction (0 UP, 1 RIGHT, 2 DOWN, 3 LEFT)]
 const KEYMAP := {
 	KEY_W: [0, 0], KEY_D: [0, 1], KEY_S: [0, 2], KEY_A: [0, 3],
 	KEY_I: [1, 0], KEY_L: [1, 1], KEY_K: [1, 2], KEY_J: [1, 3],
@@ -72,10 +74,10 @@ var _dodge_cd_max := 1.0
 
 
 func _ready() -> void:
-	arm_l.target_func = _zone_target
-	arm_r.target_func = _zone_target
-	arm_l.punch_landed.connect(_on_arm_punch)
-	arm_r.punch_landed.connect(_on_arm_punch)
+	arm_l.focus_func = _swing_focus
+	arm_r.focus_func = _swing_focus
+	arm_l.slashed.connect(_on_arm_slash)
+	arm_r.slashed.connect(_on_arm_slash)
 	reset()
 
 
@@ -225,15 +227,16 @@ func _process(delta: float) -> void:
 			block_meter = minf(1.0, block_meter + block_regen * delta)
 
 
-# =================================================================== punches
-func _zone_target(zone: int) -> Vector2:
-	if boss != null and is_instance_valid(boss) and boss.can_be_hit():
-		return boss.zone_global_point(zone)
+# =================================================================== swings
+## Where the arms place their swings: around the boss's face. It only places them, nothing is aimed at.
+func _swing_focus() -> Vector2:
+	if boss != null and is_instance_valid(boss):
+		return boss.face_global_position()
 	return Vector2.INF
 
 
-func _on_arm_punch(zone: int, power: float, arm_side: int) -> void:
-	punched.emit(zone, power, arm_side)
+func _on_arm_slash(path: PackedVector2Array, power: float, arm_side: int, technique: int) -> void:
+	slashed.emit(path, power, arm_side, technique)
 
 
 # =================================================================== taking damage
