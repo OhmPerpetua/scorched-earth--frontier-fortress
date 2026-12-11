@@ -12,10 +12,16 @@ extends Control
 @onready var _time: Label = %TimeLabel
 @onready var _slots: Array[Control] = [%SlotShotgun, %SlotKnife]
 @onready var _hurt: ColorRect = %HurtFlash
+@onready var _armor_panel: Control = %ArmorPanel
+@onready var _ammo_panel: Control = %AmmoPanel
 @onready var _banner: Control = %Banner
 @onready var _banner_title: Label = %BannerTitle
 @onready var _banner_sub: Label = %BannerSub
 
+## How far the bottom panels move up to make room for the on-screen buttons.
+const TOUCH_SHIFT := 230.0
+
+var _touch_layout := false
 var _last_health: int = -1
 var _hurt_tween: Tween
 var _banner_tween: Tween
@@ -32,6 +38,17 @@ func bind(player: Player) -> void:
 	_on_ammo_changed(player.current_ammo, player.max_ammo)
 	_on_score_changed(player.score)
 	_on_weapon_changed(int(player.current_weapon))
+
+
+## Moves the armor and ammo panels up so the touch buttons don't cover them.
+func set_touch_layout(enabled: bool) -> void:
+	if enabled == _touch_layout:
+		return
+	_touch_layout = enabled
+	var shift := -TOUCH_SHIFT if enabled else TOUCH_SHIFT
+	for panel in [_armor_panel, _ammo_panel]:
+		panel.offset_top += shift
+		panel.offset_bottom += shift
 
 
 func set_time(seconds: float) -> void:

@@ -12,6 +12,10 @@ extends Node2D
 const MAIN_WORLD_SCENE := "res://Scenes/city builder/MainWorld.tscn"
 const DESIGN := Vector2(1280, 720)
 
+const BANNER_PC := "A / D move   -   Click or Space shoot   -   Right click or F knife"
+const BANNER_TOUCH := "Arrows move   -   SHOOT fires the shotgun   -   SWING uses the knife"
+const MENU_CONTROLS_TOUCH := "Arrow buttons = move   -   SHOOT = shotgun   -   SWING = knife\nThe shotgun has limited ammo. Knife kills drop shells far more often.\nPAUSE button = pause"
+
 @export_group("Scenes")
 @export var player_scene: PackedScene
 @export var popup_scene: PackedScene
@@ -34,6 +38,7 @@ var stats := MG2RunStats.new()
 var player: Player = null
 
 var _death_timer := 0.0
+var _touch_move := 0.0
 var _shake := 0.0
 
 @onready var camera: Camera2D = $Camera2D
@@ -50,6 +55,8 @@ var _shake := 0.0
 @onready var pause_menu: MG2PauseMenu = $UILayer/PauseMenu
 @onready var game_over: MG2GameOver = $UILayer/GameOver
 @onready var menu: Control = $UILayer/MainMenu
+@onready var touch_controls: MG2TouchControls = $UILayer/TouchControls
+@onready var menu_controls_label: Label = $UILayer/MainMenu/CenterContainer/MenuBox/Controls
 @onready var play_button: Button = $UILayer/MainMenu/CenterContainer/MenuBox/PlayButton
 @onready var menu_exit_button: Button = $UILayer/MainMenu/CenterContainer/MenuBox/ExitButton
 
@@ -64,6 +71,14 @@ func _ready() -> void:
 	game_over.retry_pressed.connect(_start_game)
 	game_over.menu_pressed.connect(_return_to_menu)
 	game_over.exit_pressed.connect(_exit_to_main_world)
+
+	touch_controls.move_changed.connect(_on_touch_move_changed)
+	touch_controls.shoot_pressed.connect(_on_touch_attack.bind(Player.Weapon.SHOTGUN))
+	touch_controls.swing_pressed.connect(_on_touch_attack.bind(Player.Weapon.KNIFE))
+	touch_controls.pause_pressed.connect(_on_touch_pause)
+	hud.set_touch_layout(PlatformManager.is_touch)
+	if PlatformManager.is_touch:
+		menu_controls_label.text = MENU_CONTROLS_TOUCH
 
 	camera.make_current()
 	get_viewport().size_changed.connect(_fit_camera)
@@ -91,6 +106,7 @@ func _show_menu() -> void:
 	sky_layer.visible = false
 	menu.visible = true
 	hud.visible = false
+	_update_touch_controls()
 	pause_menu.visible = false
 	game_over.visible = false
 	spawner.stop_spawning()
@@ -112,6 +128,7 @@ func _start_game() -> void:
 	player.hurt.connect(_on_player_hurt)
 	player.shot_fired.connect(_on_shot_fired)
 	player.enemy_killed.connect(_on_enemy_killed)
+	player.touch_move_x = _touch_move
 	hud.bind(player)
 	hud.set_time(0.0)
 
@@ -121,9 +138,10 @@ func _start_game() -> void:
 	_set_world_active(true)
 	hud.visible = true
 	state = State.PLAYING
+	_update_touch_controls()
 	Input.set_mouse_mode(Input.MOUSE_MODE_HIDDEN)
 	spawner.start_spawning()
-	hud.show_banner("SURVIVE", "A / D move   -   Click or Space attack   -   1 / 2 switch weapon", 3.0)
+	hud.show_banner("SURVIVE", BANNER_TOUCH if PlatformManager.is_touch else BANNER_PC, 3.0)
 
 
 func _clear_actors() -> void:
@@ -139,6 +157,7 @@ func _set_world_active(active: bool) -> void:
 
 func _pause() -> void:
 	state = State.PAUSED
+	_update_touch_controls()
 	_set_world_active(false)
 	pause_menu.open()
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
@@ -146,6 +165,7 @@ func _pause() -> void:
 
 func _resume() -> void:
 	state = State.PLAYING
+	_update_touch_controls()
 	_set_world_active(true)
 	pause_menu.visible = false
 	Input.set_mouse_mode(Input.MOUSE_MODE_HIDDEN)
@@ -163,6 +183,33 @@ func _exit_to_main_world() -> void:
 		get_tree().change_scene_to_file(MAIN_WORLD_SCENE)
 	else:
 		push_error("Main world scene not found: " + MAIN_WORLD_SCENE)
+
+
+## The on-screen buttons only exist while you are actually playing, on a touch device.
+func _update_touch_controls() -> void:
+	touch_controls.visible = PlatformManager.is_touch and state == State.PLAYING
+
+
+func _on_touch_move_changed(direction: float) -> void:
+	_touch_move = direction
+	if is_instance_valid(player):
+		player.touch_move_x = direction
+
+
+func _on_touch_attack(weapon: Player.Weapon) -> void:
+	if state == State.PLAYING and is_instance_valid(player):
+		player.attack_with(weapon)
+
+
+func _on_touch_pause() -> void:
+	if state == State.PLAYING:
+		_pause()
+
+
+## Android's back button pauses instead of quitting.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and state == State.PLAYING:
+		_pause()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -227,6 +274,7 @@ func _award_neural_fibers(pos: Vector2) -> void:
 
 func _on_player_died() -> void:
 	state = State.DYING
+	_update_touch_controls()
 	_death_timer = game_over_delay
 	spawner.stop_spawning()
 	_shake = maxf(_shake, 16.0)
@@ -234,6 +282,7 @@ func _on_player_died() -> void:
 
 func _show_game_over() -> void:
 	state = State.GAME_OVER
+	_update_touch_controls()
 	_set_world_active(false)
 	hud.visible = false
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)

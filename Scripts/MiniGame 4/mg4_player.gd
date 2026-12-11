@@ -36,6 +36,8 @@ const INVULN_TIME := 2.0
 var hp := START_HP
 var max_hp := START_HP
 var velocity := Vector2.ZERO
+## Set by the on-screen joystick (length 0..1). Keyboard input is added on top.
+var touch_input := Vector2.ZERO
 var alive := true
 var invuln := 0.0
 var bounds := Rect2(0, 0, 576, 768)   # set by the minigame
@@ -118,7 +120,7 @@ func _read_input() -> Vector2:
 		v.y -= 1.0
 	if Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN):
 		v.y += 1.0
-	return v.normalized()
+	return (v.normalized() + touch_input).limit_length(1.0)
 
 
 func _handle_movement(delta: float) -> void:

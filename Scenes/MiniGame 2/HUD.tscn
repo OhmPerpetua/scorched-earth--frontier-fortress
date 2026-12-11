@@ -28,6 +28,7 @@ mouse_filter = 2
 color = Color(0.8, 0.05, 0.05, 0)
 
 [node name="ArmorPanel" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 2
 anchor_top = 1.0
@@ -55,6 +56,7 @@ mouse_filter = 2
 theme_override_constants/separation = 6
 
 [node name="AmmoPanel" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 3
 anchor_left = 1.0
@@ -92,7 +94,7 @@ mouse_filter = 2
 layout_mode = 2
 mouse_filter = 2
 theme_override_font_sizes/font_size = 18
-text = " 1   SHOTGUN "
+text = " SHOTGUN "
 
 [node name="SlotKnife" type="PanelContainer" parent="AmmoPanel/WeaponSlots"]
 unique_name_in_owner = true
@@ -103,7 +105,7 @@ mouse_filter = 2
 layout_mode = 2
 mouse_filter = 2
 theme_override_font_sizes/font_size = 18
-text = " 2   KNIFE "
+text = " KNIFE "
 
 [node name="ScoreLabel" type="Label" parent="."]
 unique_name_in_owner = true

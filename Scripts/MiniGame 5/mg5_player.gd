@@ -60,6 +60,7 @@ var blocking := false
 var block_meter := 1.0                   # 0..1 guard meter
 
 var _block_t := 0.0
+var _touch_block := false             # both guard buttons held on the touch controls
 var _block_stun := 0.0
 var _regen_delay := 0.0
 var _t_d := -99.0                        # last press times of the two inside keys (for the block chord)
@@ -95,6 +96,7 @@ func reset() -> void:
 	_regen_delay = 0.0
 	_t_d = -99.0
 	_t_j = -99.0
+	_touch_block = false
 	arm_l.reset()
 	arm_r.reset()
 	for p in 4:
@@ -162,6 +164,29 @@ func _unhandled_input(event: InputEvent) -> void:
 	arm.try_punch(map[1])
 
 
+# =================================================================== touch controls
+## Same as pressing a punch key: arm 0 = left, 1 = right; direction 0 UP, 1 RIGHT, 2 DOWN, 3 LEFT.
+func touch_swing(arm_index: int, direction: int) -> void:
+	if not input_enabled or not alive or blocking:
+		return                      # while blocking the arms are locked up
+	var arm := arm_l if arm_index == 0 else arm_r
+	arm.try_punch(direction)
+
+
+## Same as Q (-1) / O (1).
+func touch_dodge(direction: int) -> void:
+	if not input_enabled or not alive:
+		return
+	_dodge(direction)
+
+
+## Both guard buttons held = block (same as holding D + J); letting go of either ends it.
+func set_touch_block(held: bool) -> void:
+	_touch_block = held
+	if held and input_enabled and alive and not blocking and _can_block():
+		_start_block()
+
+
 # =================================================================== blocking
 func _can_block() -> bool:
 	return _block_stun <= 0.0 and block_meter >= 0.12 and (arm_l.alive or arm_r.alive)
@@ -218,7 +243,7 @@ func _process(delta: float) -> void:
 			_end_block()
 		elif block_meter <= 0.0:
 			_break_guard()
-		elif not (Input.is_physical_key_pressed(KEY_D) and Input.is_physical_key_pressed(KEY_J)):
+		elif not (_touch_block or (Input.is_physical_key_pressed(KEY_D) and Input.is_physical_key_pressed(KEY_J))):
 			_end_block()      # released one of the keys
 	else:
 		_block_stun = maxf(0.0, _block_stun - delta)

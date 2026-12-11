@@ -107,6 +107,7 @@ var _shake := 0.0
 @onready var pause_menu: MG3PauseMenu = $UILayer/PauseMenu
 @onready var level_up: MG3LevelUp = $UILayer/LevelUp
 @onready var game_over: MG3GameOver = $UILayer/GameOver
+@onready var touch_controls: MG3TouchControls = $UILayer/TouchControls
 
 
 # =================================================================== flow
@@ -114,6 +115,9 @@ func _ready() -> void:
 	randomize()
 	play_button.pressed.connect(_start_game)
 	menu_exit_button.pressed.connect(_exit_to_main_world)
+
+	touch_controls.move_changed.connect(_on_touch_move_changed)
+	touch_controls.pause_pressed.connect(_on_touch_pause)
 
 	player.fired.connect(_on_player_fired)
 	player.hit.connect(_on_player_hit)
@@ -240,6 +244,7 @@ func _exit_to_main_world() -> void:
 
 
 func _process(delta: float) -> void:
+	_update_touch_controls()
 	if state != State.PLAYING:
 		return
 	stats.time += delta
@@ -248,6 +253,27 @@ func _process(delta: float) -> void:
 	_rebuild_grid()
 	_update_spawning(delta)
 	_update_hud(delta)
+
+
+## The joystick only exists while you are actually playing, on a touch device.
+## (During level-ups it is hidden so the upgrade cards can be tapped.)
+func _update_touch_controls() -> void:
+	touch_controls.visible = PlatformManager.is_touch and state == State.PLAYING
+
+
+func _on_touch_move_changed(vector: Vector2) -> void:
+	player.touch_input = vector
+
+
+func _on_touch_pause() -> void:
+	if state == State.PLAYING:
+		_pause()
+
+
+## Android's back button pauses instead of quitting.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and state == State.PLAYING:
+		_pause()
 
 
 func _unhandled_input(event: InputEvent) -> void:

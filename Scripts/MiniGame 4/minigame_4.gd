@@ -66,6 +66,7 @@ var _shake := 0.0
 @onready var hud: MG4Hud = $UILayer/Hud
 @onready var pause_menu: MG4PauseMenu = $UILayer/PauseMenu
 @onready var game_over: MG4GameOver = $UILayer/GameOver
+@onready var touch_controls: MG4TouchControls = $UILayer/TouchControls
 @onready var menu: Control = $UILayer/MainMenu
 @onready var play_button: Button = $UILayer/MainMenu/CenterContainer/MenuBox/PlayButton
 @onready var menu_exit_button: Button = $UILayer/MainMenu/CenterContainer/MenuBox/ExitButton
@@ -81,6 +82,9 @@ func _ready() -> void:
 
 	play_button.pressed.connect(_start_game)
 	menu_exit_button.pressed.connect(_exit_to_main_world)
+	touch_controls.move_changed.connect(_on_touch_move_changed)
+	touch_controls.pause_pressed.connect(_on_touch_pause)
+
 	player.fired.connect(_on_player_fired)
 	player.hit.connect(_on_player_hit)
 	player.died.connect(_on_player_died)
@@ -221,6 +225,7 @@ func _exit_to_main_world() -> void:
 
 
 func _process(delta: float) -> void:
+	_update_touch_controls()
 	match state:
 		State.PLAYING:
 			stats.time += delta
@@ -230,6 +235,26 @@ func _process(delta: float) -> void:
 			_death_countdown -= delta
 			if _death_countdown <= 0.0:
 				_show_game_over()
+
+
+## The joystick only exists while you are actually playing, on a touch device.
+func _update_touch_controls() -> void:
+	touch_controls.visible = PlatformManager.is_touch and state == State.PLAYING
+
+
+func _on_touch_move_changed(vector: Vector2) -> void:
+	player.touch_input = vector
+
+
+func _on_touch_pause() -> void:
+	if state == State.PLAYING:
+		_pause()
+
+
+## Android's back button pauses instead of quitting.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and state == State.PLAYING:
+		_pause()
 
 
 func _unhandled_input(event: InputEvent) -> void:

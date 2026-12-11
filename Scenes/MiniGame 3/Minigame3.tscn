@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3 uid="uid://pqynm4sj14sn"]
+[gd_scene load_steps=14 format=3 uid="uid://pqynm4sj14sn"]
 
 [ext_resource type="Script" uid="uid://ds0k5lup5ftbs" path="res://Scripts/MiniGame 3/minigame_3.gd" id="1_fo0bp"]
 [ext_resource type="PackedScene" path="res://Scenes/MiniGame 3/EnemyBullet.tscn" id="ebullet"]
@@ -12,6 +12,7 @@
 [ext_resource type="PackedScene" path="res://Scenes/MiniGame 3/PauseMenu.tscn" id="pause"]
 [ext_resource type="PackedScene" path="res://Scenes/MiniGame 3/PlayerBullet.tscn" id="pbullet"]
 [ext_resource type="PackedScene" uid="uid://g2ik33oqgqt3" path="res://Scenes/MiniGame 3/Player.tscn" id="player"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 3/MG3TouchControls.tscn" id="touch"]
 
 [node name="Minigame3" type="Node2D"]
 script = ExtResource("1_fo0bp")
@@ -85,6 +86,9 @@ theme_override_font_sizes/font_size = 22
 text = "Exit"
 
 [node name="Hud" parent="UILayer" instance=ExtResource("hud")]
+visible = false
+
+[node name="TouchControls" parent="UILayer" instance=ExtResource("touch")]
 visible = false
 
 [node name="PauseMenu" parent="UILayer" instance=ExtResource("pause")]

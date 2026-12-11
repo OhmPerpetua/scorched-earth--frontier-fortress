@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3 uid="uid://cp1eghcqmmbd6"]
+[gd_scene load_steps=14 format=3 uid="uid://cp1eghcqmmbd6"]
 
 [ext_resource type="Script" uid="uid://cmewxqnpo5bq3" path="res://Scripts/MiniGame 4/minigame_4.gd" id="1_hsm5l"]
 [ext_resource type="PackedScene" path="res://Scenes/MiniGame 4/Burst.tscn" id="burst"]
@@ -12,6 +12,7 @@
 [ext_resource type="PackedScene" path="res://Scenes/MiniGame 4/Stages/Stage1.tscn" id="stage1"]
 [ext_resource type="PackedScene" path="res://Scenes/MiniGame 4/Stages/Stage2.tscn" id="stage2"]
 [ext_resource type="PackedScene" path="res://Scenes/MiniGame 4/Stages/Stage3.tscn" id="stage3"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 4/MG4TouchControls.tscn" id="touch"]
 
 [node name="Minigame4" type="Node2D"]
 script = ExtResource("1_hsm5l")
@@ -68,6 +69,9 @@ mouse_filter = 2
 color = Color(0.03, 0.05, 0.08, 0.97)
 
 [node name="Hud" parent="UILayer" instance=ExtResource("hud")]
+visible = false
+
+[node name="TouchControls" parent="UILayer" instance=ExtResource("touch")]
 visible = false
 
 [node name="PauseMenu" parent="UILayer" instance=ExtResource("pause")]

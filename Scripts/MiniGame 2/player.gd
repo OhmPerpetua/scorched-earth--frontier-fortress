@@ -44,6 +44,8 @@ var _knife_reach_scale: float = 1.0
 var _hit_tween: Tween = null
 
 var current_weapon: Weapon = Weapon.SHOTGUN
+## -1 (left) .. 1 (right), set by the on-screen buttons. Keyboard movement is added on top.
+var touch_move_x: float = 0.0
 var is_attacking: bool = false
 
 func _ready() -> void:
@@ -83,14 +85,11 @@ func _physics_process(_delta: float) -> void:
 	if Input.is_action_pressed("ui_left") or Input.is_key_pressed(KEY_A):
 		input_x -= 1.0
 
+	input_x = clampf(input_x + touch_move_x, -1.0, 1.0)
+
 	velocity = Vector2(input_x * move_speed, 0)
 	move_and_slide()
 	rig.walk_speed = velocity.x
-
-	if Input.is_key_pressed(KEY_1) and current_weapon != Weapon.SHOTGUN:
-		_equip_weapon(Weapon.SHOTGUN)
-	if Input.is_key_pressed(KEY_2) and current_weapon != Weapon.KNIFE:
-		_equip_weapon(Weapon.KNIFE)
 
 	if not is_attacking:
 		_update_idle_pose()
@@ -122,10 +121,30 @@ func add_ammo(amount: int) -> bool:
 func _unhandled_input(event: InputEvent) -> void:
 	if health <= 0: return
 
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		_attack()
-	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_SPACE:
-		_attack()
+	# Shoot = left click / Space, swing the knife = right click / F.
+	if event is InputEventMouseButton and event.pressed:
+		# Taps on a touchscreen also arrive as emulated mouse clicks; the on-screen buttons handle those.
+		if event.device == InputEvent.DEVICE_ID_EMULATION:
+			return
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			attack_with(Weapon.SHOTGUN)
+		elif event.button_index == MOUSE_BUTTON_RIGHT:
+			attack_with(Weapon.KNIFE)
+	elif event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_SPACE:
+			attack_with(Weapon.SHOTGUN)
+		elif event.keycode == KEY_F:
+			attack_with(Weapon.KNIFE)
+
+## Switches to the weapon and attacks with it in one go (keyboard, mouse and touch buttons all use this).
+func attack_with(weapon: Weapon) -> void:
+	if is_attacking or health <= 0: return
+	if weapon == Weapon.SHOTGUN and current_ammo <= 0:
+		return # Can't fire without ammo (the HUD shows empty shells)
+	if current_weapon != weapon:
+		_equip_weapon(weapon)
+		_update_idle_pose()  # the attack animations start from this pose
+	_attack()
 
 func _attack() -> void:
 	if is_attacking or health <= 0: return

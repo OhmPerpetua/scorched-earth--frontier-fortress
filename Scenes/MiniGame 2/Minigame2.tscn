@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3 uid="uid://cja1a8pagdich"]
+[gd_scene load_steps=14 format=3 uid="uid://cja1a8pagdich"]
 
 [ext_resource type="Script" uid="uid://beury7226mse4" path="res://Scripts/MiniGame 2/minigame_2.gd" id="1_3enx5"]
 [ext_resource type="PackedScene" uid="uid://dp530ldxqsqro" path="res://Scenes/MiniGame 2/player.tscn" id="2_player"]
@@ -11,6 +11,7 @@
 [ext_resource type="Texture2D" uid="uid://bikqrwugjoqn" path="res://Textures/Minigame 2/skyline.png" id="9_skyline"]
 [ext_resource type="Texture2D" uid="uid://d0mrux75663pu" path="res://Textures/Minigame 2/midground.png" id="10_mid"]
 [ext_resource type="Texture2D" uid="uid://cs8v6cwssmxiu" path="res://Textures/Minigame 2/ground.png" id="11_ground"]
+[ext_resource type="PackedScene" path="res://Scenes/MiniGame 2/TouchControls.tscn" id="12_touch"]
 
 [sub_resource type="WorldBoundaryShape2D" id="WorldBoundaryShape2D_r33h8"]
 
@@ -137,6 +138,9 @@ color = Color(0, 0, 0, 1)
 [node name="HUD" parent="UILayer" instance=ExtResource("4_jnmlf")]
 visible = false
 
+[node name="TouchControls" parent="UILayer" instance=ExtResource("12_touch")]
+visible = false
+
 [node name="PauseMenu" parent="UILayer" instance=ExtResource("5_pause")]
 visible = false
 
@@ -191,7 +195,7 @@ horizontal_alignment = 1
 layout_mode = 2
 theme_override_colors/font_color = Color(0.75, 0.8, 0.9, 1)
 theme_override_font_sizes/font_size = 16
-text = "A / D = move   -   Click or Space = attack   -   1 / 2 = shotgun / knife
+text = "A / D = move   -   Left click or Space = shoot   -   Right click or F = knife
 The shotgun has limited ammo. Knife kills drop shells far more often.
 Esc = pause"
 horizontal_alignment = 1

@@ -11,6 +11,9 @@ const MAIN_WORLD_SCENE := "res://Scenes/city builder/MainWorld.tscn"
 const DESIGN := Vector2(1280, 720)
 const TURN_OFFSET := 1500.0            # how far off-screen (right) a boss starts
 
+const HINT_TOUCH := "Flick = punch   -   Tap = dodge   -   hold both GUARD buttons = block"
+const MENU_CONTROLS_TOUCH := "Flick on the left / right half of the screen = left / right fist\nFlick up / down / left / right = which part of the face to hit\nTap = dodge that way   -   hold both GUARD buttons = BLOCK (idle fists do NOT guard)"
+
 @export_group("Scenes")
 @export var hit_fx_scene: PackedScene
 
@@ -65,6 +68,8 @@ var _shake := 0.0
 @onready var hud: MG5Hud = $UILayer/Hud
 @onready var pause_menu: MG5PauseMenu = $UILayer/PauseMenu
 @onready var game_over: MG5GameOver = $UILayer/GameOver
+@onready var touch_controls: MG5TouchControls = $UILayer/TouchControls
+@onready var menu_controls_label: Label = $UILayer/MainMenu/CenterContainer/MenuBox/Controls
 @onready var menu: Control = $UILayer/MainMenu
 @onready var play_button: Button = $UILayer/MainMenu/CenterContainer/MenuBox/PlayButton
 @onready var menu_exit_button: Button = $UILayer/MainMenu/CenterContainer/MenuBox/ExitButton
@@ -75,6 +80,13 @@ func _ready() -> void:
 	randomize()
 	play_button.pressed.connect(_start_game)
 	menu_exit_button.pressed.connect(_exit_to_main_world)
+
+	touch_controls.swing.connect(player.touch_swing)
+	touch_controls.dodge.connect(player.touch_dodge)
+	touch_controls.block_changed.connect(player.set_touch_block)
+	touch_controls.pause_pressed.connect(_on_touch_pause)
+	if PlatformManager.is_touch:
+		menu_controls_label.text = MENU_CONTROLS_TOUCH
 
 	player.slashed.connect(_on_slash)
 	player.part_changed.connect(_on_part_changed)
@@ -200,6 +212,24 @@ func _resume() -> void:
 	Input.set_mouse_mode(Input.MOUSE_MODE_HIDDEN)
 
 
+## The touch controls only exist during a fight (turning, fighting, clearing), on a touch device.
+func _update_touch_controls() -> void:
+	touch_controls.visible = PlatformManager.is_touch \
+		and (state == State.TURNING or state == State.FIGHTING or state == State.CLEARING)
+
+
+func _on_touch_pause() -> void:
+	if state == State.FIGHTING or state == State.TURNING or state == State.CLEARING:
+		_pause()
+
+
+## Android's back button pauses instead of quitting.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if state == State.FIGHTING or state == State.TURNING or state == State.CLEARING:
+			_pause()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		if state == State.FIGHTING or state == State.TURNING or state == State.CLEARING:
@@ -247,7 +277,7 @@ func _finish_turn() -> void:
 	boss.start_fight()
 	var hint := ""
 	if _round_number() == 1:
-		hint = "W A S D / I J K L aim your fists   -   Q / O dodge"
+		hint = HINT_TOUCH if PlatformManager.is_touch else "W A S D / I J K L aim your fists   -   Q / O dodge"
 	hud.show_banner("ROUND %d" % _round_number(), "%s\n%s" % [boss.boss_name, hint], 2.6)
 
 
@@ -328,6 +358,7 @@ func _show_game_over() -> void:
 
 # =================================================================== per frame
 func _process(delta: float) -> void:
+	_update_touch_controls()
 	match state:
 		State.TURNING:
 			_process_turning(delta)
