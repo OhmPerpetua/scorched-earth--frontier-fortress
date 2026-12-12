@@ -4,54 +4,43 @@ extends Building
 # Swaps one resource for another at a bad rate. The trades are listed under
 # "trades" in buildings_data.json:
 #   {"give": {"iron_ore": 100}, "get": {"water": 40}}
-# Two buttons in the selection panel: do the current trade / show the next one.
+# The selection panel has a single "Trade" button. It opens the full trade menu
+# (TradeMenu in GameUIController.tscn), which shows every trade as a tile.
 
-var _trade_index: int = 0
 
-
-func _get_trades() -> Array:
+func get_trades() -> Array:
 	return definition.get("trades", [])
 
 
-func _current_trade() -> Dictionary:
-	var trades := _get_trades()
-	if trades.is_empty():
-		return {}
-	return trades[clampi(_trade_index, 0, trades.size() - 1)]
-
-
 func get_actions() -> Array:
-	if state != BuildingState.ACTIVE:
+	if state != BuildingState.ACTIVE or get_trades().is_empty():
 		return []
-	var trade := _current_trade()
-	if trade.is_empty():
-		return []
-	var give: Dictionary = trade.get("give", {})
-	var received: Dictionary = trade.get("get", {})
-	return [
-		{
-			"text": "Trade: %s -> %s" % [BuildingEffects.format_cost(give), BuildingEffects.format_cost(received)],
-			"enabled": ResourceManager.can_afford(give)
-		},
-		{"text": "Next trade", "enabled": _get_trades().size() > 1}
-	]
+	return [{"text": "Trade", "enabled": true}]
 
 
 func perform_action(index: int) -> void:
+	if index != 0 or state != BuildingState.ACTIVE or get_trades().is_empty():
+		return
+	var menu := get_tree().get_first_node_in_group("trade_menu")
+	if menu:
+		menu.open(self)
+
+
+# Called by the trade menu when a tile's button is pressed.
+func execute_trade(trade_index: int) -> bool:
 	if state != BuildingState.ACTIVE:
-		return
-	var trades := _get_trades()
-	if trades.is_empty():
-		return
-	if index == 1:
-		_trade_index = (_trade_index + 1) % trades.size()
-		return
-	var trade := _current_trade()
+		return false
+	var trades := get_trades()
+	if trade_index < 0 or trade_index >= trades.size():
+		return false
+	var trade: Dictionary = trades[trade_index]
 	if ResourceManager.spend(trade.get("give", {})):
 		ResourceManager.add_multiple(trade.get("get", {}))
+		return true
+	return false
 
 
 func get_status_text() -> String:
-	if state != BuildingState.ACTIVE or _get_trades().is_empty():
+	if state != BuildingState.ACTIVE or get_trades().is_empty():
 		return ""
-	return "Trade %d/%d" % [_trade_index + 1, _get_trades().size()]
+	return "%d trades" % get_trades().size()

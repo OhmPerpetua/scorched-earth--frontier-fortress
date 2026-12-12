@@ -1,165 +1,135 @@
 shader_type spatial;
 
-// Textures & Colors
+// Long grass swaying in the wind.
+// No more discrete "arches": the wind is a continuous field covering the whole
+// plane. Big gusts roll across the grass and ripple inside, like wind through
+// wheat. Fine streaks stretched along the wind direction read as bent blades.
+// Meant for a ground plane facing up (+Y).
+
+group_uniforms grass;
 uniform sampler2D grass_texture : source_color, filter_linear_mipmap, repeat_enable;
+uniform float texture_scale = 10.0;
 uniform vec4 grass_color : source_color = vec4(0.2, 0.5, 0.2, 1.0);
-uniform vec4 arch_color : source_color = vec4(0.75, 0.85, 0.65, 1.0);  // Wind wave color
+uniform vec4 shadow_color : source_color = vec4(0.09, 0.28, 0.11, 1.0);      // grass bent away from the light
+uniform vec4 highlight_color : source_color = vec4(0.62, 0.80, 0.38, 1.0);   // grass bent towards the light
 
-// Movement Settings
-uniform float move_speed = 2.0;           // Wave animation speed
-uniform float arch_intensity = 0.5;       // Blend strength of wave color
-uniform vec2 move_direction = vec2(1.0, 0.0);  // Direction waves travel
+group_uniforms wind;
+uniform vec2 wind_direction = vec2(1.0, 0.0);              // world XZ direction the wind blows towards
+uniform float wind_speed : hint_range(0.0, 10.0) = 2.0;    // world units per second
+uniform float gust_scale : hint_range(0.005, 0.3) = 0.05;  // lower = bigger gusts
+uniform float gust_stretch : hint_range(0.1, 1.0) = 0.35;  // lower = gusts wider across the wind
+uniform float wave_coverage : hint_range(0.0, 1.0) = 0.35; // how much of the plane has waves (rest is calm grass)
+uniform float ripple_frequency : hint_range(0.05, 4.0) = 0.8; // waves per world unit along the wind (higher = thinner)
+uniform float ripple_irregularity : hint_range(0.0, 12.0) = 5.0;
 
-// Wave Shape
-uniform float arch_spacing = 12.0;        // Vertical distance between wave rows
-uniform float arch_curvature = 0.15;      // How curved each wave is
-uniform float arch_thickness = 0.08;      // Thickness of wave lines
-uniform float arch_width = 20.0;          // Width of individual waves
-uniform float horizontal_spacing = 25.0;  // Horizontal spread multiplier
+group_uniforms blades;
+uniform float blade_density : hint_range(0.2, 12.0) = 4.0;  // streaks per world unit across the wind
+uniform float blade_length : hint_range(0.02, 1.0) = 0.1; // lower = longer streaks
+uniform float blade_contrast : hint_range(0.0, 2.0) = 0.8;
+uniform float detail_fade_start = 40.0;                    // streaks fade out with distance
+uniform float detail_fade_end = 120.0;
 
-// Randomization
-uniform float deform_amount = 2.0;        // Waviness/distortion strength
-uniform float deform_scale = 0.3;         // Scale of distortion noise
-
-// Tiling
-uniform float texture_scale = 10.0;       // Grass texture repeat
+group_uniforms lighting;
+uniform float shadow_strength : hint_range(0.0, 1.0) = 0.6;
+uniform float highlight_strength : hint_range(0.0, 1.0) = 0.55;
+uniform float normal_strength : hint_range(0.0, 2.0) = 0.5; // makes the waves catch the light, 0 = off
 
 varying vec3 world_pos;
 
-// Pseudo-random hash (1D input)
-float hash(float p) {
-    return fract(sin(p * 127.1) * 43758.5453);
+vec2 hash22(vec2 p) {
+	vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.xx + p3.yz) * p3.zy);
 }
 
-// Pseudo-random hash (2D input)
-float hash2(vec2 p) {
-    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+// Smooth gradient noise, 0..1 (centred on 0.5). Unlike value noise it has no
+// flat patches or hard cell edges, which is what caused the cuts.
+float gnoise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+	vec2 g00 = normalize(hash22(i) * 2.0 - 1.0 + 1e-4);
+	vec2 g10 = normalize(hash22(i + vec2(1.0, 0.0)) * 2.0 - 1.0 + 1e-4);
+	vec2 g01 = normalize(hash22(i + vec2(0.0, 1.0)) * 2.0 - 1.0 + 1e-4);
+	vec2 g11 = normalize(hash22(i + vec2(1.0, 1.0)) * 2.0 - 1.0 + 1e-4);
+	float n = mix(mix(dot(g00, f), dot(g10, f - vec2(1.0, 0.0)), u.x),
+			mix(dot(g01, f - vec2(0.0, 1.0)), dot(g11, f - vec2(1.0, 1.0)), u.x), u.y);
+	return clamp(n * 0.7 + 0.5, 0.0, 1.0);
 }
 
-// 1D smooth noise
-float noise(float p) {
-    float i = floor(p);
-    float f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);  // Smoothstep interpolation
-    return mix(hash(i), hash(i + 1.0), f);
+// Each octave is rotated so the noise grid never lines up with the wind axes.
+float fbm(vec2 p) {
+	const mat2 rot = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
+	float v = 0.0;
+	float amp = 0.5;
+	for (int i = 0; i < 3; i++) {
+		v += gnoise(p) * amp;
+		p = rot * p * 2.03 + 17.0;
+		amp *= 0.5;
+	}
+	return v / 0.875;
 }
 
-// 2D smooth noise
-float noise2D(vec2 p) {
-    vec2 i = floor(p);
-    vec2 f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    
-    float a = hash2(i);
-    float b = hash2(i + vec2(1.0, 0.0));
-    float c = hash2(i + vec2(0.0, 1.0));
-    float d = hash2(i + vec2(1.0, 1.0));
-    
-    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+// x = across the wind, y = along the wind
+vec2 to_wind_space(vec2 world_xz) {
+	vec2 dir = normalize(wind_direction);
+	return vec2(dot(world_xz, vec2(-dir.y, dir.x)), dot(world_xz, dir));
 }
 
-// Calculate single wave arch intensity at a position
-float singleArch(vec2 pos, float arch_y_center, float arch_id, float time) {
-    // Generate random values unique to this arch
-    float rand1 = hash(arch_id * 17.3);
-    float rand2 = hash(arch_id * 31.7);
-    float rand3 = hash(arch_id * 53.1);
-    
-    // Randomize properties per arch
-    float this_arch_width = arch_width * (0.6 + rand1 * 0.8);
-    float x_offset = (rand2 - 0.5) * arch_spacing * 2.0;
-    float this_curvature = arch_curvature * (0.7 + rand3 * 0.6);
-    
-    float local_x = pos.x + x_offset;
-    
-    // Add wavy distortion using noise
-    float deform = (noise(local_x * deform_scale + arch_id * 10.0) - 0.5) * deform_amount;
-    deform += (noise(local_x * deform_scale * 2.3 + arch_id * 20.0) - 0.5) * deform_amount * 0.5;
-    
-    // Normalize position within arch width (-1 to 1)
-    float normalized_x = local_x / this_arch_width;
-    
-    // Skip if outside arch bounds
-    if (abs(normalized_x) > 1.0) return 0.0;
-    
-    // Parabola curve: highest in center, tapers at edges
-    float arch_curve = (1.0 - normalized_x * normalized_x) * this_curvature * arch_spacing;
-    float arch_spine_y = arch_y_center + arch_curve + deform;
-    float dist_to_spine = abs(pos.y - arch_spine_y);
-    
-    // Thickness tapers toward edges
-    float thickness_factor = 1.0 - normalized_x * normalized_x;
-    thickness_factor = pow(thickness_factor, 0.5);
-    float current_thickness = arch_thickness * arch_spacing * thickness_factor;
-    
-    // Smooth falloff from spine
-    float arch_value = 1.0 - smoothstep(current_thickness * 0.5, current_thickness, dist_to_spine);
-    
-    // Fade out at arch ends for smooth tips
-    float end_fade = smoothstep(0.0, 0.2, 1.0 - abs(normalized_x));
-    arch_value *= end_fade;
-    
-    return arch_value;
+// 0..1 sway amount: 1 = blown towards the light, 0 = blown away
+float sway(vec2 a, float t) {
+	float travel = t * wind_speed;
+
+	// Gust field, scrolling along the wind. Domain warp keeps it from looking regular.
+	vec2 p = vec2(a.x * gust_scale * gust_stretch, (a.y - travel) * gust_scale);
+	vec2 warp = vec2(fbm(p * 1.7 + 3.1), fbm(p * 1.7 + 7.9)) - 0.5;
+	float gust = fbm(p + warp * 1.2);
+
+	// Waves only exist inside gust patches, which are finite blobs: they fade in,
+	// roll through and fade out. Outside a patch the grass is calm (0.5).
+	float lo = mix(0.62, 0.40, wave_coverage);
+	gust = smoothstep(lo, lo + 0.12, gust);
+
+	// Ripples rolling downwind. Phase is bent by the warp so the crests curve.
+	float phase = (a.y - travel * 1.4) * ripple_frequency + warp.x * ripple_irregularity;
+	float ripple = sin(phase) * 0.5 + 0.5;
+
+	return mix(0.5, ripple, gust);
 }
 
 void vertex() {
-    // Store world position for fragment shader
-    world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
 void fragment() {
-    vec2 world_uv = world_pos.xz;
-    
-    // Sample and apply grass texture
-    vec2 tiled_uv = UV * texture_scale;
-    vec4 tex_color = texture(grass_texture, tiled_uv);
-    vec3 base_color = grass_color.rgb * tex_color.rgb;
-    
-    // Rotate coordinates to align with movement direction
-    vec2 move_dir = normalize(move_direction);
-    vec2 perp_dir = vec2(-move_dir.y, move_dir.x);
-    
-    float along_move = dot(world_uv, move_dir);
-    float across_move = dot(world_uv, perp_dir);
-    
-    vec2 aligned_pos = vec2(across_move, along_move);
-    
-    // Animate: scroll position over time
-    float time_offset = TIME * move_speed;
-    aligned_pos.y -= time_offset;
-    
-    // Determine which row of arches we're in
-    float row = floor(aligned_pos.y / arch_spacing);
-    
-    float total_arch = 0.0;
-    
-    // Check nearby rows for arch contributions
-    for (float r = -1.0; r <= 1.0; r += 1.0) {
-        float current_row = row + r;
-        float row_y = current_row * arch_spacing + arch_spacing * 0.5;
-        
-        // Multiple arches per row with randomized positions
-        for (float a = 0.0; a < 3.0; a += 1.0) {
-            float arch_id = current_row * 7.0 + a * 13.0;
-            
-            // Random horizontal and vertical offset per arch
-            float stagger_x = (hash(arch_id + 100.0) - 0.5) * horizontal_spacing * 2.0;
-            float stagger_y = (hash(arch_id + 200.0) - 0.5) * arch_spacing * 0.3;
-            
-            vec2 arch_pos = aligned_pos - vec2(stagger_x, stagger_y);
-            
-            float arch_val = singleArch(arch_pos, row_y, arch_id, TIME);
-            
-            // Use max to prevent over-brightening overlaps
-            total_arch = max(total_arch, arch_val);
-        }
-    }
-    
-    total_arch = clamp(total_arch, 0.0, 1.0);
-    
-    // Blend wave color with base grass color
-    vec3 final_color = mix(base_color, arch_color.rgb, total_arch * arch_intensity);
-    
-    ALBEDO = final_color;
-    ROUGHNESS = 0.75 - total_arch * 0.1;  // Waves slightly shinier
+	vec2 a = to_wind_space(world_pos.xz);
+	float s = sway(a, TIME);
+
+	vec3 tex = texture(grass_texture, UV * texture_scale).rgb;
+	vec3 base = grass_color.rgb * tex;
+
+	// Blade streaks: long thin noise, stretched along the wind and shifted sideways
+	// by the sway so the blades look like they lean back and forth.
+	float fade = 1.0 - smoothstep(detail_fade_start, detail_fade_end, length(VERTEX));
+	vec2 q = vec2(a.x * blade_density + (s - 0.5) * 2.5,
+			(a.y - TIME * wind_speed * 0.6) * blade_density * blade_length);
+	float blades = gnoise(q) * 0.65 + gnoise(q * vec2(2.3, 1.7) + 9.0) * 0.35;
+	float blade_term = (blades - 0.5) * blade_contrast * fade * 1.5;
+
+	vec3 col = base;
+	col = mix(col, shadow_color.rgb * tex, (1.0 - s) * (1.0 - s) * shadow_strength);
+	col = mix(col, highlight_color.rgb * tex, s * s * highlight_strength * (0.6 + blades * 0.8));
+	col *= 1.0 + blade_term * 0.6;
+
+	// Waves catch the light: tilt the normal by the gradient of the sway.
+	if (normal_strength > 0.0) {
+		float e = 0.1;
+		float sx = sway(to_wind_space(world_pos.xz + vec2(e, 0.0)), TIME);
+		float sz = sway(to_wind_space(world_pos.xz + vec2(0.0, e)), TIME);
+		vec3 n_world = normalize(vec3(-(sx - s) / e * normal_strength, 1.0, -(sz - s) / e * normal_strength));
+		NORMAL = normalize((VIEW_MATRIX * vec4(n_world, 0.0)).xyz);
+	}
+
+	ALBEDO = col;
+	ROUGHNESS = 0.8 - s * 0.15;
 }

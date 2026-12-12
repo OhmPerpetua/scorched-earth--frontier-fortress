@@ -1,9 +1,10 @@
-[gd_scene load_steps=21 format=3 uid="uid://ppdac1qbq26f"]
+[gd_scene load_steps=22 format=3 uid="uid://ppdac1qbq26f"]
 
 [ext_resource type="Script" uid="uid://deumqfvbp7bjb" path="res://Scripts/Citybuilder/game_ui_controller.gd" id="1_script"]
 [ext_resource type="Shader" uid="uid://3stjewdewwa1" path="res://Shaders/crt.gdshader" id="2_crt"]
 [ext_resource type="Texture2D" uid="uid://bj07dvaoqt761" path="res://Textures/Menu/Panels.png" id="3_panels"]
 [ext_resource type="Texture2D" uid="uid://sqi7he01vmr0" path="res://Textures/Menu/bar.png" id="4_bar"]
+[ext_resource type="Script" path="res://Scripts/Citybuilder/trade_menu.gd" id="5_trademenu"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_crt"]
 shader = ExtResource("2_crt")
@@ -733,6 +734,61 @@ layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 16
 
+[node name="TradeMenu" type="PanelContainer" parent="UIRoot"]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -400.0
+offset_top = -280.0
+offset_right = 400.0
+offset_bottom = 280.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("5_trademenu")
+
+[node name="VBox" type="VBoxContainer" parent="UIRoot/TradeMenu"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Header" type="HBoxContainer" parent="UIRoot/TradeMenu/VBox"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="UIRoot/TradeMenu/VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "Trading Post"
+horizontal_alignment = 1
+
+[node name="CloseButton" type="Button" parent="UIRoot/TradeMenu/VBox/Header"]
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+text = "X"
+
+[node name="Hint" type="Label" parent="UIRoot/TradeMenu/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.7, 0.7, 1)
+theme_override_font_sizes/font_size = 12
+text = "Pick a trade. Rates are bad, so only trade what you can spare."
+horizontal_alignment = 1
+
+[node name="TradeScroll" type="ScrollContainer" parent="UIRoot/TradeMenu/VBox"]
+custom_minimum_size = Vector2(0, 380)
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="TradeGrid" type="GridContainer" parent="UIRoot/TradeMenu/VBox/TradeScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+columns = 3
+
 [node name="MergePrompt" type="PanelContainer" parent="UIRoot"]
 unique_name_in_owner = true
 layout_mode = 1
@@ -1133,3 +1189,56 @@ custom_minimum_size = Vector2(16, 16)
 layout_mode = 0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_dot_dim")
+
+[node name="TradeTileTemplate" type="PanelContainer" parent="UIRoot/Templates"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(230, 170)
+layout_mode = 0
+size_flags_horizontal = 3
+theme_type_variation = &"ItemCell"
+
+[node name="VBox" type="VBoxContainer" parent="UIRoot/Templates/TradeTileTemplate"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="GiveCaption" type="Label" parent="UIRoot/Templates/TradeTileTemplate/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6, 0.6, 0.65, 1)
+theme_override_font_sizes/font_size = 11
+text = "GIVE"
+horizontal_alignment = 1
+
+[node name="GiveLabel" type="Label" parent="UIRoot/Templates/TradeTileTemplate/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.55, 0.45, 1)
+theme_override_font_sizes/font_size = 16
+text = "100 Iron Ore"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Separator" type="HSeparator" parent="UIRoot/Templates/TradeTileTemplate/VBox"]
+layout_mode = 2
+
+[node name="GetCaption" type="Label" parent="UIRoot/Templates/TradeTileTemplate/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6, 0.6, 0.65, 1)
+theme_override_font_sizes/font_size = 11
+text = "GET"
+horizontal_alignment = 1
+
+[node name="GetLabel" type="Label" parent="UIRoot/Templates/TradeTileTemplate/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.4, 0.9, 0.4, 1)
+theme_override_font_sizes/font_size = 16
+text = "40 Water"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Spacer" type="Control" parent="UIRoot/Templates/TradeTileTemplate/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="TradeButton" type="Button" parent="UIRoot/Templates/TradeTileTemplate/VBox"]
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+text = "Trade"
