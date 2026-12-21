@@ -7,12 +7,6 @@
 [sub_resource type="Shader" id="Shader_grass"]
 code = "shader_type spatial;
 
-// Long grass swaying in the wind.
-// No more discrete arches: the wind is a continuous field covering the whole
-// plane. Big gusts roll across the grass and ripple inside, like wind through
-// wheat. Fine streaks stretched along the wind direction read as bent blades.
-// Meant for a ground plane facing up (+Y).
-
 group_uniforms grass;
 uniform sampler2D grass_texture : source_color, filter_linear_mipmap, repeat_enable;
 uniform float texture_scale = 10.0;

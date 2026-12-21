@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cmjc1hdm6fvf5"
-path="res://.godot/imported/weak_glow.png-c1510ca5a6d3da79aba4df8e1acd0bb3.ctex"
+uid="uid://bkptex71v08b8"
+path="res://.godot/imported/weapon_shotgun.png-727a76b6a442830c55441475331a3b96.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Textures/Minigame 5/weak_glow.png"
-dest_files=["res://.godot/imported/weak_glow.png-c1510ca5a6d3da79aba4df8e1acd0bb3.ctex"]
+source_file="res://Textures/Minigame 2/weapon_shotgun.png"
+dest_files=["res://.godot/imported/weapon_shotgun.png-727a76b6a442830c55441475331a3b96.ctex"]
 
 [params]
 

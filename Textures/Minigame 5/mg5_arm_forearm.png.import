@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dokprtrqjdrw0"
-path="res://.godot/imported/boss1_vine.png-042410ab609fb6d06c44c674dae6f4ec.ctex"
+uid="uid://bqgaepwjs0ugf"
+path="res://.godot/imported/mg5_arm_forearm.png-1122a2a7de72bc0bb58c1b772b005bd6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Textures/Minigame 5/boss1_vine.png"
-dest_files=["res://.godot/imported/boss1_vine.png-042410ab609fb6d06c44c674dae6f4ec.ctex"]
+source_file="res://Textures/Minigame 5/mg5_arm_forearm.png"
+dest_files=["res://.godot/imported/mg5_arm_forearm.png-1122a2a7de72bc0bb58c1b772b005bd6.ctex"]
 
 [params]
 

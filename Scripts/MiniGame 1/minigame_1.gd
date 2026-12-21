@@ -19,6 +19,7 @@ const DESIGN := Vector2(1280, 720)
 @export var explosion_scene: PackedScene
 @export var scorch_scene: PackedScene
 @export var popup_scene: PackedScene
+@export var shatter_scene: PackedScene        ## MG1Shatter: death effect of a monster
 
 @export_group("Gallery")
 @export var max_escaped := 5
@@ -389,6 +390,7 @@ func _detonate(pos: Vector2) -> void:
 		if target.take_damage(dmg):
 			kills += 1
 			gained += points
+			_spawn_shatter(target, pos)
 			_spawn_popup(target.global_position + Vector2(0.0, -30.0 * target.scale.x), "+%d" % points, Color(1, 1, 1), 28)
 			if _rng.randf() < hardwood_drop_chance:
 				_award_hardwood(target.global_position)
@@ -430,3 +432,13 @@ func _spawn_popup(pos: Vector2, text: String, color: Color, font_size: int) -> v
 	p.font_size = font_size
 	p.position = pos
 	effects.add_child(p)
+
+
+## The monster breaks into pieces that fly away from the blast centre (see MG1Shatter).
+func _spawn_shatter(target: MonsterTarget, blast_pos: Vector2) -> void:
+	if shatter_scene == null:
+		return
+	var fx := shatter_scene.instantiate() as MG1Shatter
+	var side := target.half_size * 2.0 * target.scale.x
+	fx.setup(target.global_position, side, target.fallback_color, target.outline_color, target.outline_width * target.scale.x, blast_pos)
+	effects.add_child(fx)

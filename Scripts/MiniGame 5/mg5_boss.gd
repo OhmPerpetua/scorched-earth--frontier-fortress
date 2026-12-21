@@ -2,14 +2,13 @@ class_name MG5Boss
 extends Node2D
 ## A giant eldritch plant. Behaviour loop: IDLE -> (GUARD | TELEGRAPH -> STRIKE -> RECOVER) -> IDLE.
 ##
-## Hits: the player slashes through the air and the boss is hit wherever that PATH crosses its face
-## (see receive_slash). There are no target points; the face is an area:
-##  - the part of the face covered by petals (GUARD) takes only 15% damage
-##  - the glowing WEAK spot takes double damage (it can be anywhere around the face)
-##  - a slash is rated by everything it crosses, so one that grazes the weak spot only gets part of the bonus
+## Hits: the player slashes through the air and the boss is hit wherever that PATH crosses its core
+## (see receive_slash). There are no target points; the core is an area:
+##  - the part of the core covered by guard plates (GUARD) takes only 15% damage
+##  - a slash is rated by everything it crosses, so one that is half under a plate is half reduced
 ##  - hitting during RECOVER (after an attack) is a COUNTER: x1.5; during STAGGER: x2
 ## Attacks are MG5Attack nodes under the "Attacks" child. Everything is placeholder-animated
-## by transforming the Body / Face / VineL / VineR sprites.
+## by transforming the Body / Core / VineL / VineR nodes (Node2D groups of outlined ColorRects, MG3 style).
 
 signal defeated
 signal telegraph(lane: int, kind: int, duration: float)    # kind: 0 normal, 1 unblockable, 2 undodgeable
@@ -25,16 +24,14 @@ const GUARD_SETS := [[0], [2], [1, 3], [0, 2]]       # zones a guard can cover: 
 
 @export var boss_name := "Boss"
 @export var max_hp := 600.0
-@export var face_radius := 105.0                       ## distance of the petals and the weak spot from the face centre (px)
-@export var slash_hit_radius := 150.0                  ## a slash only counts where it passes this close to the face centre (px)
-@export var weak_radius := 62.0                        ## size of the glowing weak spot (px)
+@export var face_radius := 105.0                       ## distance of the guard plates from the core centre (px; name kept for the player script)
+@export var slash_hit_radius := 150.0                  ## a slash only counts where it passes this close to the core centre (px)
 @export var guard_half_angle := 55.0                   ## degrees: how wide a petal guard covers around its direction
 
 @export_group("Rhythm")
 @export var idle_time := Vector2(0.9, 1.5)             ## min / max pause between actions
 @export var guard_chance := 0.22                       ## chance to guard instead of attacking
 @export var guard_duration := 2.2
-@export var weak_change_time := 4.5                    ## seconds between weak-spot changes
 @export var stagger_threshold := 40.0                  ## damage soaked during a wind-up that interrupts it
 @export var stagger_time := 1.3
 @export var phase_thresholds := PackedFloat32Array([0.66, 0.33])   ## hp fractions where phases 2 and 3 begin
@@ -58,8 +55,6 @@ var _hits_left := 0
 var _resolved := false
 var _guard_zones: Array = []
 var _guard_cd := 0.0
-var _weak_angle := 0.0                    # where on the face the weak spot is (radians)
-var _weak_timer := 0.0
 var _stagger_acc := 0.0
 var _stagger_immune := 0.0
 var _t := 0.0
@@ -71,16 +66,15 @@ var _kick := 0.0
 var _dying_t := 0.0
 
 var _body_rest := Vector2.ZERO
-var _face_rest := Vector2.ZERO
+var _core_rest := Vector2.ZERO
 var _vl_rest := Vector2.ZERO
 var _vr_rest := Vector2.ZERO
 
-@onready var _body: Sprite2D = $Body
-@onready var _face: Sprite2D = $Face
-@onready var _vine_l: Sprite2D = $VineL
-@onready var _vine_r: Sprite2D = $VineR
-@onready var _shields: Array[Sprite2D] = [$Face/ShieldTop, $Face/ShieldRight, $Face/ShieldBottom, $Face/ShieldLeft]
-@onready var _weak_glow: Sprite2D = $Face/WeakGlow
+@onready var _body: Node2D = $Body
+@onready var _core: Node2D = $Core
+@onready var _vine_l: Node2D = $VineL
+@onready var _vine_r: Node2D = $VineR
+@onready var _shields: Array[Node2D] = [$Core/ShieldTop, $Core/ShieldRight, $Core/ShieldBottom, $Core/ShieldLeft]
 
 
 ## Call BEFORE add_child.
@@ -100,12 +94,10 @@ func _ready() -> void:
 		if a != null:
 			_attacks.append(a)
 	_body_rest = _body.position
-	_face_rest = _face.position
+	_core_rest = _core.position
 	_vl_rest = _vine_l.position
 	_vr_rest = _vine_r.position
-	_weak_angle = randf() * TAU
 	_update_shields()
-	_place_weak_glow()
 
 
 func can_be_hit() -> bool:
@@ -116,21 +108,20 @@ func hp_fraction() -> float:
 	return hp / max_hp
 
 
-## The middle of the face in global coordinates (the arms place their swings around it).
+## The middle of the core in global (name kept: the player script calls it) coordinates (the arms place their swings around it).
 func face_global_position() -> Vector2:
-	return _face.to_global(Vector2.ZERO)
+	return _core.to_global(Vector2.ZERO)
 
 
-## Legacy: a point on the face in one of the four directions (only the debug keys use it now).
+## Legacy: a point on the core in one of the four directions (only the debug keys use it now).
 func zone_global_point(zone: int) -> Vector2:
-	return _face.to_global(ZONE_DIR[zone] * face_radius)
+	return _core.to_global(ZONE_DIR[zone] * face_radius)
 
 
 func start_fight() -> void:
 	state = State.IDLE
 	_timer = 0.9
 	_roar = 1.0
-	_weak_timer = weak_change_time
 
 
 func _speed() -> float:
@@ -146,13 +137,6 @@ func _process(delta: float) -> void:
 	_guard_cd = maxf(0.0, _guard_cd - delta)
 	_stagger_acc = maxf(0.0, _stagger_acc - 12.0 * delta)
 	_stagger_immune = maxf(0.0, _stagger_immune - delta)
-
-	if state != State.ENTERING and state != State.DYING:
-		_weak_timer -= delta
-		if _weak_timer <= 0.0:
-			_weak_timer = weak_change_time
-			_weak_angle = wrapf(_weak_angle + randf_range(1.3, TAU - 1.3), 0.0, TAU)
-			_place_weak_glow()
 
 	match state:
 		State.IDLE:
@@ -275,23 +259,19 @@ func _resolve_attack() -> void:
 
 
 # =================================================================== taking punches
-## A SLASH hits the face wherever its path crosses it. `path` is the track of the fist through the
-## air (global points). Every bit of the path that is inside the face is rated: under a petal guard
-## it counts 0.15, on the glowing weak spot 2.0, anywhere else 1.0, and the damage is the average,
-## so a slash only gets the weak-spot bonus in proportion to how much of it goes through the spot.
+## A SLASH hits the core wherever its path crosses it. `path` is the track of the fist through the
+## air (global points). Every bit of the path that is inside the core is rated: under a guard
+## plate it counts 0.15, anywhere else 1.0, and the damage is the average.
 ## Returns what happened so the minigame can react (it also says where, for the hit effect).
 func receive_slash(path: PackedVector2Array, base_damage: float) -> Dictionary:
 	if not can_be_hit() or path.size() < 2:
 		return {"hit": false}
-	var centre := _face.to_global(Vector2.ZERO)
-	var face_scale := absf(_face.global_scale.x)
-	var reach := slash_hit_radius * face_scale
-	var weak_point := _face.to_global(Vector2.from_angle(_weak_angle) * face_radius)
-	var weak_r := weak_radius * face_scale
+	var centre := _core.to_global(Vector2.ZERO)
+	var core_scale := absf(_core.global_scale.x)
+	var reach := slash_hit_radius * core_scale
 	var half_angle := deg_to_rad(guard_half_angle)
 
 	var count := 0
-	var weak_count := 0
 	var guard_count := 0
 	var mult_sum := 0.0
 	var pos_sum := Vector2.ZERO
@@ -307,7 +287,7 @@ func receive_slash(path: PackedVector2Array, base_damage: float) -> Dictionary:
 			pos_sum += p
 			var guarded_here := false
 			if state == State.GUARD:
-				var local_angle := _face.to_local(p).angle()
+				var local_angle := _core.to_local(p).angle()
 				for zone in _guard_zones:
 					if absf(angle_difference(local_angle, (ZONE_DIR[zone] as Vector2).angle())) <= half_angle:
 						guarded_here = true
@@ -315,28 +295,23 @@ func receive_slash(path: PackedVector2Array, base_damage: float) -> Dictionary:
 			if guarded_here:
 				guard_count += 1
 				mult_sum += 0.15
-			elif p.distance_to(weak_point) <= weak_r:
-				weak_count += 1
-				mult_sum += 2.0
 			else:
 				mult_sum += 1.0
 	if count == 0:
 		return {"hit": false}
 
 	var guarded := guard_count * 10 >= count * 6               # most of the slash hit a guarded part
-	var weak := weak_count * 4 >= count                        # a real share of it went through the weak spot
-	var hit_pos := weak_point if weak else pos_sum / float(count)
-	return _apply_hit(base_damage, mult_sum / float(count), guarded, weak, hit_pos)
+	return _apply_hit(base_damage, mult_sum / float(count), guarded, pos_sum / float(count))
 
 
 ## Legacy single-point hit (the debug keys). Not used by the player any more.
 func receive_punch(zone: int, base_damage: float) -> Dictionary:
 	if not can_be_hit():
 		return {"hit": false}
-	return _apply_hit(base_damage, 1.0, false, false, zone_global_point(zone))
+	return _apply_hit(base_damage, 1.0, false, zone_global_point(zone))
 
 
-func _apply_hit(base_damage: float, area_mult: float, guarded: bool, weak: bool, hit_pos: Vector2) -> Dictionary:
+func _apply_hit(base_damage: float, area_mult: float, guarded: bool, hit_pos: Vector2) -> Dictionary:
 	var mult := area_mult
 	var counter := state == State.RECOVER
 	if counter:
@@ -356,7 +331,7 @@ func _apply_hit(base_damage: float, area_mult: float, guarded: bool, weak: bool,
 		_stagger_acc += dmg
 		if _stagger_acc >= stagger_threshold:
 			_stagger()
-	return {"hit": true, "damage": dmg, "guarded": guarded, "weak": weak, "counter": counter, "position": hit_pos}
+	return {"hit": true, "damage": dmg, "guarded": guarded, "counter": counter, "position": hit_pos}
 
 
 func _stagger() -> void:
@@ -383,7 +358,6 @@ func _die() -> void:
 	state = State.DYING
 	_guard_zones.clear()
 	_update_shields()
-	_weak_glow.visible = false
 	telegraph_ended.emit()
 	defeated.emit()
 
@@ -394,19 +368,14 @@ func _update_shields() -> void:
 		_shields[z].visible = _guard_zones.has(z)
 
 
-func _place_weak_glow() -> void:
-	_weak_glow.visible = true
-	_weak_glow.position = Vector2.from_angle(_weak_angle) * face_radius
-
-
 func _apply_pose() -> void:
 	var bob := sin(_t * 1.4) * 6.0
 	var dying := state == State.DYING
 
-	var face_pos := _face_rest + Vector2(0.0, bob)
-	var face_scale := 1.0 + 0.04 * sin(_t * 2.1) + _roar * 0.12 - _kick * 0.06
-	var face_rot := sin(_t * 0.9) * 0.04
-	face_pos.y += _kick * 14.0
+	var core_pos := _core_rest + Vector2(0.0, bob)
+	var core_scale := 1.0 + 0.04 * sin(_t * 2.1) + _roar * 0.12 - _kick * 0.06
+	var core_rot := sin(_t * 0.9) * 0.04
+	core_pos.y += _kick * 14.0
 	var vl_rot := sin(_t * 1.1) * 0.06
 	var vr_rot := sin(_t * 1.1 + 1.7) * 0.06
 	var vl_scale := 1.0
@@ -416,9 +385,9 @@ func _apply_pose() -> void:
 
 	if _attack != null and (state == State.TELEGRAPH or state == State.STRIKE or state == State.RECOVER):
 		match _attack.limb:
-			0:      # face lunges at you
-				face_scale *= 1.0 - 0.10 * _tele_k + 0.45 * _strike_k
-				face_pos += Vector2(0.0, -25.0 * _tele_k + 55.0 * _strike_k)
+			0:      # core lunges at you
+				core_scale *= 1.0 - 0.10 * _tele_k + 0.45 * _strike_k
+				core_pos += Vector2(0.0, -25.0 * _tele_k + 55.0 * _strike_k)
 			1:      # left vine rears back left, then sweeps across
 				vl_rot += 0.5 * _tele_k - 0.9 * _strike_k
 				vl_scale = 1.0 + 0.5 * _strike_k
@@ -429,19 +398,19 @@ func _apply_pose() -> void:
 				vr_pos += Vector2(0.0, -30.0 * _tele_k + 50.0 * _strike_k)
 
 	if state == State.STAGGER:
-		face_rot += sin(_t * 40.0) * 0.08
+		core_rot += sin(_t * 40.0) * 0.08
 	if dying:
 		_body.position = _body_rest + Vector2(0.0, _dying_t * 140.0)
-		face_pos.y += _dying_t * 160.0
-		face_rot += _dying_t * 0.5
+		core_pos.y += _dying_t * 160.0
+		core_rot += _dying_t * 0.5
 		vl_rot += _dying_t * 0.6
 		vr_rot -= _dying_t * 0.6
 	else:
 		_body.position = _body_rest + Vector2(0.0, bob * 0.5)
 
-	_face.position = face_pos
-	_face.scale = Vector2.ONE * face_scale
-	_face.rotation = face_rot
+	_core.position = core_pos
+	_core.scale = Vector2.ONE * core_scale
+	_core.rotation = core_rot
 	_vine_l.position = vl_pos
 	_vine_l.rotation = vl_rot
 	_vine_l.scale = Vector2.ONE * vl_scale
@@ -453,11 +422,10 @@ func _apply_pose() -> void:
 	var warn := Color(1, 1, 1).lerp(Color(1.7, 0.5, 0.5), _tele_k)
 	var flash := Color(1, 1, 1).lerp(Color(2.4, 2.4, 2.4), _flash)
 	var fade := Color(1, 1, 1, clampf(1.0 - (_dying_t - 1.4) / 1.0, 0.0, 1.0)) if dying else Color.WHITE
-	var face_hot := _attack != null and _attack.limb == 0
+	var core_hot := _attack != null and _attack.limb == 0
 	var vl_hot := _attack != null and _attack.limb == 1
 	var vr_hot := _attack != null and _attack.limb == 2
-	_face.modulate = (warn if face_hot else Color.WHITE) * flash * fade
+	_core.modulate = (warn if core_hot else Color.WHITE) * flash * fade
 	_vine_l.modulate = (warn if vl_hot else Color.WHITE) * flash * fade
 	_vine_r.modulate = (warn if vr_hot else Color.WHITE) * flash * fade
 	_body.modulate = flash * fade
-	_weak_glow.modulate.a = 0.55 + 0.35 * sin(_t * 6.0)

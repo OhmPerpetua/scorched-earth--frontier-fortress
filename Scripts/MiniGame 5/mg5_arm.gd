@@ -359,7 +359,8 @@ func _refresh_art() -> void:
 	for pair in [[_upper_sprite, upper_arm_texture], [_fore_sprite, forearm_texture]]:
 		var sprite: Sprite2D = pair[0]
 		if sprite:
-			sprite.texture = pair[1]
+			if pair[1] != null:
+				sprite.texture = pair[1]          # an empty export keeps whatever the sprite node already has
 			sprite.flip_h = side == 1
 
 

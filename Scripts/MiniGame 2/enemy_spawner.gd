@@ -57,7 +57,7 @@ func _on_spawn_timer_timeout() -> void:
 	timer.start(lerpf(start_interval, min_interval, t))
 
 func _spawn_one(player: Player, extra_x: float) -> void:
-	var spawn_x := player.global_position.x + 800.0 + extra_x
+	var spawn_x := player.global_position.x + 1800.0 + extra_x
 	var spawn_y := player.global_position.y - randf_range(100.0, 300.0)
 
 	var enemy := enemy_scene.instantiate() as Enemy

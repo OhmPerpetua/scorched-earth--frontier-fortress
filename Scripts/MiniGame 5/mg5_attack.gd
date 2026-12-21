@@ -12,7 +12,7 @@ const RIGHT := 2
 
 @export var attack_name := "Swipe"
 @export_enum("Left", "Center", "Right") var lane := 0      ## which side of you it comes down; lean the OTHER way (Q / O) to dodge
-@export_enum("Face", "Left vine", "Right vine") var limb := 0   ## which part of the boss animates the attack
+@export_enum("Core", "Left vine", "Right vine") var limb := 0   ## which part of the boss animates the attack
 @export_enum("Head", "Core", "Arm (by lane)") var target := 0   ## body part that takes the damage if it lands
 @export var damage := 14.0
 @export var telegraph_time := 0.85

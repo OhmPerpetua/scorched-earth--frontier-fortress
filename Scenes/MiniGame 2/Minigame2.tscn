@@ -39,7 +39,6 @@ stretch_mode = 6
 
 [node name="World" type="Node2D" parent="."]
 process_mode = 4
-visible = false
 
 [node name="SkylineParallax" type="Parallax2D" parent="World"]
 scroll_scale = Vector2(0.12, 1)

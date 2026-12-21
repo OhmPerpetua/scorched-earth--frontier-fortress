@@ -1,12 +1,7 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://Scripts/MiniGame 5/mg5_boss.gd" id="1_boss"]
 [ext_resource type="Script" path="res://Scripts/MiniGame 5/mg5_attack.gd" id="2_atk"]
-[ext_resource type="Texture2D" path="res://Textures/MiniGame 5/boss2_body.png" id="3_body"]
-[ext_resource type="Texture2D" path="res://Textures/MiniGame 5/boss2_face.png" id="4_face"]
-[ext_resource type="Texture2D" path="res://Textures/MiniGame 5/boss2_vine.png" id="5_vine"]
-[ext_resource type="Texture2D" path="res://Textures/MiniGame 5/shield_petal.png" id="6_shield"]
-[ext_resource type="Texture2D" path="res://Textures/MiniGame 5/weak_glow.png" id="7_glow"]
 
 [node name="Boss2" type="Node2D"]
 script = ExtResource("1_boss")
@@ -14,54 +9,1058 @@ boss_name = "Thornmother"
 max_hp = 800.0
 idle_time = Vector2(0.8, 1.3)
 guard_chance = 0.22
-weak_change_time = 4.2
 stagger_threshold = 45.0
 
-[node name="Body" type="Sprite2D" parent="."]
+[node name="Body" type="Node2D" parent="."]
 position = Vector2(640, 460)
-texture = ExtResource("3_body")
 
-[node name="VineL" type="Sprite2D" parent="."]
+[node name="BladeRot" type="Node2D" parent="Body"]
+position = Vector2(-114.0955, 153.9391)
+rotation = 1.9916
+
+[node name="Box" type="ColorRect" parent="Body/BladeRot"]
+layout_mode = 0
+offset_left = -17
+offset_top = -125
+offset_right = 17
+offset_bottom = 125
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="Body/BladeRot/Box"]
+layout_mode = 0
+offset_left = 4
+offset_top = 4
+offset_right = 30
+offset_bottom = 246
+mouse_filter = 2
+color = Color(0.820, 0.200, 0.330, 1.00)
+
+[node name="BladeRot2" type="Node2D" parent="Body"]
+position = Vector2(-98.9077, 92.2291)
+rotation = 2.4216
+
+[node name="Box" type="ColorRect" parent="Body/BladeRot2"]
+layout_mode = 0
+offset_left = -17
+offset_top = -150
+offset_right = 17
+offset_bottom = 150
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="Body/BladeRot2/Box"]
+layout_mode = 0
+offset_left = 4
+offset_top = 4
+offset_right = 30
+offset_bottom = 296
+mouse_filter = 2
+color = Color(0.520, 0.090, 0.200, 1.00)
+
+[node name="BladeRot3" type="Node2D" parent="Body"]
+position = Vector2(-38.7131, 79.8509)
+rotation = 2.8416
+
+[node name="Box" type="ColorRect" parent="Body/BladeRot3"]
+layout_mode = 0
+offset_left = -17
+offset_top = -131
+offset_right = 17
+offset_bottom = 131
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="Body/BladeRot3/Box"]
+layout_mode = 0
+offset_left = 4
+offset_top = 4
+offset_right = 30
+offset_bottom = 258
+mouse_filter = 2
+color = Color(0.820, 0.200, 0.330, 1.00)
+
+[node name="BladeRot4" type="Node2D" parent="Body"]
+position = Vector2(18.5554, 51.1147)
+rotation = -3.0216
+
+[node name="Box" type="ColorRect" parent="Body/BladeRot4"]
+layout_mode = 0
+offset_left = -17
+offset_top = -155
+offset_right = 17
+offset_bottom = 155
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="Body/BladeRot4/Box"]
+layout_mode = 0
+offset_left = 4
+offset_top = 4
+offset_right = 30
+offset_bottom = 306
+mouse_filter = 2
+color = Color(0.520, 0.090, 0.200, 1.00)
+
+[node name="BladeRot5" type="Node2D" parent="Body"]
+position = Vector2(71.0855, 89.0567)
+rotation = -2.5916
+
+[node name="Box" type="ColorRect" parent="Body/BladeRot5"]
+layout_mode = 0
+offset_left = -17
+offset_top = -136
+offset_right = 17
+offset_bottom = 136
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="Body/BladeRot5/Box"]
+layout_mode = 0
+offset_left = 4
+offset_top = 4
+offset_right = 30
+offset_bottom = 268
+mouse_filter = 2
+color = Color(0.820, 0.200, 0.330, 1.00)
+
+[node name="BladeRot6" type="Node2D" parent="Body"]
+position = Vector2(102.6595, 139.0831)
+rotation = -2.1416
+
+[node name="Box" type="ColorRect" parent="Body/BladeRot6"]
+layout_mode = 0
+offset_left = -17
+offset_top = -122
+offset_right = 17
+offset_bottom = 122
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="Body/BladeRot6/Box"]
+layout_mode = 0
+offset_left = 4
+offset_top = 4
+offset_right = 30
+offset_bottom = 240
+mouse_filter = 2
+color = Color(0.520, 0.090, 0.200, 1.00)
+
+[node name="ShardRot" type="Node2D" parent="Body"]
+position = Vector2(-170, 30)
+rotation = 0.7854
+
+[node name="Box" type="ColorRect" parent="Body/ShardRot"]
+layout_mode = 0
+offset_left = -15
+offset_top = -15
+offset_right = 15
+offset_bottom = 15
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="Body/ShardRot/Box"]
+layout_mode = 0
+offset_left = 3
+offset_top = 3
+offset_right = 27
+offset_bottom = 27
+mouse_filter = 2
+color = Color(0.960, 0.880, 0.720, 1.00)
+
+[node name="ShardRot2" type="Node2D" parent="Body"]
+position = Vector2(-60, -30)
+rotation = 0.7854
+
+[node name="Box" type="ColorRect" parent="Body/ShardRot2"]
+layout_mode = 0
+offset_left = -15
+offset_top = -15
+offset_right = 15
+offset_bottom = 15
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="Body/ShardRot2/Box"]
+layout_mode = 0
+offset_left = 3
+offset_top = 3
+offset_right = 27
+offset_bottom = 27
+mouse_filter = 2
+color = Color(0.960, 0.880, 0.720, 1.00)
+
+[node name="ShardRot3" type="Node2D" parent="Body"]
+position = Vector2(120, -10)
+rotation = 0.7854
+
+[node name="Box" type="ColorRect" parent="Body/ShardRot3"]
+layout_mode = 0
+offset_left = -15
+offset_top = -15
+offset_right = 15
+offset_bottom = 15
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="Body/ShardRot3/Box"]
+layout_mode = 0
+offset_left = 3
+offset_top = 3
+offset_right = 27
+offset_bottom = 27
+mouse_filter = 2
+color = Color(0.960, 0.880, 0.720, 1.00)
+
+[node name="ShardRot4" type="Node2D" parent="Body"]
+position = Vector2(210, 90)
+rotation = 0.7854
+
+[node name="Box" type="ColorRect" parent="Body/ShardRot4"]
+layout_mode = 0
+offset_left = -15
+offset_top = -15
+offset_right = 15
+offset_bottom = 15
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="Body/ShardRot4/Box"]
+layout_mode = 0
+offset_left = 3
+offset_top = 3
+offset_right = 27
+offset_bottom = 27
+mouse_filter = 2
+color = Color(0.960, 0.880, 0.720, 1.00)
+
+[node name="ShardRot5" type="Node2D" parent="Body"]
+position = Vector2(-215, 130)
+rotation = 0.7854
+
+[node name="Box" type="ColorRect" parent="Body/ShardRot5"]
+layout_mode = 0
+offset_left = -15
+offset_top = -15
+offset_right = 15
+offset_bottom = 15
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="Body/ShardRot5/Box"]
+layout_mode = 0
+offset_left = 3
+offset_top = 3
+offset_right = 27
+offset_bottom = 27
+mouse_filter = 2
+color = Color(0.960, 0.880, 0.720, 1.00)
+
+[node name="Base" type="ColorRect" parent="Body"]
+layout_mode = 0
+offset_left = -105
+offset_top = 183
+offset_right = 105
+offset_bottom = 247
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="Body/Base"]
+layout_mode = 0
+offset_left = 4
+offset_top = 4
+offset_right = 206
+offset_bottom = 60
+mouse_filter = 2
+color = Color(0.960, 0.880, 0.720, 1.00)
+
+[node name="BaseCut" type="ColorRect" parent="Body"]
+layout_mode = 0
+offset_left = -72
+offset_top = 183
+offset_right = -48
+offset_bottom = 247
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="Body/BaseCut"]
+layout_mode = 0
+offset_left = 3
+offset_top = 3
+offset_right = 21
+offset_bottom = 61
+mouse_filter = 2
+color = Color(0.520, 0.090, 0.200, 1.00)
+
+[node name="Step" type="ColorRect" parent="Body"]
+layout_mode = 0
+offset_left = 30
+offset_top = 223
+offset_right = 150
+offset_bottom = 253
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="Body/Step"]
+layout_mode = 0
+offset_left = 3
+offset_top = 3
+offset_right = 117
+offset_bottom = 27
+mouse_filter = 2
+color = Color(0.520, 0.090, 0.200, 1.00)
+
+[node name="Number" type="Label" parent="Body"]
+layout_mode = 0
+offset_left = -40
+offset_top = 162
+offset_right = 80
+offset_bottom = 262
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.050, 0.050, 0.080, 1.00)
+theme_override_constants/outline_size = 10
+theme_override_font_sizes/font_size = 56
+text = "2"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="VineL" type="Node2D" parent="."]
 position = Vector2(470, 380)
-centered = false
-offset = Vector2(-45, 0)
-texture = ExtResource("5_vine")
 
-[node name="VineR" type="Sprite2D" parent="."]
+[node name="Rod" type="ColorRect" parent="VineL"]
+layout_mode = 0
+offset_left = -18
+offset_top = 0
+offset_right = 18
+offset_bottom = 270
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="VineL/Rod"]
+layout_mode = 0
+offset_left = 4
+offset_top = 4
+offset_right = 32
+offset_bottom = 266
+mouse_filter = 2
+color = Color(0.820, 0.200, 0.330, 1.00)
+
+[node name="BeadRot" type="Node2D" parent="VineL"]
+position = Vector2(38, 50)
+rotation = 0.7854
+
+[node name="Box" type="ColorRect" parent="VineL/BeadRot"]
+layout_mode = 0
+offset_left = -14
+offset_top = -14
+offset_right = 14
+offset_bottom = 14
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="VineL/BeadRot/Box"]
+layout_mode = 0
+offset_left = 3
+offset_top = 3
+offset_right = 25
+offset_bottom = 25
+mouse_filter = 2
+color = Color(0.960, 0.880, 0.720, 1.00)
+
+[node name="BeadRot2" type="Node2D" parent="VineL"]
+position = Vector2(-40, 112)
+rotation = 0.7854
+
+[node name="Box" type="ColorRect" parent="VineL/BeadRot2"]
+layout_mode = 0
+offset_left = -11
+offset_top = -11
+offset_right = 11
+offset_bottom = 11
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="VineL/BeadRot2/Box"]
+layout_mode = 0
+offset_left = 3
+offset_top = 3
+offset_right = 19
+offset_bottom = 19
+mouse_filter = 2
+color = Color(0.960, 0.880, 0.720, 1.00)
+
+[node name="BeadRot3" type="Node2D" parent="VineL"]
+position = Vector2(42, 176)
+rotation = 0.7854
+
+[node name="Box" type="ColorRect" parent="VineL/BeadRot3"]
+layout_mode = 0
+offset_left = -14
+offset_top = -14
+offset_right = 14
+offset_bottom = 14
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="VineL/BeadRot3/Box"]
+layout_mode = 0
+offset_left = 3
+offset_top = 3
+offset_right = 25
+offset_bottom = 25
+mouse_filter = 2
+color = Color(0.960, 0.880, 0.720, 1.00)
+
+[node name="BeadRot4" type="Node2D" parent="VineL"]
+position = Vector2(-38, 238)
+rotation = 0.7854
+
+[node name="Box" type="ColorRect" parent="VineL/BeadRot4"]
+layout_mode = 0
+offset_left = -11
+offset_top = -11
+offset_right = 11
+offset_bottom = 11
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="VineL/BeadRot4/Box"]
+layout_mode = 0
+offset_left = 3
+offset_top = 3
+offset_right = 19
+offset_bottom = 19
+mouse_filter = 2
+color = Color(0.960, 0.880, 0.720, 1.00)
+
+[node name="BeadRot5" type="Node2D" parent="VineL"]
+position = Vector2(36, 300)
+rotation = 0.7854
+
+[node name="Box" type="ColorRect" parent="VineL/BeadRot5"]
+layout_mode = 0
+offset_left = -9
+offset_top = -9
+offset_right = 9
+offset_bottom = 9
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="VineL/BeadRot5/Box"]
+layout_mode = 0
+offset_left = 3
+offset_top = 3
+offset_right = 15
+offset_bottom = 15
+mouse_filter = 2
+color = Color(0.960, 0.880, 0.720, 1.00)
+
+[node name="VineR" type="Node2D" parent="."]
 position = Vector2(810, 380)
-centered = false
-offset = Vector2(-45, 0)
-texture = ExtResource("5_vine")
 
-[node name="Face" type="Sprite2D" parent="."]
+[node name="Rail" type="ColorRect" parent="VineR"]
+layout_mode = 0
+offset_left = -47
+offset_top = 0
+offset_right = -25
+offset_bottom = 280
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="VineR/Rail"]
+layout_mode = 0
+offset_left = 3
+offset_top = 3
+offset_right = 19
+offset_bottom = 277
+mouse_filter = 2
+color = Color(0.520, 0.090, 0.200, 1.00)
+
+[node name="Rail2" type="ColorRect" parent="VineR"]
+layout_mode = 0
+offset_left = 25
+offset_top = 0
+offset_right = 47
+offset_bottom = 280
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="VineR/Rail2"]
+layout_mode = 0
+offset_left = 3
+offset_top = 3
+offset_right = 19
+offset_bottom = 277
+mouse_filter = 2
+color = Color(0.520, 0.090, 0.200, 1.00)
+
+[node name="Rung" type="ColorRect" parent="VineR"]
+layout_mode = 0
+offset_left = -47
+offset_top = 33
+offset_right = 47
+offset_bottom = 47
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="VineR/Rung"]
+layout_mode = 0
+offset_left = 3
+offset_top = 3
+offset_right = 91
+offset_bottom = 11
+mouse_filter = 2
+color = Color(0.820, 0.200, 0.330, 1.00)
+
+[node name="Rung2" type="ColorRect" parent="VineR"]
+layout_mode = 0
+offset_left = -47
+offset_top = 93
+offset_right = 47
+offset_bottom = 107
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="VineR/Rung2"]
+layout_mode = 0
+offset_left = 3
+offset_top = 3
+offset_right = 91
+offset_bottom = 11
+mouse_filter = 2
+color = Color(0.820, 0.200, 0.330, 1.00)
+
+[node name="Rung3" type="ColorRect" parent="VineR"]
+layout_mode = 0
+offset_left = -47
+offset_top = 153
+offset_right = 47
+offset_bottom = 167
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="VineR/Rung3"]
+layout_mode = 0
+offset_left = 3
+offset_top = 3
+offset_right = 91
+offset_bottom = 11
+mouse_filter = 2
+color = Color(0.820, 0.200, 0.330, 1.00)
+
+[node name="Rung4" type="ColorRect" parent="VineR"]
+layout_mode = 0
+offset_left = -47
+offset_top = 213
+offset_right = 47
+offset_bottom = 227
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="VineR/Rung4"]
+layout_mode = 0
+offset_left = 3
+offset_top = 3
+offset_right = 91
+offset_bottom = 11
+mouse_filter = 2
+color = Color(0.820, 0.200, 0.330, 1.00)
+
+[node name="Rung5" type="ColorRect" parent="VineR"]
+layout_mode = 0
+offset_left = -47
+offset_top = 273
+offset_right = 47
+offset_bottom = 287
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="VineR/Rung5"]
+layout_mode = 0
+offset_left = 3
+offset_top = 3
+offset_right = 91
+offset_bottom = 11
+mouse_filter = 2
+color = Color(0.820, 0.200, 0.330, 1.00)
+
+[node name="Core" type="Node2D" parent="."]
 position = Vector2(640, 290)
-texture = ExtResource("4_face")
 
-[node name="ShieldTop" type="Sprite2D" parent="Face"]
+[node name="BarH" type="ColorRect" parent="Core"]
+layout_mode = 0
+offset_left = -107
+offset_top = -14
+offset_right = 107
+offset_bottom = 14
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="Core/BarH"]
+layout_mode = 0
+offset_left = 3
+offset_top = 3
+offset_right = 211
+offset_bottom = 25
+mouse_filter = 2
+color = Color(0.520, 0.090, 0.200, 1.00)
+
+[node name="BarV" type="ColorRect" parent="Core"]
+layout_mode = 0
+offset_left = -14
+offset_top = -107
+offset_right = 14
+offset_bottom = 107
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="Core/BarV"]
+layout_mode = 0
+offset_left = 3
+offset_top = 3
+offset_right = 25
+offset_bottom = 211
+mouse_filter = 2
+color = Color(0.520, 0.090, 0.200, 1.00)
+
+[node name="DiamondRot" type="Node2D" parent="Core"]
+rotation = 0.7854
+
+[node name="Box" type="ColorRect" parent="Core/DiamondRot"]
+layout_mode = 0
+offset_left = -70
+offset_top = -70
+offset_right = 70
+offset_bottom = 70
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="Core/DiamondRot/Box"]
+layout_mode = 0
+offset_left = 5
+offset_top = 5
+offset_right = 135
+offset_bottom = 135
+mouse_filter = 2
+color = Color(0.820, 0.200, 0.330, 1.00)
+
+[node name="DiamondRot2" type="Node2D" parent="Core"]
+position = Vector2(4, -2)
+rotation = 0.7854
+
+[node name="Box" type="ColorRect" parent="Core/DiamondRot2"]
+layout_mode = 0
+offset_left = -46
+offset_top = -46
+offset_right = 46
+offset_bottom = 46
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="Core/DiamondRot2/Box"]
+layout_mode = 0
+offset_left = 5
+offset_top = 5
+offset_right = 87
+offset_bottom = 87
+mouse_filter = 2
+color = Color(0.520, 0.090, 0.200, 1.00)
+
+[node name="DiamondRot3" type="Node2D" parent="Core"]
+position = Vector2(10, 4)
+rotation = 0.7854
+
+[node name="Box" type="ColorRect" parent="Core/DiamondRot3"]
+layout_mode = 0
+offset_left = -22
+offset_top = -22
+offset_right = 22
+offset_bottom = 22
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="Core/DiamondRot3/Box"]
+layout_mode = 0
+offset_left = 4
+offset_top = 4
+offset_right = 40
+offset_bottom = 40
+mouse_filter = 2
+color = Color(0.960, 0.880, 0.720, 1.00)
+
+[node name="Tip" type="ColorRect" parent="Core"]
+layout_mode = 0
+offset_left = -11
+offset_top = -138
+offset_right = 11
+offset_bottom = -98
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="Core/Tip"]
+layout_mode = 0
+offset_left = 3
+offset_top = 3
+offset_right = 19
+offset_bottom = 37
+mouse_filter = 2
+color = Color(0.960, 0.880, 0.720, 1.00)
+
+[node name="ShieldTop" type="Node2D" parent="Core"]
 visible = false
 position = Vector2(0, -105)
-texture = ExtResource("6_shield")
 
-[node name="ShieldRight" type="Sprite2D" parent="Face"]
+[node name="Plate" type="ColorRect" parent="Core/ShieldTop"]
+layout_mode = 0
+offset_left = -84
+offset_top = -13
+offset_right = 84
+offset_bottom = 13
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="Core/ShieldTop/Plate"]
+layout_mode = 0
+offset_left = 3
+offset_top = 3
+offset_right = 165
+offset_bottom = 23
+mouse_filter = 2
+color = Color(0.520, 0.090, 0.200, 1.00)
+
+[node name="SpikeRot" type="Node2D" parent="Core/ShieldTop"]
+position = Vector2(-56, -28)
+rotation = 0.7854
+
+[node name="Box" type="ColorRect" parent="Core/ShieldTop/SpikeRot"]
+layout_mode = 0
+offset_left = -15
+offset_top = -15
+offset_right = 15
+offset_bottom = 15
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="Core/ShieldTop/SpikeRot/Box"]
+layout_mode = 0
+offset_left = 3
+offset_top = 3
+offset_right = 27
+offset_bottom = 27
+mouse_filter = 2
+color = Color(0.960, 0.880, 0.720, 1.00)
+
+[node name="SpikeRot2" type="Node2D" parent="Core/ShieldTop"]
+position = Vector2(0, -28)
+rotation = 0.7854
+
+[node name="Box" type="ColorRect" parent="Core/ShieldTop/SpikeRot2"]
+layout_mode = 0
+offset_left = -15
+offset_top = -15
+offset_right = 15
+offset_bottom = 15
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="Core/ShieldTop/SpikeRot2/Box"]
+layout_mode = 0
+offset_left = 3
+offset_top = 3
+offset_right = 27
+offset_bottom = 27
+mouse_filter = 2
+color = Color(0.960, 0.880, 0.720, 1.00)
+
+[node name="SpikeRot3" type="Node2D" parent="Core/ShieldTop"]
+position = Vector2(56, -28)
+rotation = 0.7854
+
+[node name="Box" type="ColorRect" parent="Core/ShieldTop/SpikeRot3"]
+layout_mode = 0
+offset_left = -15
+offset_top = -15
+offset_right = 15
+offset_bottom = 15
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="Core/ShieldTop/SpikeRot3/Box"]
+layout_mode = 0
+offset_left = 3
+offset_top = 3
+offset_right = 27
+offset_bottom = 27
+mouse_filter = 2
+color = Color(0.960, 0.880, 0.720, 1.00)
+
+[node name="ShieldRight" type="Node2D" parent="Core"]
 visible = false
 position = Vector2(105, 0)
 rotation = 1.5708
-texture = ExtResource("6_shield")
 
-[node name="ShieldBottom" type="Sprite2D" parent="Face"]
+[node name="Plate" type="ColorRect" parent="Core/ShieldRight"]
+layout_mode = 0
+offset_left = -84
+offset_top = -13
+offset_right = 84
+offset_bottom = 13
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="Core/ShieldRight/Plate"]
+layout_mode = 0
+offset_left = 3
+offset_top = 3
+offset_right = 165
+offset_bottom = 23
+mouse_filter = 2
+color = Color(0.520, 0.090, 0.200, 1.00)
+
+[node name="SpikeRot" type="Node2D" parent="Core/ShieldRight"]
+position = Vector2(-56, -28)
+rotation = 0.7854
+
+[node name="Box" type="ColorRect" parent="Core/ShieldRight/SpikeRot"]
+layout_mode = 0
+offset_left = -15
+offset_top = -15
+offset_right = 15
+offset_bottom = 15
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="Core/ShieldRight/SpikeRot/Box"]
+layout_mode = 0
+offset_left = 3
+offset_top = 3
+offset_right = 27
+offset_bottom = 27
+mouse_filter = 2
+color = Color(0.960, 0.880, 0.720, 1.00)
+
+[node name="SpikeRot2" type="Node2D" parent="Core/ShieldRight"]
+position = Vector2(0, -28)
+rotation = 0.7854
+
+[node name="Box" type="ColorRect" parent="Core/ShieldRight/SpikeRot2"]
+layout_mode = 0
+offset_left = -15
+offset_top = -15
+offset_right = 15
+offset_bottom = 15
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="Core/ShieldRight/SpikeRot2/Box"]
+layout_mode = 0
+offset_left = 3
+offset_top = 3
+offset_right = 27
+offset_bottom = 27
+mouse_filter = 2
+color = Color(0.960, 0.880, 0.720, 1.00)
+
+[node name="SpikeRot3" type="Node2D" parent="Core/ShieldRight"]
+position = Vector2(56, -28)
+rotation = 0.7854
+
+[node name="Box" type="ColorRect" parent="Core/ShieldRight/SpikeRot3"]
+layout_mode = 0
+offset_left = -15
+offset_top = -15
+offset_right = 15
+offset_bottom = 15
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="Core/ShieldRight/SpikeRot3/Box"]
+layout_mode = 0
+offset_left = 3
+offset_top = 3
+offset_right = 27
+offset_bottom = 27
+mouse_filter = 2
+color = Color(0.960, 0.880, 0.720, 1.00)
+
+[node name="ShieldBottom" type="Node2D" parent="Core"]
 visible = false
 position = Vector2(0, 105)
-texture = ExtResource("6_shield")
+rotation = 3.1416
 
-[node name="ShieldLeft" type="Sprite2D" parent="Face"]
+[node name="Plate" type="ColorRect" parent="Core/ShieldBottom"]
+layout_mode = 0
+offset_left = -84
+offset_top = -13
+offset_right = 84
+offset_bottom = 13
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="Core/ShieldBottom/Plate"]
+layout_mode = 0
+offset_left = 3
+offset_top = 3
+offset_right = 165
+offset_bottom = 23
+mouse_filter = 2
+color = Color(0.520, 0.090, 0.200, 1.00)
+
+[node name="SpikeRot" type="Node2D" parent="Core/ShieldBottom"]
+position = Vector2(-56, -28)
+rotation = 0.7854
+
+[node name="Box" type="ColorRect" parent="Core/ShieldBottom/SpikeRot"]
+layout_mode = 0
+offset_left = -15
+offset_top = -15
+offset_right = 15
+offset_bottom = 15
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="Core/ShieldBottom/SpikeRot/Box"]
+layout_mode = 0
+offset_left = 3
+offset_top = 3
+offset_right = 27
+offset_bottom = 27
+mouse_filter = 2
+color = Color(0.960, 0.880, 0.720, 1.00)
+
+[node name="SpikeRot2" type="Node2D" parent="Core/ShieldBottom"]
+position = Vector2(0, -28)
+rotation = 0.7854
+
+[node name="Box" type="ColorRect" parent="Core/ShieldBottom/SpikeRot2"]
+layout_mode = 0
+offset_left = -15
+offset_top = -15
+offset_right = 15
+offset_bottom = 15
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="Core/ShieldBottom/SpikeRot2/Box"]
+layout_mode = 0
+offset_left = 3
+offset_top = 3
+offset_right = 27
+offset_bottom = 27
+mouse_filter = 2
+color = Color(0.960, 0.880, 0.720, 1.00)
+
+[node name="SpikeRot3" type="Node2D" parent="Core/ShieldBottom"]
+position = Vector2(56, -28)
+rotation = 0.7854
+
+[node name="Box" type="ColorRect" parent="Core/ShieldBottom/SpikeRot3"]
+layout_mode = 0
+offset_left = -15
+offset_top = -15
+offset_right = 15
+offset_bottom = 15
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="Core/ShieldBottom/SpikeRot3/Box"]
+layout_mode = 0
+offset_left = 3
+offset_top = 3
+offset_right = 27
+offset_bottom = 27
+mouse_filter = 2
+color = Color(0.960, 0.880, 0.720, 1.00)
+
+[node name="ShieldLeft" type="Node2D" parent="Core"]
 visible = false
 position = Vector2(-105, 0)
-rotation = 1.5708
-texture = ExtResource("6_shield")
+rotation = -1.5708
 
-[node name="WeakGlow" type="Sprite2D" parent="Face"]
-visible = false
-texture = ExtResource("7_glow")
+[node name="Plate" type="ColorRect" parent="Core/ShieldLeft"]
+layout_mode = 0
+offset_left = -84
+offset_top = -13
+offset_right = 84
+offset_bottom = 13
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="Core/ShieldLeft/Plate"]
+layout_mode = 0
+offset_left = 3
+offset_top = 3
+offset_right = 165
+offset_bottom = 23
+mouse_filter = 2
+color = Color(0.520, 0.090, 0.200, 1.00)
+
+[node name="SpikeRot" type="Node2D" parent="Core/ShieldLeft"]
+position = Vector2(-56, -28)
+rotation = 0.7854
+
+[node name="Box" type="ColorRect" parent="Core/ShieldLeft/SpikeRot"]
+layout_mode = 0
+offset_left = -15
+offset_top = -15
+offset_right = 15
+offset_bottom = 15
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="Core/ShieldLeft/SpikeRot/Box"]
+layout_mode = 0
+offset_left = 3
+offset_top = 3
+offset_right = 27
+offset_bottom = 27
+mouse_filter = 2
+color = Color(0.960, 0.880, 0.720, 1.00)
+
+[node name="SpikeRot2" type="Node2D" parent="Core/ShieldLeft"]
+position = Vector2(0, -28)
+rotation = 0.7854
+
+[node name="Box" type="ColorRect" parent="Core/ShieldLeft/SpikeRot2"]
+layout_mode = 0
+offset_left = -15
+offset_top = -15
+offset_right = 15
+offset_bottom = 15
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="Core/ShieldLeft/SpikeRot2/Box"]
+layout_mode = 0
+offset_left = 3
+offset_top = 3
+offset_right = 27
+offset_bottom = 27
+mouse_filter = 2
+color = Color(0.960, 0.880, 0.720, 1.00)
+
+[node name="SpikeRot3" type="Node2D" parent="Core/ShieldLeft"]
+position = Vector2(56, -28)
+rotation = 0.7854
+
+[node name="Box" type="ColorRect" parent="Core/ShieldLeft/SpikeRot3"]
+layout_mode = 0
+offset_left = -15
+offset_top = -15
+offset_right = 15
+offset_bottom = 15
+mouse_filter = 2
+color = Color(0.050, 0.050, 0.080, 1.00)
+
+[node name="Fill" type="ColorRect" parent="Core/ShieldLeft/SpikeRot3/Box"]
+layout_mode = 0
+offset_left = 3
+offset_top = 3
+offset_right = 27
+offset_bottom = 27
+mouse_filter = 2
+color = Color(0.960, 0.880, 0.720, 1.00)
 
 [node name="Attacks" type="Node" parent="."]
 
@@ -99,9 +1098,9 @@ undodgeable = false
 weight = 1.0
 min_phase = 1
 
-[node name="Atk03_FaceSlam" type="Node" parent="Attacks"]
+[node name="Atk03_CoreSlam" type="Node" parent="Attacks"]
 script = ExtResource("2_atk")
-attack_name = "Face Slam"
+attack_name = "Core Slam"
 lane = 1
 limb = 0
 target = 0

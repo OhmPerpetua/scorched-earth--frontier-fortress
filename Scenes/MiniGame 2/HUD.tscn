@@ -42,12 +42,11 @@ mouse_filter = 2
 
 [node name="ArmorLabel" type="Label" parent="ArmorPanel"]
 layout_mode = 2
-mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.7, 0.4, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 6
-theme_override_colors/font_color = Color(1, 0.7, 0.4, 1)
 theme_override_font_sizes/font_size = 16
-text = "EXO ARMOR"
+text = "ARMOR"
 
 [node name="ArmorBox" type="HBoxContainer" parent="ArmorPanel"]
 unique_name_in_owner = true
@@ -92,7 +91,6 @@ mouse_filter = 2
 
 [node name="Label" type="Label" parent="AmmoPanel/WeaponSlots/SlotShotgun"]
 layout_mode = 2
-mouse_filter = 2
 theme_override_font_sizes/font_size = 18
 text = " SHOTGUN "
 
@@ -103,7 +101,6 @@ mouse_filter = 2
 
 [node name="Label" type="Label" parent="AmmoPanel/WeaponSlots/SlotKnife"]
 layout_mode = 2
-mouse_filter = 2
 theme_override_font_sizes/font_size = 18
 text = " KNIFE "
 
@@ -118,7 +115,6 @@ offset_top = 16.0
 offset_right = -28.0
 offset_bottom = 56.0
 grow_horizontal = 0
-mouse_filter = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 30
@@ -136,10 +132,9 @@ offset_top = 16.0
 offset_right = 100.0
 offset_bottom = 52.0
 grow_horizontal = 2
-mouse_filter = 2
+theme_override_colors/font_color = Color(0.8, 0.9, 0.85, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 6
-theme_override_colors/font_color = Color(0.8, 0.9, 0.85, 1)
 theme_override_font_sizes/font_size = 24
 text = "00:00"
 horizontal_alignment = 1
@@ -165,19 +160,15 @@ alignment = 1
 [node name="BannerTitle" type="Label" parent="Banner"]
 unique_name_in_owner = true
 layout_mode = 2
-mouse_filter = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 60
-text = ""
 horizontal_alignment = 1
 
 [node name="BannerSub" type="Label" parent="Banner"]
 unique_name_in_owner = true
 layout_mode = 2
-mouse_filter = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 22
-text = ""
 horizontal_alignment = 1

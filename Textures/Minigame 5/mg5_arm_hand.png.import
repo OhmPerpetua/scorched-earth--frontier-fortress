@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ccpv1pct1nlb"
-path="res://.godot/imported/boss5_body.png-cbaad99246cb1e982d21e1ecab557a7b.ctex"
+uid="uid://cojpvlei0jv47"
+path="res://.godot/imported/mg5_arm_hand.png-6e453daad301d4f48088251afe5c144f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Textures/Minigame 5/boss5_body.png"
-dest_files=["res://.godot/imported/boss5_body.png-cbaad99246cb1e982d21e1ecab557a7b.ctex"]
+source_file="res://Textures/Minigame 5/mg5_arm_hand.png"
+dest_files=["res://.godot/imported/mg5_arm_hand.png-6e453daad301d4f48088251afe5c144f.ctex"]
 
 [params]
 

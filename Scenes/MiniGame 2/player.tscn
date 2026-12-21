@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3 uid="uid://dp530ldxqsqro"]
+[gd_scene load_steps=14 format=3 uid="uid://dp530ldxqsqro"]
 
 [ext_resource type="Script" uid="uid://o3bh4i2hgmty" path="res://Scripts/MiniGame 2/player.gd" id="1_player"]
 [ext_resource type="PackedScene" uid="uid://tm0w7hwqwo8q" path="res://Scenes/MiniGame 2/character_rig.tscn" id="2_5l0q0"]
@@ -9,6 +9,9 @@
 [ext_resource type="Texture2D" uid="uid://casy7lajhid0i" path="res://Textures/MiniGame 2/soldier_leg_lower.png" id="t_leg_lower"]
 [ext_resource type="Texture2D" uid="uid://bypvvnoepgheb" path="res://Textures/MiniGame 2/soldier_leg_upper.png" id="t_leg_upper"]
 [ext_resource type="Texture2D" uid="uid://jia1cx8dm1cs" path="res://Textures/MiniGame 2/soldier_torso.png" id="t_torso"]
+
+[ext_resource type="Texture2D" path="res://Textures/MiniGame 2/weapon_shotgun.png" id="t_shotgun"]
+[ext_resource type="Texture2D" path="res://Textures/MiniGame 2/weapon_knife.png" id="t_knife"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_djwdn"]
 radius = 22.0
@@ -40,41 +43,22 @@ lower_leg_texture = ExtResource("t_leg_lower")
 
 [node name="WeaponHolder" type="Node2D" parent="Rig/Body/ArmR/Upper/Lower/Hand" index="0"]
 
-[node name="Knife" type="Polygon2D" parent="Rig/Body/ArmR/Upper/Lower/Hand/WeaponHolder"]
-position = Vector2(47.000008, 12.999994)
-rotation = -1.5528431
-color = Color(0.8, 0.82, 0.86, 1)
-polygon = PackedVector2Array(33, -29, 79, -29, 79, -45, 31, -44)
+[node name="Knife" type="Sprite2D" parent="Rig/Body/ArmR/Upper/Lower/Hand/WeaponHolder"]
+visible = false
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("t_knife")
+centered = false
+offset = Vector2(-34, -26)
 
-[node name="Handle" type="Polygon2D" parent="Rig/Body/ArmR/Upper/Lower/Hand/WeaponHolder/Knife"]
-color = Color(0.1, 0.11, 0.13, 1)
-polygon = PackedVector2Array(12, -44, 33, -45, 33, -28, 12, -28)
-
-[node name="Edge" type="Line2D" parent="Rig/Body/ArmR/Upper/Lower/Hand/WeaponHolder/Knife"]
-points = PackedVector2Array(34, -43, 78, -43)
-width = 2.0
-default_color = Color(1, 1, 1, 0.75)
-
-[node name="Shotgun" type="Polygon2D" parent="Rig/Body/ArmR/Upper/Lower/Hand/WeaponHolder"]
-position = Vector2(-5, 36)
-color = Color(0.13, 0.14, 0.17, 1)
-polygon = PackedVector2Array(33, -26, 107, -28, 106, -47, 33, -45)
-
-[node name="Stock" type="Polygon2D" parent="Rig/Body/ArmR/Upper/Lower/Hand/WeaponHolder/Shotgun"]
-color = Color(0.3, 0.19, 0.1, 1)
-polygon = PackedVector2Array(33, -45, 33, -28, 8, -22, 4, -38)
-
-[node name="Pump" type="Polygon2D" parent="Rig/Body/ArmR/Upper/Lower/Hand/WeaponHolder/Shotgun"]
-color = Color(0.36, 0.23, 0.12, 1)
-polygon = PackedVector2Array(58, -27, 84, -28, 84, -19, 58, -18)
-
-[node name="Highlight" type="Line2D" parent="Rig/Body/ArmR/Upper/Lower/Hand/WeaponHolder/Shotgun"]
-points = PackedVector2Array(36, -44, 104, -46)
-width = 2.0
-default_color = Color(0.55, 0.58, 0.66, 1)
+[node name="Shotgun" type="Sprite2D" parent="Rig/Body/ArmR/Upper/Lower/Hand/WeaponHolder"]
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("t_shotgun")
+centered = false
+offset = Vector2(-66, -40)
 
 [node name="MuzzleFlash" type="Polygon2D" parent="Rig/Body/ArmR/Upper/Lower/Hand/WeaponHolder"]
 visible = false
+position = Vector2(87, -6.5)
 color = Color(1, 0.85, 0.4, 1)
 polygon = PackedVector2Array(0, 0, 10, -9, 28, -4, 46, 0, 28, 4, 10, 9)
 

@@ -130,7 +130,7 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.75, 0.8, 0.9, 1)
 theme_override_font_sizes/font_size = 16
 text = "W A S D = left fist   I J K L = right fist
-Up / Left / Right / Down = which part of the face to hit
+Up / Left / Right / Down = which part of the boss to hit
 Q / O = dodge   -   hold D + J together = BLOCK (idle fists do NOT guard)"
 horizontal_alignment = 1
 

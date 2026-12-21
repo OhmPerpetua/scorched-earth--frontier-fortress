@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3 uid="uid://bpugc51ou7yo"]
+[gd_scene load_steps=18 format=3 uid="uid://bpugc51ou7yo"]
 
 [ext_resource type="Script" uid="uid://ccsdbli0bpeab" path="res://Scripts/MiniGame 1/minigame_1.gd" id="1_minigame"]
 [ext_resource type="PackedScene" path="res://Scenes/Minigame 1/Scenery.tscn" id="scenery"]
@@ -13,6 +13,7 @@
 [ext_resource type="PackedScene" path="res://Scenes/Minigame 1/Explosion.tscn" id="boom"]
 [ext_resource type="PackedScene" path="res://Scenes/Minigame 1/Scorch.tscn" id="scorch"]
 [ext_resource type="PackedScene" path="res://Scenes/Minigame 1/Popup.tscn" id="popup"]
+[ext_resource type="PackedScene" path="res://Scenes/Minigame 1/MG1Shatter.tscn" id="shatter"]
 [ext_resource type="PackedScene" path="res://Scenes/Minigame 1/Turret3D.tscn" id="turret"]
 
 [sub_resource type="Environment" id="Environment_turret"]
@@ -27,6 +28,7 @@ shell_scene = ExtResource("shell")
 explosion_scene = ExtResource("boom")
 scorch_scene = ExtResource("scorch")
 popup_scene = ExtResource("popup")
+shatter_scene = ExtResource("shatter")
 
 [node name="Camera2D" type="Camera2D" parent="."]
 position = Vector2(640, 360)

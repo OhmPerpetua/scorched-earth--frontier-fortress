@@ -8,18 +8,20 @@ script = ExtResource("1_c1is0")
 
 [node name="Body" type="Node2D" parent="."]
 
+[node name="LegL" parent="Body" instance=ExtResource("2_c1is0")]
+modulate = Color(0.78, 0.8, 0.86, 1)
+bend_direction = -1
+
+[node name="ArmL" parent="Body" instance=ExtResource("2_c1is0")]
+modulate = Color(0.78, 0.8, 0.86, 1)
+position = Vector2(0, -60)
+
 [node name="Head" type="Sprite2D" parent="Body"]
 
 [node name="Torso" type="Sprite2D" parent="Body"]
 
-[node name="LegL" parent="Body" instance=ExtResource("2_c1is0")]
-bend_direction = -1
-
 [node name="LegR" parent="Body" instance=ExtResource("2_c1is0")]
 bend_direction = -1
-
-[node name="ArmL" parent="Body" instance=ExtResource("2_c1is0")]
-position = Vector2(0, -60)
 
 [node name="ArmR" parent="Body" instance=ExtResource("2_c1is0")]
 position = Vector2(0, -60)

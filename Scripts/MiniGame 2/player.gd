@@ -30,8 +30,8 @@ var current_ammo: int = 8
 @onready var invuln_timer: Timer = $InvulnTimer
 @onready var hurtbox: Area2D = $Hurtbox
 
-@onready var shotgun: Polygon2D = $Rig/Body/ArmR/Upper/Lower/Hand/WeaponHolder/Shotgun
-@onready var knife: Polygon2D = $Rig/Body/ArmR/Upper/Lower/Hand/WeaponHolder/Knife
+@onready var shotgun: Sprite2D = $Rig/Body/ArmR/Upper/Lower/Hand/WeaponHolder/Shotgun
+@onready var knife: Sprite2D = $Rig/Body/ArmR/Upper/Lower/Hand/WeaponHolder/Knife
 @onready var muzzle_flash: Polygon2D = $Rig/Body/ArmR/Upper/Lower/Hand/WeaponHolder/MuzzleFlash
 @onready var weapon_holder: Node2D = $Rig/Body/ArmR/Upper/Lower/Hand/WeaponHolder
 
@@ -44,11 +44,18 @@ var _knife_reach_scale: float = 1.0
 var _hit_tween: Tween = null
 
 var current_weapon: Weapon = Weapon.SHOTGUN
+## Tilt of the weapon in screen space, relative to the way the soldier faces (radians, negative = barrel / blade up).
+## The weapon ignores how the hand is rotated, so it always points the way it should.
+var weapon_angle: float = 0.0
+const KNIFE_IDLE_ANGLE := -0.35
+## Where the supporting (left) hand sits compared to the right hand when holding the shotgun: on the pump.
+const GUN_FOREND := Vector2(43, -1)
 ## -1 (left) .. 1 (right), set by the on-screen buttons. Keyboard movement is added on top.
 var touch_move_x: float = 0.0
 var is_attacking: bool = false
 
 func _ready() -> void:
+	process_priority = 100       # orient the weapon AFTER the rig has moved the hand this frame
 	_apply_armory_upgrades()
 	health = max_health
 	current_ammo = max_ammo
@@ -94,10 +101,21 @@ func _physics_process(_delta: float) -> void:
 	if not is_attacking:
 		_update_idle_pose()
 
+func _process(_delta: float) -> void:
+	if health <= 0: return
+	_orient_weapon()
+
+## Puts the weapon at the hand but with its own angle, mirrored when the soldier faces left.
+func _orient_weapon() -> void:
+	var f := 1.0 if rig.facing == 1 else -1.0
+	var ps := (weapon_holder.get_parent() as Node2D).global_scale.abs()
+	var a := weapon_angle
+	weapon_holder.global_transform = Transform2D(Vector2(f * cos(a), sin(a)) * ps.x, Vector2(-f * sin(a), cos(a)) * ps.y, weapon_holder.global_position)
+
 func _update_idle_pose() -> void:
 	if current_weapon == Weapon.SHOTGUN:
 		rig.set_hand_target("right", Vector2(45, 20))
-		rig.set_hand_target("left", Vector2(30, 15))
+		rig.set_hand_target("left", Vector2(45, 20) + GUN_FOREND)
 	else:
 		rig.set_hand_target("right", Vector2(20, 40))
 		rig.clear_hand_target("left")
@@ -106,6 +124,7 @@ func _equip_weapon(weapon: Weapon) -> void:
 	current_weapon = weapon
 	shotgun.visible = weapon == Weapon.SHOTGUN
 	knife.visible = weapon == Weapon.KNIFE
+	weapon_angle = 0.0 if weapon == Weapon.SHOTGUN else KNIFE_IDLE_ANGLE
 	weapon_changed.emit(int(weapon))
 
 # --- Ammo Logic ---
@@ -167,6 +186,10 @@ func _fire_shotgun() -> void:
 	var tween := create_tween()
 	tween.tween_method(_set_hand_target_x, 45.0, 30.0, 0.05)
 	tween.tween_method(_set_hand_target_x, 30.0, 45.0, 0.15)
+
+	var kick := create_tween()      # the barrel jumps up a little
+	kick.tween_property(self, "weapon_angle", -0.14, 0.05)
+	kick.tween_property(self, "weapon_angle", 0.0, 0.15)
 
 	await get_tree().create_timer(0.2).timeout
 	is_attacking = false
@@ -234,6 +257,11 @@ func _swing_knife() -> void:
 
 	tween.tween_callback(_check_knife_hit)
 
+	var blade := create_tween()     # blade up on the wind-up, level on the thrust, back to its guard angle
+	blade.tween_property(self, "weapon_angle", -1.0, 0.1)
+	blade.tween_property(self, "weapon_angle", 0.05, 0.1)
+	blade.tween_property(self, "weapon_angle", KNIFE_IDLE_ANGLE, 0.2)
+
 	tween.tween_callback(_update_idle_pose)
 	tween.tween_interval(0.1)
 	tween.tween_callback(func(): is_attacking = false)
@@ -274,6 +302,8 @@ func _set_hand_target_x(x: float) -> void:
 	if current_target == Vector2.INF: current_target = Vector2(45, 20)
 	current_target.x = x
 	rig.set_hand_target("right", current_target)
+	if current_weapon == Weapon.SHOTGUN:
+		rig.set_hand_target("left", current_target + GUN_FOREND)    # the pump hand follows the recoil
 
 func take_damage(amount: int = 1, source_pos: Vector2 = Vector2.ZERO) -> void:
 	if is_invulnerable or health <= 0: return

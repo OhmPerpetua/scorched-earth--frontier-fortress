@@ -12,7 +12,7 @@ const DESIGN := Vector2(1280, 720)
 const TURN_OFFSET := 1500.0            # how far off-screen (right) a boss starts
 
 const HINT_TOUCH := "Flick = punch   -   Tap = dodge   -   hold both GUARD buttons = block"
-const MENU_CONTROLS_TOUCH := "Flick on the left / right half of the screen = left / right fist\nFlick up / down / left / right = which part of the face to hit\nTap = dodge that way   -   hold both GUARD buttons = BLOCK (idle fists do NOT guard)"
+const MENU_CONTROLS_TOUCH := "Flick on the left / right half of the screen = left / right fist\nFlick up / down / left / right = which part of the boss to hit\nTap = dodge that way   -   hold both GUARD buttons = BLOCK (idle fists do NOT guard)"
 
 @export_group("Scenes")
 @export var hit_fx_scene: PackedScene
@@ -430,7 +430,7 @@ func _update_combo_timer(delta: float) -> void:
 
 
 ## The player's arm slashed through the air: `path` is the track of the fist. The boss works out
-## what the slash crossed (guard petals, the weak spot) and where it was hit.
+## what the slash crossed (guard plates) and where it was hit.
 func _on_slash(path: PackedVector2Array, power: float, _arm_side: int, _technique: int) -> void:
 	if state != State.FIGHTING or boss == null or not is_instance_valid(boss) or not boss.can_be_hit():
 		_break_combo()
@@ -454,14 +454,11 @@ func _on_slash(path: PackedVector2Array, power: float, _arm_side: int, _techniqu
 	hud.set_combo(_combo, _combo_mult())
 	var text := str(int(round(amount)))
 	var color := Color(1, 1, 1)
-	if res["weak"]:
-		text += "  WEAK!"
-		color = Color(1.0, 0.9, 0.3)
-	elif res["counter"]:
+	if res["counter"]:
 		text += "  COUNTER!"
 		color = Color(0.5, 0.9, 1.0)
-	_spawn_fx(pos, text, color, 60.0 if res["weak"] else 45.0, 40 if res["weak"] else 34)
-	_shake = maxf(_shake, 6.0 if res["weak"] else 4.0)
+	_spawn_fx(pos, text, color, 45.0, 34)
+	_shake = maxf(_shake, 4.0)
 
 
 func _on_part_changed(part: int, hp: float, max_hp: float) -> void:
