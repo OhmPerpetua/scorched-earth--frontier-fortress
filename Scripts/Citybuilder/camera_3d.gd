@@ -22,6 +22,11 @@ var drag_active := false
 var last_pos := Vector2.ZERO
 var drag_speed := 0.05
 var zoom_speed := 2.0  # Adjust this to control zoom sensitivity
+## World units moved per 1.0 change of the pinch factor (e.g. spreading to 2x).
+@export var pinch_zoom_strength: float = 20.0
+
+# Fingers currently on the screen, so a pinch does not also drag the camera.
+var _touches := {}
 
 # Block zoom when UI scroll is active
 var zoom_blocked := false
@@ -67,7 +72,20 @@ func _is_mouse_over_ui() -> bool:
 # (set_input_as_handled) już tu nie trafią. Dodatkowo sprawdzamy
 # _is_mouse_over_ui() jako drugą linię obrony - na wypadek gdyby UI nie
 # skonsumowało motion eventu (np. scroll inventory).
+# Tracked in _input so a finger lifted over the UI is not missed.
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			_touches[event.index] = true
+		else:
+			_touches.erase(event.index)
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	# Two or more fingers = pinch: no dragging (including the emulated mouse).
+	if _touches.size() >= 2 and (event is InputEventMouseMotion or event is InputEventScreenDrag):
+		return
+
 	# --- DRAG (mysz) ---
 	if event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		if _is_mouse_over_ui():
@@ -128,7 +146,8 @@ func _zoom(event: InputEvent) -> void:
 	
 	# Zoom mobilny
 	if event is InputEventMagnifyGesture:
-		_zoom_by(forward * event.factor * zoom_speed)
+		# factor > 1: fingers apart (zoom in), factor < 1: pinch (zoom out)
+		_zoom_by(forward * (event.factor - 1.0) * pinch_zoom_strength)
 
 
 # ============================================

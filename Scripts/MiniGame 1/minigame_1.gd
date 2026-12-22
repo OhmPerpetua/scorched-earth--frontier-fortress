@@ -218,6 +218,19 @@ func _end_game() -> void:
 	game_over.show_results(stats, _speed_mult())
 
 
+## Android Back button (called by SaveManager). Returns true when handled.
+func handle_back_request() -> bool:
+	match state:
+		State.PLAYING:
+			_pause()
+		State.PAUSED:
+			_resume()
+		State.MENU, State.GAME_OVER:
+			_exit_to_main_world()
+	# Other states (level up, death, victory) ignore Back.
+	return true
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		if state == State.PLAYING:

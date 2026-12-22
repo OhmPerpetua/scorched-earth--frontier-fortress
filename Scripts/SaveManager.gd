@@ -51,6 +51,8 @@ func _ready():
 	_setup_autosave_timer()
 	# Don't auto-quit on Android Back — we need to save first.
 	get_tree().set_auto_accept_quit(false)
+	# Android Back quits by default; we route it to the current scene instead.
+	get_tree().quit_on_go_back = false
 
 func _setup_autosave_timer():
 	_autosave_timer = Timer.new()
@@ -99,14 +101,21 @@ func _notification(what: int):
 			save_game()
 
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		if not _is_saving:
-			save_game()
-		get_tree().quit()
+		_handle_back_request()
 
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		if not _is_saving:
 			save_game()
 		get_tree().quit()
+
+## The current scene handles Back if it has handle_back_request() and returns
+## true. Otherwise there is nothing left to close, so save and leave the game.
+func _handle_back_request() -> void:
+	var scene := get_tree().current_scene
+	if scene and scene.has_method("handle_back_request") and scene.handle_back_request():
+		return
+	save_game()
+	get_tree().quit()
 
 # ============================================
 # SAVE

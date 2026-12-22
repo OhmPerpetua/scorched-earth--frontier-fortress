@@ -1581,19 +1581,7 @@ func _refresh_resource_display(resource_name: String) -> void:
 
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
-		if awaiting_destroy_confirm:
-			_on_destroy_cancel()
-		elif BuildingManager.is_merging:
-			BuildingManager.cancel_merge()
-		elif panels["upgrade_menu"]["shown"]:
-			_hide_panel("upgrade_menu")
-		elif current_state == UIState.BUILDING_SELECTED:
-			_deselect_building()
-		elif current_state == UIState.BUILDING_MODE:
-			_on_cancel_building()
-		else:
-			for key in ["settings_menu", "research_menu", "deployment_menu", "inventory"]:
-				_hide_panel(key)
+		close_top_layer()
 
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
@@ -1616,6 +1604,31 @@ func _input(event: InputEvent) -> void:
 # ============================================
 # PUBLIC API
 # ============================================
+
+## Closes the topmost open thing (used by Esc and Android Back).
+## Returns false when there was nothing to close.
+func close_top_layer() -> bool:
+	var trade_menu := get_tree().get_first_node_in_group("trade_menu") as Control
+	if trade_menu and trade_menu.visible:
+		trade_menu.close()
+	elif awaiting_destroy_confirm:
+		_on_destroy_cancel()
+	elif BuildingManager.is_merging:
+		BuildingManager.cancel_merge()
+	elif panels["upgrade_menu"]["shown"]:
+		_hide_panel("upgrade_menu")
+	elif current_state == UIState.BUILDING_SELECTED:
+		_deselect_building()
+	elif current_state == UIState.BUILDING_MODE:
+		_on_cancel_building()
+	else:
+		var closed := false
+		for key in ["settings_menu", "research_menu", "deployment_menu", "inventory"]:
+			if panels[key]["shown"]:
+				_hide_panel(key)
+				closed = true
+		return closed
+	return true
 
 func enter_building_mode() -> void:
 	_show_building_ui()

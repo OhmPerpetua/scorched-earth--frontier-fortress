@@ -223,11 +223,17 @@ func _on_touch_pause() -> void:
 		_pause()
 
 
-## Android's back button pauses instead of quitting.
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		if state == State.FIGHTING or state == State.TURNING or state == State.CLEARING:
+## Android Back button (called by SaveManager). Returns true when handled.
+func handle_back_request() -> bool:
+	match state:
+		State.FIGHTING, State.TURNING, State.CLEARING:
 			_pause()
+		State.PAUSED:
+			_resume()
+		State.MENU, State.GAME_OVER:
+			_exit_to_main_world()
+	# Other states (level up, death, victory) ignore Back.
+	return true
 
 
 func _unhandled_input(event: InputEvent) -> void:

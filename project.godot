@@ -17,7 +17,7 @@ config/icon="res://icon.svg"
 
 [autoload]
 
-ResourceManager="*res://Scripts/ResourceManager.gd"
+ResourceManager="*res://Scripts/Citybuilder/ResourceManager.gd"
 BuildingManager="*res://Scripts/Citybuilder/BuildingManager.gd"
 SaveManager="*res://Scripts/SaveManager.gd"
 WallManager="*res://Scripts/Citybuilder/WallManager.gd"
@@ -33,6 +33,10 @@ window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+
+[input_devices]
+
+pointing/android/enable_pan_and_scale_gestures=true
 
 [rendering]
 

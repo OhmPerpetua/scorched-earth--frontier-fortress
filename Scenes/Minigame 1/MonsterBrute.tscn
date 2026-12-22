@@ -1,7 +1,7 @@
 [gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://Scripts/MiniGame 1/monster_target.gd" id="1_target"]
-[ext_resource type="Texture2D" path="res://Textures/MiniGame 1/shadow.png" id="4_shadow"]
+[ext_resource type="Texture2D" path="res://Textures/Minigame 1/shadow.png" id="4_shadow"]
 
 [node name="MonsterBrute" type="Node2D"]
 script = ExtResource("1_target")

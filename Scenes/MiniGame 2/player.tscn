@@ -3,15 +3,15 @@
 [ext_resource type="Script" uid="uid://o3bh4i2hgmty" path="res://Scripts/MiniGame 2/player.gd" id="1_player"]
 [ext_resource type="PackedScene" uid="uid://tm0w7hwqwo8q" path="res://Scenes/MiniGame 2/character_rig.tscn" id="2_5l0q0"]
 [ext_resource type="PackedScene" path="res://Scenes/MiniGame 2/PelletTracer.tscn" id="3_tracer"]
-[ext_resource type="Texture2D" uid="uid://obx6rl8dyuuh" path="res://Textures/MiniGame 2/soldier_arm_lower.png" id="t_arm_lower"]
-[ext_resource type="Texture2D" uid="uid://daiyb76ajtj2k" path="res://Textures/MiniGame 2/soldier_arm_upper.png" id="t_arm_upper"]
-[ext_resource type="Texture2D" uid="uid://dgwor6e6rgdl4" path="res://Textures/MiniGame 2/soldier_head.png" id="t_head"]
-[ext_resource type="Texture2D" uid="uid://casy7lajhid0i" path="res://Textures/MiniGame 2/soldier_leg_lower.png" id="t_leg_lower"]
-[ext_resource type="Texture2D" uid="uid://bypvvnoepgheb" path="res://Textures/MiniGame 2/soldier_leg_upper.png" id="t_leg_upper"]
-[ext_resource type="Texture2D" uid="uid://jia1cx8dm1cs" path="res://Textures/MiniGame 2/soldier_torso.png" id="t_torso"]
+[ext_resource type="Texture2D" uid="uid://obx6rl8dyuuh" path="res://Textures/Minigame 2/soldier_arm_lower.png" id="t_arm_lower"]
+[ext_resource type="Texture2D" uid="uid://daiyb76ajtj2k" path="res://Textures/Minigame 2/soldier_arm_upper.png" id="t_arm_upper"]
+[ext_resource type="Texture2D" uid="uid://dgwor6e6rgdl4" path="res://Textures/Minigame 2/soldier_head.png" id="t_head"]
+[ext_resource type="Texture2D" uid="uid://casy7lajhid0i" path="res://Textures/Minigame 2/soldier_leg_lower.png" id="t_leg_lower"]
+[ext_resource type="Texture2D" uid="uid://bypvvnoepgheb" path="res://Textures/Minigame 2/soldier_leg_upper.png" id="t_leg_upper"]
+[ext_resource type="Texture2D" uid="uid://jia1cx8dm1cs" path="res://Textures/Minigame 2/soldier_torso.png" id="t_torso"]
 
-[ext_resource type="Texture2D" path="res://Textures/MiniGame 2/weapon_shotgun.png" id="t_shotgun"]
-[ext_resource type="Texture2D" path="res://Textures/MiniGame 2/weapon_knife.png" id="t_knife"]
+[ext_resource type="Texture2D" path="res://Textures/Minigame 2/weapon_shotgun.png" id="t_shotgun"]
+[ext_resource type="Texture2D" path="res://Textures/Minigame 2/weapon_knife.png" id="t_knife"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_djwdn"]
 radius = 22.0

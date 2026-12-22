@@ -53,6 +53,10 @@ func _ready():
 	# Connect signals for any buildings loaded from save
 	_connect_loaded_buildings()
 
+## Android Back button (called by SaveManager). False = nothing was open.
+func handle_back_request() -> bool:
+	return game_ui != null and game_ui.close_top_layer()
+
 func _setup_buildable_ground():
 	"""Create the gravel ground overlay for the buildable area"""
 	buildable_ground_manager = Node3D.new()
