@@ -1,9 +1,9 @@
 [gd_scene load_steps=22 format=3 uid="uid://ppdac1qbq26f"]
 
+[ext_resource type="Script" path="res://Scripts/Citybuilder/research_view.gd" id="10_research"]
+[ext_resource type="Theme" path="res://Textures/UI/ui_theme.tres" id="9_theme"]
 [ext_resource type="Script" uid="uid://deumqfvbp7bjb" path="res://Scripts/Citybuilder/game_ui_controller.gd" id="1_script"]
 [ext_resource type="Shader" uid="uid://3stjewdewwa1" path="res://Shaders/crt.gdshader" id="2_crt"]
-[ext_resource type="Texture2D" uid="uid://bj07dvaoqt761" path="res://Textures/Menu/Panels.png" id="3_panels"]
-[ext_resource type="Texture2D" uid="uid://sqi7he01vmr0" path="res://Textures/Menu/bar.png" id="4_bar"]
 [ext_resource type="Script" path="res://Scripts/Citybuilder/trade_menu.gd" id="5_trademenu"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_crt"]
@@ -19,141 +19,6 @@ shader_parameter/brightness = 1.6790000560025
 shader_parameter/noise_intensity = 0.0
 shader_parameter/flicker_intensity = 0.0
 shader_parameter/mask_color = Color(0, 0, 0, 1)
-
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_btn_disabled"]
-content_margin_left = 12.0
-content_margin_top = 6.0
-content_margin_right = 12.0
-content_margin_bottom = 6.0
-texture = ExtResource("3_panels")
-texture_margin_left = 8.0
-texture_margin_top = 8.0
-texture_margin_right = 8.0
-texture_margin_bottom = 8.0
-modulate_color = Color(0.5, 0.5, 0.5, 1)
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_focus"]
-
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_btn_hover"]
-content_margin_left = 12.0
-content_margin_top = 6.0
-content_margin_right = 12.0
-content_margin_bottom = 6.0
-texture = ExtResource("3_panels")
-texture_margin_left = 8.0
-texture_margin_top = 8.0
-texture_margin_right = 8.0
-texture_margin_bottom = 8.0
-modulate_color = Color(1.2, 1.2, 1.2, 1)
-
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_btn_normal"]
-content_margin_left = 12.0
-content_margin_top = 6.0
-content_margin_right = 12.0
-content_margin_bottom = 6.0
-texture = ExtResource("3_panels")
-texture_margin_left = 8.0
-texture_margin_top = 8.0
-texture_margin_right = 8.0
-texture_margin_bottom = 8.0
-
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_btn_pressed"]
-content_margin_left = 12.0
-content_margin_top = 6.0
-content_margin_right = 12.0
-content_margin_bottom = 6.0
-texture = ExtResource("3_panels")
-texture_margin_left = 8.0
-texture_margin_top = 8.0
-texture_margin_right = 8.0
-texture_margin_bottom = 8.0
-modulate_color = Color(0.8, 0.8, 0.8, 1)
-
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_danger_hover"]
-content_margin_left = 12.0
-content_margin_top = 6.0
-content_margin_right = 12.0
-content_margin_bottom = 6.0
-texture = ExtResource("3_panels")
-texture_margin_left = 8.0
-texture_margin_top = 8.0
-texture_margin_right = 8.0
-texture_margin_bottom = 8.0
-modulate_color = Color(1, 0.7, 0.7, 1)
-
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_danger_normal"]
-content_margin_left = 12.0
-content_margin_top = 6.0
-content_margin_right = 12.0
-content_margin_bottom = 6.0
-texture = ExtResource("3_panels")
-texture_margin_left = 8.0
-texture_margin_top = 8.0
-texture_margin_right = 8.0
-texture_margin_bottom = 8.0
-modulate_color = Color(1, 0.55, 0.55, 1)
-
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_danger_pressed"]
-content_margin_left = 12.0
-content_margin_top = 6.0
-content_margin_right = 12.0
-content_margin_bottom = 6.0
-texture = ExtResource("3_panels")
-texture_margin_left = 8.0
-texture_margin_top = 8.0
-texture_margin_right = 8.0
-texture_margin_bottom = 8.0
-modulate_color = Color(0.8, 0.4, 0.4, 1)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_cell"]
-content_margin_left = 8.0
-content_margin_top = 8.0
-content_margin_right = 8.0
-content_margin_bottom = 8.0
-bg_color = Color(0.2, 0.2, 0.2, 0.8)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
-
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_panel"]
-content_margin_left = 20.0
-content_margin_top = 20.0
-content_margin_right = 20.0
-content_margin_bottom = 20.0
-texture = ExtResource("3_panels")
-texture_margin_left = 16.0
-texture_margin_top = 16.0
-texture_margin_right = 16.0
-texture_margin_bottom = 16.0
-
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_bar"]
-content_margin_left = 20.0
-content_margin_top = 8.0
-content_margin_right = 20.0
-content_margin_bottom = 8.0
-texture = ExtResource("4_bar")
-texture_margin_left = 16.0
-texture_margin_top = 16.0
-texture_margin_right = 16.0
-texture_margin_bottom = 16.0
-
-[sub_resource type="Theme" id="Theme_ui"]
-default_font_size = 16
-Button/styles/disabled = SubResource("StyleBoxTexture_btn_disabled")
-Button/styles/focus = SubResource("StyleBoxEmpty_focus")
-Button/styles/hover = SubResource("StyleBoxTexture_btn_hover")
-Button/styles/normal = SubResource("StyleBoxTexture_btn_normal")
-Button/styles/pressed = SubResource("StyleBoxTexture_btn_pressed")
-DangerButton/base_type = &"Button"
-DangerButton/styles/hover = SubResource("StyleBoxTexture_danger_hover")
-DangerButton/styles/normal = SubResource("StyleBoxTexture_danger_normal")
-DangerButton/styles/pressed = SubResource("StyleBoxTexture_danger_pressed")
-ItemCell/base_type = &"PanelContainer"
-ItemCell/styles/panel = SubResource("StyleBoxFlat_cell")
-PanelContainer/styles/panel = SubResource("StyleBoxTexture_panel")
-ResourceBar/base_type = &"PanelContainer"
-ResourceBar/styles/panel = SubResource("StyleBoxTexture_bar")
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dot_lit"]
 bg_color = Color(1, 0.85, 0.35, 1)
@@ -226,7 +91,7 @@ anchors_preset = 0
 offset_right = 1920.0
 offset_bottom = 1080.0
 mouse_filter = 2
-theme = SubResource("Theme_ui")
+theme = ExtResource("9_theme")
 
 [node name="ResourceBar" type="PanelContainer" parent="UIRoot"]
 unique_name_in_owner = true
@@ -284,7 +149,7 @@ anchor_right = 0.5
 offset_left = -300.0
 offset_top = 70.0
 offset_right = 300.0
-offset_bottom = 600.0
+offset_bottom = 485.0
 grow_horizontal = 2
 
 [node name="VBox" type="VBoxContainer" parent="UIRoot/InventoryPanel"]
@@ -400,7 +265,7 @@ theme_override_constants/separation = 8
 [node name="Title" type="Label" parent="UIRoot/BuildInfo/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.8, 0.8, 0.6, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 16
 text = "Building Info"
 horizontal_alignment = 1
 
@@ -476,7 +341,7 @@ layout_mode = 2
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.9, 0.8, 0.4, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 16
 horizontal_alignment = 1
 
 [node name="UpgradeButton" type="Button" parent="UIRoot/BuildingSelection/VBox"]
@@ -528,9 +393,9 @@ anchor_top = 0.5
 anchor_right = 1.0
 anchor_bottom = 0.5
 offset_left = -420.0
-offset_top = -250.0
+offset_top = -225.0
 offset_right = -20.0
-offset_bottom = 250.0
+offset_bottom = 170.0
 grow_horizontal = 0
 grow_vertical = 2
 
@@ -603,8 +468,8 @@ text = "X"
 [node name="Hint" type="Label" parent="UIRoot/ResearchMenu/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.7, 0.7, 0.7, 1)
-theme_override_font_sizes/font_size = 12
-text = "Hover a node for details. Buildings and upgrades stay locked until researched."
+theme_override_font_sizes/font_size = 16
+text = "Drag to move, pinch to zoom. Buildings and upgrades stay locked until researched."
 horizontal_alignment = 1
 
 [node name="ResearchTabs" type="TabContainer" parent="UIRoot/ResearchMenu/VBox"]
@@ -716,7 +581,7 @@ text = "X"
 [node name="Hint" type="Label" parent="UIRoot/UpgradeMenu/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.7, 0.7, 0.7, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 16
 text = "+ buys the next level or switches one back on, - switches a level off. Bought levels are never lost."
 horizontal_alignment = 1
 
@@ -772,7 +637,7 @@ text = "X"
 [node name="Hint" type="Label" parent="UIRoot/TradeMenu/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.7, 0.7, 0.7, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 16
 text = "Pick a trade. Rates are bad, so only trade what you can spare."
 horizontal_alignment = 1
 
@@ -901,7 +766,7 @@ theme_override_constants/separation = 4
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.9, 0.5, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 16
 text = "Upgrade"
 
 [node name="TooltipDesc" type="Label" parent="UIRoot/Tooltip/VBox"]
@@ -909,14 +774,38 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.9, 0.9, 0.9, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 16
 autowrap_mode = 3
 
 [node name="TooltipCost" type="Label" parent="UIRoot/Tooltip/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.4, 0.9, 0.4, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 16
+
+[node name="PlacementButtons" type="HBoxContainer" parent="UIRoot"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_right = 156.0
+offset_bottom = 64.0
+mouse_filter = 2
+theme_override_constants/separation = 16
+
+[node name="PlacementCancel" type="Button" parent="UIRoot/PlacementButtons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(70, 64)
+layout_mode = 2
+theme_type_variation = &"DangerButton"
+theme_override_font_sizes/font_size = 30
+text = "✕"
+
+[node name="PlacementConfirm" type="Button" parent="UIRoot/PlacementButtons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(70, 64)
+layout_mode = 2
+theme_override_font_sizes/font_size = 30
+text = "✓"
 
 [node name="Templates" type="Control" parent="UIRoot"]
 unique_name_in_owner = true
@@ -968,7 +857,7 @@ alignment = 1
 
 [node name="NameLabel" type="Label" parent="UIRoot/Templates/InventoryItemTemplate/HBox/Info"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 16
 text = "Resource"
 
 [node name="AmountLabel" type="Label" parent="UIRoot/Templates/InventoryItemTemplate/HBox/Info"]
@@ -994,24 +883,24 @@ columns = 3
 
 [node name="BuildingButtonTemplate" type="Button" parent="UIRoot/Templates"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(110, 90)
+custom_minimum_size = Vector2(150, 112)
 layout_mode = 0
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 16
 text = "Building"
 autowrap_mode = 3
 
-[node name="ResearchTabTemplate" type="ScrollContainer" parent="UIRoot/Templates"]
+[node name="ResearchTabTemplate" type="Control" parent="UIRoot/Templates"]
 unique_name_in_owner = true
+clip_contents = true
 layout_mode = 0
-horizontal_scroll_mode = 1
-vertical_scroll_mode = 1
+script = ExtResource("10_research")
 
 [node name="Canvas" type="Control" parent="UIRoot/Templates/ResearchTabTemplate"]
 layout_mode = 2
 
 [node name="ResearchNodeTemplate" type="PanelContainer" parent="UIRoot/Templates"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(230, 130)
+custom_minimum_size = Vector2(260, 176)
 layout_mode = 0
 mouse_filter = 1
 theme_type_variation = &"ItemCell"
@@ -1023,21 +912,21 @@ theme_override_constants/separation = 3
 [node name="NameLabel" type="Label" parent="UIRoot/Templates/ResearchNodeTemplate/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.9, 0.5, 1)
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 16
 text = "Research"
 horizontal_alignment = 1
 autowrap_mode = 3
 
 [node name="StatusLabel" type="Label" parent="UIRoot/Templates/ResearchNodeTemplate/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 16
 horizontal_alignment = 1
 autowrap_mode = 3
 
 [node name="CostLabel" type="Label" parent="UIRoot/Templates/ResearchNodeTemplate/VBox"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 16
 horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
@@ -1069,7 +958,7 @@ theme_override_constants/separation = 8
 [node name="GroupLabel" type="Label" parent="UIRoot/Templates/UpgradeCardTemplate/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.6, 0.6, 0.65, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 16
 horizontal_alignment = 1
 
 [node name="PictureFrame" type="PanelContainer" parent="UIRoot/Templates/UpgradeCardTemplate/VBox"]
@@ -1104,7 +993,7 @@ autowrap_mode = 3
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.7, 0.7, 0.72, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 16
 horizontal_alignment = 1
 autowrap_mode = 3
 
@@ -1122,7 +1011,7 @@ size_flags_vertical = 3
 [node name="CostLabel" type="Label" parent="UIRoot/Templates/UpgradeCardTemplate/VBox"]
 custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 16
 horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
@@ -1156,14 +1045,14 @@ mouse_filter = 2
 [node name="NameLabel" type="Label" parent="UIRoot/Templates/UpgradeStatRowTemplate"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 16
 text = "Stat"
 
 [node name="ValueLabel" type="RichTextLabel" parent="UIRoot/Templates/UpgradeStatRowTemplate"]
 custom_minimum_size = Vector2(150, 0)
 layout_mode = 2
 mouse_filter = 2
-theme_override_font_sizes/normal_font_size = 13
+theme_override_font_sizes/normal_font_size = 16
 bbcode_enabled = true
 text = "[right]0[/right]"
 fit_content = true
@@ -1204,7 +1093,7 @@ theme_override_constants/separation = 4
 [node name="GiveCaption" type="Label" parent="UIRoot/Templates/TradeTileTemplate/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.6, 0.6, 0.65, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 16
 text = "GIVE"
 horizontal_alignment = 1
 
@@ -1222,7 +1111,7 @@ layout_mode = 2
 [node name="GetCaption" type="Label" parent="UIRoot/Templates/TradeTileTemplate/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.6, 0.6, 0.65, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 16
 text = "GET"
 horizontal_alignment = 1
 

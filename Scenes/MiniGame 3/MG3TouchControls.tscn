@@ -55,7 +55,7 @@ layout_mode = 0
 offset_right = 220.0
 offset_bottom = 220.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_base")
+theme_type_variation = &"TouchButton"
 
 [node name="Knob" type="Panel" parent="JoystickBase"]
 unique_name_in_owner = true
@@ -65,7 +65,7 @@ offset_top = 65.0
 offset_right = 155.0
 offset_bottom = 155.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_knob")
+theme_type_variation = &"TouchButton"
 
 [node name="PauseButton" type="Panel" parent="."]
 unique_name_in_owner = true
@@ -75,7 +75,7 @@ offset_top = 62.0
 offset_right = 120.0
 offset_bottom = 118.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_button")
+theme_type_variation = &"TouchButton"
 
 [node name="Label" type="Label" parent="PauseButton"]
 layout_mode = 1

@@ -101,7 +101,8 @@ func _notification(what: int):
 			save_game()
 
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		_handle_back_request()
+		# Deferred: the scene cannot be changed while a notification is propagating.
+		_handle_back_request.call_deferred()
 
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		if not _is_saving:

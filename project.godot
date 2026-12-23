@@ -26,6 +26,7 @@ ResearchManager="*res://Scripts/Citybuilder/ResearchManager.gd"
 TokenManager="*res://Scripts/TokenManager.gd"
 BuildingEffects="*res://Scripts/Citybuilder/BuildingEffects.gd"
 PlatformManager="*res://Scripts/PlatformManager.gd"
+UIScaler="*res://Scripts/UI/ui_scaler.gd"
 
 [display]
 
@@ -33,6 +34,10 @@ window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+
+[gui]
+
+theme/custom="res://Textures/UI/ui_theme.tres"
 
 [input_devices]
 

@@ -25,7 +25,9 @@ enum SlideDirection { LEFT, RIGHT, TOP, BOTTOM }
 @export_group("Scaling")
 ## Scale the whole UI to the window (UI is laid out for reference_size).
 @export var auto_scale: bool = true
-@export var reference_size: Vector2 = Vector2(1920, 1080)
+@export var reference_size: Vector2 = Vector2(1280, 720)
+## Extra UI scale on phones, where the screen is physically small.
+@export var mobile_ui_boost: float = 1.2
 @export var min_ui_scale: float = 0.5
 @export var max_ui_scale: float = 3.0
 
@@ -44,8 +46,11 @@ enum SlideDirection { LEFT, RIGHT, TOP, BOTTOM }
 ## One scene path per button in the Deployment menu (in order). Empty = button disabled.
 @export var minigame_scenes: Array[String] = ["res://Scenes/Minigame 1/Minigame1.tscn"]
 ## Building that must be FINISHED before each minigame button works (same order as the buttons).
-@export var minigame_required_buildings: Array[String] = ["cannon_workshop", "armory", "small_mech_bay", "medium_mech_bay", "large_mech_bay"]
+@export var minigame_required_buildings: Array[String] = ["", "armory", "small_mech_bay", "medium_mech_bay", "large_mech_bay"]
 var _minigame_buttons: Array[Button] = []
+
+## DEBUG ONLY: opens every minigame regardless of buildings. Set to false for release.
+const DEBUG_UNLOCK_ALL_MINIGAMES := true
 
 # ---------------------------------------------------------------------------
 # Node references (all defined in the .tscn with "Access as Unique Name")
@@ -64,6 +69,9 @@ var _minigame_buttons: Array[Button] = []
 @onready var building_selection_panel: Control = %BuildingSelection
 @onready var settings_menu: Control = %SettingsMenu
 @onready var research_menu: Control = %ResearchMenu
+@onready var placement_buttons: Control = %PlacementButtons
+@onready var placement_confirm: Button = %PlacementConfirm
+@onready var placement_cancel: Button = %PlacementCancel
 @onready var deployment_menu: Control = %DeploymentMenu
 @onready var confirm_dialog: Control = %ConfirmDialog
 @onready var dimmer: Control = %Dimmer
@@ -136,7 +144,7 @@ var _action_refresh_timer: float = 0.0
 @onready var tpl_dot_lit: Control = %UpgradeDotLit
 @onready var tpl_dot_owned: Control = %UpgradeDotOwned
 @onready var tpl_dot_dim: Control = %UpgradeDotDim
-@onready var tpl_research_tab: ScrollContainer = %ResearchTabTemplate
+@onready var tpl_research_tab: Control = %ResearchTabTemplate
 @onready var tpl_research_node: Control = %ResearchNodeTemplate
 
 # ---------------------------------------------------------------------------
@@ -189,6 +197,8 @@ func _ready() -> void:
 	_build_inventory()
 	_build_building_bar()
 	_build_research_menu()
+	placement_confirm.pressed.connect(func(): BuildingManager.confirm_placement())
+	placement_cancel.pressed.connect(func(): BuildingManager.end_placement())
 	_setup_minigame_buttons()
 
 	# Hover effect on every static button (dynamic ones get it when created)
@@ -244,7 +254,10 @@ func _update_ui_transform() -> void:
 	if vp.x <= 0.0 or vp.y <= 0.0:
 		return
 	if auto_scale:
-		ui_scale = clampf(minf(vp.x / reference_size.x, vp.y / reference_size.y), min_ui_scale, max_ui_scale)
+		ui_scale = minf(vp.x / reference_size.x, vp.y / reference_size.y)
+		if PlatformManager.is_mobile():
+			ui_scale *= mobile_ui_boost
+		ui_scale = clampf(ui_scale, min_ui_scale, max_ui_scale)
 	else:
 		ui_scale = 1.0
 	# Scale the root and enlarge it by the inverse, so anchored children always
@@ -559,7 +572,7 @@ func _refresh_minigame_buttons() -> void:
 		var button := _minigame_buttons[i]
 		var path: String = minigame_scenes[i] if i < minigame_scenes.size() else ""
 		var required: String = minigame_required_buildings[i] if i < minigame_required_buildings.size() else ""
-		var unlocked: bool = required == "" or _is_building_finished(required)
+		var unlocked: bool = DEBUG_UNLOCK_ALL_MINIGAMES or required == "" or _is_building_finished(required)
 		button.disabled = (path == "") or not unlocked
 		if unlocked:
 			button.text = str(button.get_meta("base_text"))
@@ -615,7 +628,26 @@ func _set_ignore_mouse_recursive(node: Node) -> void:
 # TOOLTIP
 # ============================================
 
+## Confirm / cancel float above the ghost while it is standing still.
+func _update_placement_buttons() -> void:
+	var camera := BuildingManager.camera
+	var ghost := BuildingManager.placement_preview
+	var shown: bool = BuildingManager.is_placing and is_instance_valid(ghost) \
+		and is_instance_valid(camera) and not BuildingManager.preview_dragged \
+		and not camera.is_position_behind(ghost.global_position)
+	placement_buttons.visible = shown
+	if not shown:
+		return
+	placement_confirm.disabled = not BuildingManager.valid_placement
+	var anchor := camera.unproject_position(ghost.global_position + Vector3.UP * 3.0)
+	var pos: Vector2 = ui_root.get_global_transform_with_canvas().affine_inverse() * anchor
+	pos -= Vector2(placement_buttons.size.x * 0.5, placement_buttons.size.y + 12.0)
+	placement_buttons.position = pos.clamp(Vector2.ZERO, ui_root.size - placement_buttons.size)
+
+
 func _process(_delta: float) -> void:
+	_update_placement_buttons()
+
 	# Buildings with a status line (generator timer) refresh twice a second
 	if current_state == UIState.BUILDING_SELECTED and is_instance_valid(selected_placed_building) \
 			and selected_placed_building.has_method("get_status_text"):
@@ -1016,7 +1048,7 @@ func _build_research_menu() -> void:
 		var cols: int = layout["cols"]
 		var rows: int = layout["rows"]
 
-		var page := tpl_research_tab.duplicate() as ScrollContainer
+		var page := tpl_research_tab.duplicate() as Control
 		page.name = str(category_id)
 		research_tabs.add_child(page)
 		var canvas := page.get_node("Canvas") as Control
@@ -1063,7 +1095,7 @@ func _build_research_menu() -> void:
 			(card.get_node("VBox/NameLabel") as Label).text = def.get("name", str(research_id).capitalize())
 
 			var btn := card.get_node("VBox/ResearchButton") as Button
-			btn.pressed.connect(_on_research_pressed.bind(research_id))
+			btn.pressed.connect(_on_research_pressed.bind(research_id, page))
 			card.mouse_entered.connect(_on_research_node_hover.bind(research_id))
 			card.mouse_exited.connect(hide_tooltip)
 
@@ -1258,7 +1290,9 @@ func _on_research_node_hover(research_id: String) -> void:
 		Color(0.4, 0.9, 0.4) if ResourceManager.can_afford(cost) else Color(0.9, 0.4, 0.4))
 
 
-func _on_research_pressed(research_id: String) -> void:
+func _on_research_pressed(research_id: String, view: Control) -> void:
+	if view.was_dragged:
+		return  # the finger was moving the tree, not tapping the button
 	ResearchManager.research_tech(research_id)
 
 

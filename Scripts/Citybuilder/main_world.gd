@@ -157,18 +157,63 @@ func _on_building_move_requested(building: Node3D):
 	# For now, just print
 	print("Move requested for building at: ", building.grid_position if "grid_position" in building else "unknown")
 
+# Ghost dragging. A press that starts on the ghost drags it; a press anywhere else
+# is left to the camera. UI controls consume their own input before _unhandled_input.
+const GHOST_GRAB_RADIUS := 90.0
+
+var _drag_finger := -1            # -1 = not dragging, -2 = dragging with the mouse
+var _grab_offset := Vector2.ZERO  # keeps the ghost from jumping to the finger
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not BuildingManager.is_placing:
+		return
+	if event is InputEventScreenTouch and event.pressed and event.index == 0:
+		_try_grab(event.position, event.index)
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT \
+			and event.device != InputEvent.DEVICE_ID_EMULATION:
+		_try_grab(event.position, -2)
+
+func _try_grab(screen_pos: Vector2, finger: int) -> void:
+	var ghost := BuildingManager.placement_preview
+	if not is_instance_valid(ghost):
+		return
+	var ghost_screen := camera.unproject_position(ghost.global_position)
+	var roof_screen := camera.unproject_position(ghost.global_position + Vector3.UP * 2.0)
+	var closest := Geometry2D.get_closest_point_to_segment(screen_pos, ghost_screen, roof_screen)
+	if screen_pos.distance_to(closest) > GHOST_GRAB_RADIUS:
+		return
+	_drag_finger = finger
+	_grab_offset = ghost_screen - screen_pos
+	BuildingManager.preview_dragged = true
+	camera.drag_locked = true
+
+func _stop_drag() -> void:
+	_drag_finger = -1
+	BuildingManager.preview_dragged = false
+	camera.drag_locked = false
+
 func _input(event: InputEvent):
-	# Handle building placement click
+	if _drag_finger != -1:
+		if not BuildingManager.is_placing:
+			_stop_drag()
+		elif event is InputEventScreenDrag and event.index == _drag_finger:
+			BuildingManager.move_preview(event.position + _grab_offset)
+		elif event is InputEventScreenTouch and event.pressed and event.index != _drag_finger:
+			_stop_drag()  # second finger: the player is pinching
+		elif event is InputEventScreenTouch and not event.pressed and event.index == _drag_finger:
+			_stop_drag()
+		elif _drag_finger == -2 and event is InputEventMouseMotion:
+			BuildingManager.move_preview(event.position + _grab_offset)
+		elif _drag_finger == -2 and event is InputEventMouseButton and not event.pressed \
+				and event.button_index == MOUSE_BUTTON_LEFT:
+			_stop_drag()
+
 	if BuildingManager.is_placing:
-		if event is InputEventMouseButton:
-			if event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-				if BuildingManager.try_place_building():
-					get_viewport().set_input_as_handled()
-			elif event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
-				# End placement but keep building menu open
-				BuildingManager.end_placement()
-				get_viewport().set_input_as_handled()
-	
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+			# End placement but keep building menu open
+			BuildingManager.end_placement()
+			get_viewport().set_input_as_handled()
+
 	# Merge mode: right click backs out (Esc is handled by the UI)
 	elif BuildingManager.is_merging:
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:

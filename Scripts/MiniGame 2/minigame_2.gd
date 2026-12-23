@@ -56,9 +56,9 @@ var _shake := 0.0
 @onready var game_over: MG2GameOver = $UILayer/GameOver
 @onready var menu: Control = $UILayer/MainMenu
 @onready var touch_controls: MG2TouchControls = $UILayer/TouchControls
-@onready var menu_controls_label: Label = $UILayer/MainMenu/CenterContainer/MenuBox/Controls
-@onready var play_button: Button = $UILayer/MainMenu/CenterContainer/MenuBox/PlayButton
-@onready var menu_exit_button: Button = $UILayer/MainMenu/CenterContainer/MenuBox/ExitButton
+@onready var menu_controls_label: Label = $UILayer/MainMenu/CenterContainer/Screen/MenuBox/Controls
+@onready var play_button: Button = $UILayer/MainMenu/CenterContainer/Screen/MenuBox/PlayButton
+@onready var menu_exit_button: Button = $UILayer/MainMenu/CenterContainer/Screen/MenuBox/ExitButton
 
 
 # =================================================================== setup / flow

@@ -76,8 +76,8 @@ var _rng := RandomNumberGenerator.new()
 @onready var pause_menu: MG1PauseMenu = $UILayer/PauseMenu
 @onready var game_over: MG1GameOver = $UILayer/GameOver
 @onready var menu: Control = $UILayer/MainMenu
-@onready var play_button: Button = $UILayer/MainMenu/CenterContainer/MenuBox/PlayButton
-@onready var menu_exit_button: Button = $UILayer/MainMenu/CenterContainer/MenuBox/ExitButton
+@onready var play_button: Button = $UILayer/MainMenu/CenterContainer/Screen/MenuBox/PlayButton
+@onready var menu_exit_button: Button = $UILayer/MainMenu/CenterContainer/Screen/MenuBox/ExitButton
 
 
 # =================================================================== setup / flow

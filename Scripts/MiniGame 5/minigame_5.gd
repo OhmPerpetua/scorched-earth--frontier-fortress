@@ -69,10 +69,10 @@ var _shake := 0.0
 @onready var pause_menu: MG5PauseMenu = $UILayer/PauseMenu
 @onready var game_over: MG5GameOver = $UILayer/GameOver
 @onready var touch_controls: MG5TouchControls = $UILayer/TouchControls
-@onready var menu_controls_label: Label = $UILayer/MainMenu/CenterContainer/MenuBox/Controls
+@onready var menu_controls_label: Label = $UILayer/MainMenu/CenterContainer/Screen/MenuBox/Controls
 @onready var menu: Control = $UILayer/MainMenu
-@onready var play_button: Button = $UILayer/MainMenu/CenterContainer/MenuBox/PlayButton
-@onready var menu_exit_button: Button = $UILayer/MainMenu/CenterContainer/MenuBox/ExitButton
+@onready var play_button: Button = $UILayer/MainMenu/CenterContainer/Screen/MenuBox/PlayButton
+@onready var menu_exit_button: Button = $UILayer/MainMenu/CenterContainer/Screen/MenuBox/ExitButton
 
 
 # =================================================================== setup / flow

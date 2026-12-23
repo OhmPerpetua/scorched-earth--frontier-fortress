@@ -101,8 +101,8 @@ var _shake := 0.0
 @onready var pickups_node: Node2D = $World/Pickups
 
 @onready var menu: Control = $UILayer/MainMenu
-@onready var play_button: Button = $UILayer/MainMenu/CenterContainer/MenuBox/PlayButton
-@onready var menu_exit_button: Button = $UILayer/MainMenu/CenterContainer/MenuBox/ExitButton
+@onready var play_button: Button = $UILayer/MainMenu/CenterContainer/Screen/MenuBox/PlayButton
+@onready var menu_exit_button: Button = $UILayer/MainMenu/CenterContainer/Screen/MenuBox/ExitButton
 @onready var hud: MG3Hud = $UILayer/Hud
 @onready var pause_menu: MG3PauseMenu = $UILayer/PauseMenu
 @onready var level_up: MG3LevelUp = $UILayer/LevelUp

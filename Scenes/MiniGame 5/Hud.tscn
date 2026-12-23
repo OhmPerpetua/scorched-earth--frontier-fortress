@@ -11,7 +11,7 @@ bg_color = Color(0.4, 0.8, 1, 1)
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_block"]
 bg_color = Color(0.95, 0.8, 0.3, 1)
 
-[node name="Hud" type="Control"]
+[node name="Hud" type="Control" groups=["scaled_ui"]]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -84,6 +84,7 @@ text = "DODGE!"
 horizontal_alignment = 1
 
 [node name="BossName" type="Label" parent="."]
+theme_type_variation = &"ScreenLabel"
 unique_name_in_owner = true
 visible = false
 layout_mode = 1

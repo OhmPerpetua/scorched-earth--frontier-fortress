@@ -33,6 +33,10 @@ var wall_positions: Dictionary = {}
 var is_placing: bool = false
 var current_placement_id: String = ""
 var placement_preview: Node3D = null
+## Grid cell (origin) where the ghost stands.
+var preview_grid_pos: Vector2i = Vector2i.ZERO
+## True while the player is dragging the ghost.
+var preview_dragged: bool = false
 var valid_placement: bool = false
 
 # Merge mode (player picked "Upgrade" on a mergeable building and now chooses a partner)
@@ -196,6 +200,11 @@ func start_placement(building_id: String):
 	_create_placement_preview(building_id)
 	_create_grid_overlay()
 
+	# The ghost appears in the middle of the screen; the player drags it from there.
+	preview_dragged = false
+	if camera:
+		move_preview(camera.get_viewport().get_visible_rect().size * 0.5)
+
 func cancel_placement():
 	if not is_placing:
 		return
@@ -210,6 +219,7 @@ func end_placement():
 
 func _cleanup_placement():
 	is_placing = false
+	preview_dragged = false
 	current_placement_id = ""
 	_last_preview_grid_pos = Vector2i(-999999, -999999)
 
@@ -274,34 +284,43 @@ func _apply_material_recursive(node: Node, mat: Material):
 
 func _process(_delta: float):
 	if is_placing and placement_preview:
-		_update_placement_preview()
 		_update_grid_overlay()
 
-func _update_placement_preview():
-	if not camera or not placement_preview:
+## Moves the ghost to the cell under the given screen position.
+func move_preview(screen_pos: Vector2) -> void:
+	if not is_placing or not camera or not placement_preview:
 		return
 
-	var mouse_pos := camera.get_viewport().get_mouse_position()
-	var ray_origin := camera.project_ray_origin(mouse_pos)
-	var ray_dir := camera.project_ray_normal(mouse_pos)
+	var ray_origin := camera.project_ray_origin(screen_pos)
+	var ray_dir := camera.project_ray_normal(screen_pos)
 	var intersection = Plane(Vector3.UP, 0).intersects_ray(ray_origin, ray_dir)
-	if not intersection:
+	if intersection == null:
 		return
 
-	var grid_pos := world_to_grid(intersection)
-	if grid_pos == _last_preview_grid_pos:
-		return
-	_last_preview_grid_pos = grid_pos
+	var size: Array = get_building_definition(current_placement_id).get("size", [1, 1])
+	# The pointer marks the middle of the footprint, not its corner cell.
+	var half := Vector3((size[0] - 1) * grid_cell_size.x, 0, (size[1] - 1) * grid_cell_size.z) * 0.5
+	preview_grid_pos = world_to_grid(intersection - half)
+	_refresh_preview()
 
-	var def := get_building_definition(current_placement_id)
-	var size: Array = def.get("size", [1, 1])
-	placement_preview.position = grid_to_world(grid_pos, size)
-
-	valid_placement = is_valid_placement(grid_pos)
+func _refresh_preview() -> void:
+	var size: Array = get_building_definition(current_placement_id).get("size", [1, 1])
+	placement_preview.position = grid_to_world(preview_grid_pos, size)
+	valid_placement = is_valid_placement(preview_grid_pos)
 	_apply_material_recursive(
 		placement_preview,
 		_preview_valid_mat if valid_placement else _preview_invalid_mat
 	)
+
+## Builds where the ghost stands.
+func confirm_placement() -> bool:
+	if not is_placing or not place_building(current_placement_id, preview_grid_pos):
+		return false
+	# Walls stay in placement mode: repaint the ghost, its cell is now taken.
+	if is_placing:
+		_last_grid_center = Vector2i(-9999, -9999)
+		_refresh_preview()
+	return true
 
 func _create_grid_overlay():
 	if grid_overlay:
@@ -327,14 +346,7 @@ func _update_grid_overlay():
 	if not grid_overlay or not camera:
 		return
 
-	var mouse_pos := camera.get_viewport().get_mouse_position()
-	var ray_origin := camera.project_ray_origin(mouse_pos)
-	var ray_dir := camera.project_ray_normal(mouse_pos)
-	var intersection = Plane(Vector3.UP, 0).intersects_ray(ray_origin, ray_dir)
-	if not intersection:
-		return
-
-	var center_grid := world_to_grid(intersection)
+	var center_grid := preview_grid_pos
 	if center_grid == _last_grid_center:
 		return
 	_last_grid_center = center_grid
@@ -421,20 +433,6 @@ func is_valid_placement(grid_pos: Vector2i) -> bool:
 		return WallManager.can_place_building(grid_pos, current_placement_id)
 
 	return true
-
-func try_place_building() -> bool:
-	if not is_placing or not valid_placement or not camera:
-		return false
-
-	var mouse_pos := camera.get_viewport().get_mouse_position()
-	var ray_origin := camera.project_ray_origin(mouse_pos)
-	var ray_dir := camera.project_ray_normal(mouse_pos)
-	var intersection = Plane(Vector3.UP, 0).intersects_ray(ray_origin, ray_dir)
-	if not intersection:
-		return false
-
-	var grid_pos := world_to_grid(intersection)
-	return place_building(current_placement_id, grid_pos)
 
 func place_building(building_id: String, grid_pos: Vector2i) -> bool:
 	if not is_valid_placement(grid_pos):

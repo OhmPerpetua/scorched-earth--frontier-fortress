@@ -68,8 +68,8 @@ var _shake := 0.0
 @onready var game_over: MG4GameOver = $UILayer/GameOver
 @onready var touch_controls: MG4TouchControls = $UILayer/TouchControls
 @onready var menu: Control = $UILayer/MainMenu
-@onready var play_button: Button = $UILayer/MainMenu/CenterContainer/MenuBox/PlayButton
-@onready var menu_exit_button: Button = $UILayer/MainMenu/CenterContainer/MenuBox/ExitButton
+@onready var play_button: Button = $UILayer/MainMenu/CenterContainer/Screen/MenuBox/PlayButton
+@onready var menu_exit_button: Button = $UILayer/MainMenu/CenterContainer/Screen/MenuBox/ExitButton
 
 
 # =================================================================== flow

@@ -7,7 +7,7 @@
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boss"]
 bg_color = Color(0.9, 0.15, 0.2, 1)
 
-[node name="Hud" type="Control"]
+[node name="Hud" type="Control" groups=["scaled_ui"]]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -30,6 +30,7 @@ script = ExtResource("2_hearts")
 icon_scene = ExtResource("3_icon")
 
 [node name="ScoreLabel" type="Label" parent="."]
+theme_type_variation = &"ScreenLabel"
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 1
@@ -47,6 +48,7 @@ text = "Score  0"
 horizontal_alignment = 2
 
 [node name="StageLabel" type="Label" parent="."]
+theme_type_variation = &"ScreenLabel"
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 5
@@ -64,6 +66,7 @@ text = "STAGE 1"
 horizontal_alignment = 1
 
 [node name="BossName" type="Label" parent="."]
+theme_type_variation = &"ScreenLabel"
 unique_name_in_owner = true
 visible = false
 layout_mode = 1

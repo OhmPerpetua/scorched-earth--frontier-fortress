@@ -7,9 +7,9 @@ signal chosen(index: int)
 var _count := 0
 
 @onready var _cards: Array[MG3UpgradeCard] = [
-	$CenterContainer/VBox/Cards/Card1,
-	$CenterContainer/VBox/Cards/Card2,
-	$CenterContainer/VBox/Cards/Card3,
+	$CenterContainer/Screen/VBox/Cards/Card1,
+	$CenterContainer/Screen/VBox/Cards/Card2,
+	$CenterContainer/Screen/VBox/Cards/Card3,
 ]
 
 

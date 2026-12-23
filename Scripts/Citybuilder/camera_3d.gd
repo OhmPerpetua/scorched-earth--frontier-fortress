@@ -27,6 +27,8 @@ var zoom_speed := 2.0  # Adjust this to control zoom sensitivity
 
 # Fingers currently on the screen, so a pinch does not also drag the camera.
 var _touches := {}
+## Set while a building ghost is being dragged: the camera must stay still.
+var drag_locked := false
 
 # Block zoom when UI scroll is active
 var zoom_blocked := false
@@ -86,8 +88,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _touches.size() >= 2 and (event is InputEventMouseMotion or event is InputEventScreenDrag):
 		return
 
+	if drag_locked and (event is InputEventMouseMotion or event is InputEventScreenDrag):
+		return
+
 	# --- DRAG (mysz) ---
-	if event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+	# A finger also produces emulated mouse motion; it is handled below as a screen drag,
+	# so only a real mouse may move the camera here.
+	if event is InputEventMouseMotion and event.device != InputEvent.DEVICE_ID_EMULATION \
+			and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		if _is_mouse_over_ui():
 			return
 		_move(event.relative)
