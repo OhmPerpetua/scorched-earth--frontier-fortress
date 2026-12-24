@@ -12,7 +12,7 @@ config_version=5
 
 config/name="Scorched Earth: Frontier Fortress"
 run/main_scene="uid://dbsnh77cke8su"
-config/features=PackedStringArray("4.5", "Mobile")
+config/features=PackedStringArray("4.5", "GL Compatibility")
 config/icon="res://icon.svg"
 
 [autoload]
@@ -45,6 +45,7 @@ pointing/android/enable_pan_and_scale_gestures=true
 
 [rendering]
 
-renderer/rendering_method="mobile"
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
 textures/size/viewport_width=1152

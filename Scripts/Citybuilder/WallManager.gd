@@ -228,90 +228,47 @@ func can_destroy_wall(grid_pos: Vector2i) -> bool:
 		return false
 	return true
 
+## A breach: with this wall gone, the outside reaches an inside tile it could not
+## reach before. Diagonal steps count, so corner walls are protected as well:
+## they touch the inside only diagonally.
 func _would_create_breach(grid_pos: Vector2i) -> bool:
-	var neighbors := [
-		grid_pos + Vector2i(1, 0),
-		grid_pos + Vector2i(-1, 0),
-		grid_pos + Vector2i(0, 1),
-		grid_pos + Vector2i(0, -1)
-	]
+	var reached_before := _reachable_from_outside()
 
-	var inside_neighbors: Array = []
-	var outside_neighbors: Array = []
-
-	for neighbor in neighbors:
-		if BuildingManager.wall_positions.has(neighbor):
-			continue
-		if buildable_area.has(neighbor):
-			inside_neighbors.append(neighbor)
-		else:
-			outside_neighbors.append(neighbor)
-
-	if inside_neighbors.size() > 0 and outside_neighbors.size() > 0:
-		return true
-	if outside_neighbors.is_empty():
-		return false
-
-	# Temporarily remove for testing.
-	var temp_wall = BuildingManager.wall_positions.get(grid_pos)
+	var wall = BuildingManager.wall_positions[grid_pos]
 	BuildingManager.wall_positions.erase(grid_pos)
+	var reached_after := _reachable_from_outside()
+	BuildingManager.wall_positions[grid_pos] = wall
 
-	var can_reach := _can_outside_reach_inside_through_gap(grid_pos)
-
-	if temp_wall:
-		BuildingManager.wall_positions[grid_pos] = temp_wall
-
-	return can_reach
-
-func _can_outside_reach_inside_through_gap(gap_pos: Vector2i) -> bool:
-	var visited := {}
-	var queue: Array = [gap_pos]
-
-	var min_bounds := Vector2i(-100, -100)
-	var max_bounds := Vector2i(100, 100)
-
-	for wall_pos in BuildingManager.wall_positions:
-		min_bounds.x = min(min_bounds.x, wall_pos.x - 5)
-		min_bounds.y = min(min_bounds.y, wall_pos.y - 5)
-		max_bounds.x = max(max_bounds.x, wall_pos.x + 5)
-		max_bounds.y = max(max_bounds.y, wall_pos.y + 5)
-
-	var found_inside := false
-	var found_outside := false
-	var max_tiles := 20000
-	var tiles_processed := 0
-
-	while not queue.is_empty() and tiles_processed < max_tiles:
-		var current: Vector2i = queue.pop_back()
-		tiles_processed += 1
-
-		if visited.has(current):
-			continue
-		visited[current] = true
-
-		if current.x < min_bounds.x or current.x > max_bounds.x:
-			found_outside = true
-			continue
-		if current.y < min_bounds.y or current.y > max_bounds.y:
-			found_outside = true
-			continue
-		if BuildingManager.wall_positions.has(current):
-			continue
-
-		if buildable_area.has(current):
-			found_inside = true
-		else:
-			found_outside = true
-
-		if found_inside and found_outside:
+	for cell in buildable_area:
+		if reached_after.has(cell) and not reached_before.has(cell):
 			return true
+	return false
 
-		queue.append(current + Vector2i(1, 0))
-		queue.append(current + Vector2i(-1, 0))
-		queue.append(current + Vector2i(0, 1))
-		queue.append(current + Vector2i(0, -1))
+## Flood fill in 8 directions from outside all walls.
+func _reachable_from_outside() -> Dictionary:
+	var min_bounds := Vector2i(0x7FFFFFF, 0x7FFFFFF)
+	var max_bounds := -min_bounds
+	for wall_pos in BuildingManager.wall_positions:
+		min_bounds = Vector2i(mini(min_bounds.x, wall_pos.x), mini(min_bounds.y, wall_pos.y))
+		max_bounds = Vector2i(maxi(max_bounds.x, wall_pos.x), maxi(max_bounds.y, wall_pos.y))
+	min_bounds -= Vector2i(2, 2)
+	max_bounds += Vector2i(2, 2)
 
-	return found_inside and found_outside
+	var reached := {min_bounds: true}
+	var queue: Array[Vector2i] = [min_bounds]
+	while not queue.is_empty():
+		var current: Vector2i = queue.pop_back()
+		for dx in [-1, 0, 1]:
+			for dy in [-1, 0, 1]:
+				var next := current + Vector2i(dx, dy)
+				if reached.has(next) or BuildingManager.wall_positions.has(next):
+					continue
+				if next.x < min_bounds.x or next.x > max_bounds.x \
+						or next.y < min_bounds.y or next.y > max_bounds.y:
+					continue
+				reached[next] = true
+				queue.append(next)
+	return reached
 
 # ============================================
 # WALL ENCLOSURE DETECTION

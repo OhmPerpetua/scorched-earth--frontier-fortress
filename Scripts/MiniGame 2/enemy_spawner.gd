@@ -8,10 +8,11 @@ extends Node2D
 @export var spawn_parent_path: NodePath
 
 @export_group("Difficulty")
-@export var start_interval: float = 2.5          ## seconds between spawns at the start
-@export var min_interval: float = 0.7            ## ...and after ramp_time seconds
+@export var start_interval: float = 1.2          ## seconds between spawns at the start
+@export var min_interval: float = 0.55            ## ...and after ramp_time seconds
 @export var ramp_time: float = 150.0
-@export var max_alive: int = 14
+@export var max_alive: int = 18
+@export var initial_wave: int = 5                ## zombies already on their way at the start
 @export var tough_after: float = 45.0            ## overgrown zombies start appearing after this
 @export_range(0.0, 1.0) var tough_chance_max: float = 0.35
 @export var double_spawn_after: float = 90.0
@@ -30,6 +31,11 @@ func start_spawning() -> void:
 	_elapsed = 0.0
 	_running = true
 	timer.start(start_interval)
+	var player := get_tree().get_first_node_in_group("player") as Player
+	if is_instance_valid(player):
+		for i in initial_wave:
+			# Just off-screen, spread out so they arrive one after another.
+			_spawn_one(player, -650.0 + i * 170.0)
 
 func stop_spawning() -> void:
 	_running = false

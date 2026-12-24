@@ -87,6 +87,8 @@ func _ready() -> void:
 	_base_blast_radius = blast_radius
 	_base_max_escaped = max_escaped
 	_base_shell_travel_time = shell_travel_time
+	_base_fire_interval = turret.fire_interval
+	_base_barrel_reload = turret.barrel_reload
 	play_button.pressed.connect(_start_game)
 	menu_exit_button.pressed.connect(_exit_to_main_world)
 	pause_menu.resume_pressed.connect(_resume)
@@ -132,11 +134,17 @@ func _show_menu() -> void:
 var _base_blast_radius: float
 var _base_max_escaped: int
 var _base_shell_travel_time: float
+var _base_fire_interval: float
+var _base_barrel_reload: float
 
 func _apply_cannon_upgrades() -> void:
 	blast_radius = _base_blast_radius * (1.0 + UpgradeManager.get_active_stat("cannon_blast", "blast_radius") / 100.0)
 	max_escaped = _base_max_escaped + int(UpgradeManager.get_active_stat("cannon_barricade", "allowed_escapes"))
 	shell_travel_time = _base_shell_travel_time * (1.0 + UpgradeManager.get_active_stat("cannon_shells", "flight_time") / 100.0)
+	# +100% attack speed = twice as many shots, so both timers are divided.
+	var fire_rate := 1.0 + UpgradeManager.get_active_stat("cannon_loader", "fire_rate") / 100.0
+	turret.fire_interval = _base_fire_interval / fire_rate
+	turret.barrel_reload = _base_barrel_reload / fire_rate
 
 
 func _start_game() -> void:

@@ -37,6 +37,11 @@ var placement_preview: Node3D = null
 var preview_grid_pos: Vector2i = Vector2i.ZERO
 ## True while the player is dragging the ghost.
 var preview_dragged: bool = false
+## The placed building being moved, or null when a new one is being placed.
+var moving_building: Node3D = null
+
+## A move ended, either confirmed or cancelled.
+signal move_finished()
 var valid_placement: bool = false
 
 # Merge mode (player picked "Upgrade" on a mergeable building and now chooses a partner)
@@ -211,6 +216,60 @@ func cancel_placement():
 	_cleanup_placement()
 	placement_cancelled.emit()
 
+## Moves a placed building with the same ghost and confirm/cancel buttons as
+## construction. Walls cannot be moved, because that could open the fortress.
+func start_move(building: Node3D) -> bool:
+	if not is_instance_valid(building) or wall_positions.has(building.grid_position):
+		return false
+	end_placement()
+	moving_building = building
+	current_placement_id = building.building_id
+	is_placing = true
+	preview_dragged = false
+
+	_create_placement_preview(current_placement_id)
+	placement_preview.rotation.y = building.rotation.y
+	_create_grid_overlay()
+	preview_grid_pos = building.grid_position
+	building.visible = false
+	_refresh_preview()
+	return true
+
+## Footprint of whatever the ghost stands for (merged buildings have their own).
+func _placement_size() -> Array:
+	if is_instance_valid(moving_building):
+		var footprint := get_building_footprint(moving_building)
+		return [footprint.x, footprint.y]
+	return get_building_definition(current_placement_id).get("size", [1, 1])
+
+func _can_move_to(grid_pos: Vector2i) -> bool:
+	var size := _placement_size()
+	var fortress: bool = is_instance_valid(WallManager) and WallManager.has_initial_fortress()
+	for x in size[0]:
+		for y in size[1]:
+			var cell := grid_pos + Vector2i(x, y)
+			# Its own cells do not block it.
+			if placed_buildings.has(cell) and placed_buildings[cell] != moving_building:
+				return false
+			if fortress and not WallManager.is_position_buildable(cell):
+				return false
+	return true
+
+func _finish_move(grid_pos: Vector2i) -> bool:
+	if not _can_move_to(grid_pos):
+		return false
+	var building := moving_building
+	var size := _placement_size()
+	_detach_from_grid(building)
+	for x in size[0]:
+		for y in size[1]:
+			placed_buildings[grid_pos + Vector2i(x, y)] = building
+	building.position = grid_to_world(grid_pos, size)
+	building.set_grid_position(grid_pos)
+	BuildingEffects.invalidate()  # neighbour bonuses depend on positions
+	end_placement()
+	return true
+
 func end_placement():
 	"""End placement without closing the building menu (after placing a building)."""
 	if not is_placing:
@@ -218,6 +277,11 @@ func end_placement():
 	_cleanup_placement()
 
 func _cleanup_placement():
+	var was_moving := moving_building
+	moving_building = null
+	if is_instance_valid(was_moving):
+		was_moving.visible = true
+		move_finished.emit.call_deferred()
 	is_placing = false
 	preview_dragged = false
 	current_placement_id = ""
@@ -297,16 +361,17 @@ func move_preview(screen_pos: Vector2) -> void:
 	if intersection == null:
 		return
 
-	var size: Array = get_building_definition(current_placement_id).get("size", [1, 1])
+	var size := _placement_size()
 	# The pointer marks the middle of the footprint, not its corner cell.
 	var half := Vector3((size[0] - 1) * grid_cell_size.x, 0, (size[1] - 1) * grid_cell_size.z) * 0.5
 	preview_grid_pos = world_to_grid(intersection - half)
 	_refresh_preview()
 
 func _refresh_preview() -> void:
-	var size: Array = get_building_definition(current_placement_id).get("size", [1, 1])
+	var size := _placement_size()
 	placement_preview.position = grid_to_world(preview_grid_pos, size)
-	valid_placement = is_valid_placement(preview_grid_pos)
+	valid_placement = _can_move_to(preview_grid_pos) if is_instance_valid(moving_building) \
+		else is_valid_placement(preview_grid_pos)
 	_apply_material_recursive(
 		placement_preview,
 		_preview_valid_mat if valid_placement else _preview_invalid_mat
@@ -314,7 +379,11 @@ func _refresh_preview() -> void:
 
 ## Builds where the ghost stands.
 func confirm_placement() -> bool:
-	if not is_placing or not place_building(current_placement_id, preview_grid_pos):
+	if not is_placing:
+		return false
+	if is_instance_valid(moving_building):
+		return _finish_move(preview_grid_pos)
+	if not place_building(current_placement_id, preview_grid_pos):
 		return false
 	# Walls stay in placement mode: repaint the ghost, its cell is now taken.
 	if is_placing:

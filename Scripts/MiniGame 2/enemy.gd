@@ -6,7 +6,10 @@ extends CharacterBody2D
 @export var move_speed: float = 100.0
 @export var attack_range: float = 90.0
 @export var gravity: float = 2000.0
-@export var attack_cooldown_time: float = 1.2
+@export var attack_cooldown_time: float = 0.4
+@export var attack_windup_time: float = 0.08    ## pause before the swing
+@export var attack_swing_time: float = 0.07     ## the hit lands at the end of this
+@export var attack_recover_time: float = 0.1
 @export var max_health: int = 1
 
 @export_group("Variants")
@@ -107,14 +110,14 @@ func _attack() -> void:
 	# +X is always "in front" - so there is no need to multiply by the facing direction.
 	var ready_pos := Vector2(-30, -40)
 	rig.set_hand_target("right", ready_pos)
-	_attack_tween.tween_interval(0.2)
+	_attack_tween.tween_interval(attack_windup_time)
 
 	var swing_pos := Vector2(70, -20)
-	_attack_tween.tween_method(func(pos): rig.set_hand_target("right", pos), ready_pos, swing_pos, 0.1)
+	_attack_tween.tween_method(func(pos): rig.set_hand_target("right", pos), ready_pos, swing_pos, attack_swing_time)
 
 	_attack_tween.tween_callback(_check_hit)
 
-	_attack_tween.tween_interval(0.3)
+	_attack_tween.tween_interval(attack_recover_time)
 	_attack_tween.tween_callback(_finish_attack)
 
 func _finish_attack() -> void:

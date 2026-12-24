@@ -153,9 +153,8 @@ func _on_wall_breach_prevented(grid_pos: Vector2i):
 	# TODO: Add visual/audio feedback to player
 
 func _on_building_move_requested(building: Node3D):
-	# TODO: Implement building move mode
-	# For now, just print
-	print("Move requested for building at: ", building.grid_position if "grid_position" in building else "unknown")
+	if BuildingManager.start_move(building):
+		game_ui.enter_move_mode()
 
 # Ghost dragging. A press that starts on the ghost drags it; a press anywhere else
 # is left to the camera. UI controls consume their own input before _unhandled_input.

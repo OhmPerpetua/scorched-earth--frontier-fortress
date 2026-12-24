@@ -197,6 +197,7 @@ func _ready() -> void:
 	_build_inventory()
 	_build_building_bar()
 	_build_research_menu()
+	BuildingManager.move_finished.connect(_on_move_finished)
 	placement_confirm.pressed.connect(func(): BuildingManager.confirm_placement())
 	placement_cancel.pressed.connect(func(): BuildingManager.end_placement())
 	_setup_minigame_buttons()
@@ -811,6 +812,8 @@ func _show_building_selection_ui(building: Node3D) -> void:
 
 
 func _update_building_selection_info(building: Node3D) -> void:
+	# Walls hold the fortress together, so they cannot be moved.
+	move_button.disabled = "grid_position" in building and BuildingManager.wall_positions.has(building.grid_position)
 	var display_name := "Building"
 	var level := 1
 	var produces_resource := ""
@@ -942,8 +945,9 @@ func _on_upgrade_building() -> void:
 func _on_move_building() -> void:
 	if not selected_placed_building:
 		return
-	building_move_requested.emit(selected_placed_building)
-	_hide_panel("building_selection")
+	var building := selected_placed_building
+	_deselect_building()
+	building_move_requested.emit(building)
 
 
 func _on_destroy_building_request() -> void:
@@ -979,6 +983,10 @@ func _on_building_button_pressed(building_id: String) -> void:
 	building_selected.emit(building_id)
 	_update_building_info(building_id)
 
+
+func _on_move_finished() -> void:
+	if current_state == UIState.BUILDING_MODE:
+		_show_main_ui()
 
 func _on_cancel_building() -> void:
 	selected_building = ""
@@ -1663,6 +1671,18 @@ func close_top_layer() -> bool:
 				closed = true
 		return closed
 	return true
+
+## While a building is being moved only the Cancel button is on screen. It counts
+## as building mode, so tapping other buildings does not select them.
+func enter_move_mode() -> void:
+	current_state = UIState.BUILDING_MODE
+	selected_placed_building = null
+	_set_panels(
+		["cancel_btn"],
+		["resource_bar", "button_bar", "inventory", "settings_btn", "building_selection",
+		 "confirm_dialog", "settings_menu", "research_menu", "deployment_menu", "upgrade_menu",
+		 "merge_prompt", "build_bar", "build_info"],
+		true)
 
 func enter_building_mode() -> void:
 	_show_building_ui()
